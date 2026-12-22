@@ -279,6 +279,10 @@ export default defineConfig(({ mode }) => {
         routes: prerenderRoutes(),
         renderer: new Renderer({
           renderAfterDocumentEvent: 'render-event',
+          // The static HTML must stay English regardless of the build machine's locale.
+          async pageSetup(page) {
+            await page.evaluateOnNewDocument(() => localStorage.setItem('pb_language', 'en'))
+          },
         }),
         staticDir: path.join(__dirname, OUT_DIR),
         postProcess(renderedRoute) {

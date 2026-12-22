@@ -15,6 +15,15 @@ assert.equal(new URL(origin).hostname, '127.0.0.1')
 const browser = await puppeteer.launch({ headless: true })
 try {
   const page = await browser.newPage()
+  let localeScript
+  const setBrowserLanguages = async (languages, primary = languages[0]) => {
+    if (localeScript) await page.removeScriptToEvaluateOnNewDocument(localeScript.identifier)
+    localeScript = await page.evaluateOnNewDocument((languages, primary) => {
+      Object.defineProperty(navigator, 'languages', { value: languages })
+      Object.defineProperty(navigator, 'language', { value: primary })
+    }, languages, primary)
+  }
+  await setBrowserLanguages(['en-US', 'ru'])
   const errors = []
   page.on('pageerror', error => errors.push(page.url() + " " + error.message))
   await page.setRequestInterception(true)
@@ -174,6 +183,38 @@ try {
   await visit('/register')
   await page.waitForSelector('select[aria-label="Язык"]')
   await switchLanguage('en')
+
+  // Manual selection wins even in a Russian browser.
+  await setBrowserLanguages(['ru-RU', 'en'])
+  await visit('/login')
+  await page.waitForSelector('button[aria-label="Sign in with Google"]')
+  await page.evaluate(() => localStorage.removeItem('pb_language'))
+  for (const [languages, expected, primary] of [
+    [['ru-RU', 'en'], 'ru'],
+    [['de', 'en-GB', 'ru'], 'en'],
+    [['fr', 'ru-BY', 'en'], 'ru'],
+    [['es', 'de'], 'en'],
+    [[], 'ru', 'ru'],
+    [[], 'en']
+  ]) {
+    await setBrowserLanguages(languages, primary)
+    await visit('/login')
+    await page.waitForSelector('.language-picker select')
+    assert.equal(await page.evaluate(() => document.documentElement.lang), expected)
+    assert.equal(await page.$eval('.language-picker select', el => el.value), expected)
+    assert.equal(await page.evaluate(() => localStorage.getItem('pb_language')), null)
+  }
+  // Public pages must still load in the browser language when storage is blocked.
+  await setBrowserLanguages(['ru-RU'])
+  await page.evaluateOnNewDocument(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() { throw new DOMException('Storage blocked', 'SecurityError') }
+    })
+  })
+  await visit('/')
+  await page.waitForSelector('select[aria-label="Язык"]')
+  await visit('/login?lang=en')
+  await page.waitForSelector('button[aria-label="Sign in with Google"]')
   assert.deepEqual(errors, [])
   console.log('Acquisition checks passed')
 } finally {
