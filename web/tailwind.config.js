@@ -7,44 +7,26 @@ export default {
   theme: {
     extend: {
       fontFamily: {
+        sans: ['Geist', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
       },
+      boxShadow: {
+        panel: '0 8px 28px -10px rgb(24 46 94 / 12%), 0 2px 5px rgb(24 46 94 / 4%)',
+      },
       colors: {
-        primary: {
-          50: '#f8fafc',
-          100: '#f1f5f9',
-          200: '#e2e8f0',
-          300: '#cbd5e1',
-          400: '#94a3b8',
-          500: '#64748b',
-          600: '#475569',
-          700: '#334155',
-          800: '#1e293b',
-          900: '#0f172a',
-          950: '#0b1020',
-        },
-        accent: {
-          50: '#ecfeff',
-          100: '#cffafe',
-          200: '#a5f3fc',
-          300: '#67e8f9',
-          400: '#22d3ee',
-          500: '#06b6d4',
-          600: '#0891b2',
-          700: '#0e7490',
-          800: '#155e75',
-          900: '#164e63',
+        ink: '#10162a',
+        body: '#38435b',
+        muted: '#56647b',
+        quiet: '#637087',
+        line: '#e1e6ef',
+        canvas: '#f6f8fc',
+        brand: '#3455ed',
+        indigo: {
+          400: '#5574ff', 500: '#4562ff', 600: '#3455ed', 700: '#2443cc',
         },
         jb: {
-          purple: '#cc33ff',
-          pink: '#ff3399',
-          orange: '#ff9933',
-          blue: '#33ccff',
+          blue: '#3455ed', purple: '#6540c5', pink: '#b73775', orange: '#b04b0d',
         }
-      },
-      backgroundImage: {
-        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'mesh-gradient': 'radial-gradient(at 0% 0%, rgba(204, 51, 255, 0.15) 0, transparent 50%), radial-gradient(at 50% 0%, rgba(34, 211, 238, 0.15) 0, transparent 50%), radial-gradient(at 100% 0%, rgba(255, 51, 153, 0.15) 0, transparent 50%)',
       },
       keyframes: {
         progress: {

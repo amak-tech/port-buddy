@@ -71,15 +71,15 @@ function schemasFor(page: DocsPageDef, leadText: string): JsonLdObject[] {
 export function DocsBreadcrumbs({ trail }: { trail: readonly BreadcrumbEntry[] }) {
   return (
     <nav aria-label="Breadcrumb" className="mb-6">
-      <ol className="flex flex-wrap items-center gap-1.5 text-sm text-slate-500">
+      <ol className="flex flex-wrap items-center gap-1.5 text-sm text-quiet">
         {trail.map((entry, index) => {
           const last = index === trail.length - 1
           return (
             <li key={entry.path} className="flex items-center gap-1.5">
-              {index > 0 && <ChevronRightIcon className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
+              {index > 0 && <ChevronRightIcon className="w-3.5 h-3.5 text-quiet" aria-hidden="true" />}
               {last
-                ? <span className="text-slate-300" aria-current="page">{entry.name}</span>
-                : <Link to={entry.path} className="hover:text-indigo-400 transition-colors">{entry.name}</Link>}
+                ? <span className="text-body" aria-current="page">{entry.name}</span>
+                : <Link to={entry.path} className="hover:text-brand transition-colors">{entry.name}</Link>}
             </li>
           )
         })}
@@ -95,19 +95,19 @@ function PrevNext({ path }: { path: string }) {
   }
 
   return (
-    <nav aria-label="Documentation pages" className="border-t border-slate-800 mt-16 pt-8 flex flex-col sm:flex-row gap-4 justify-between">
+    <nav aria-label="Documentation pages" className="border-t border-line mt-16 pt-8 flex flex-col sm:flex-row gap-4 justify-between">
       {previous
         ? (
           <Link
             to={previous.path}
-            className="group flex-1 rounded-xl border border-slate-800 bg-slate-900/50 p-4 hover:border-indigo-500/40 transition-colors"
+            className="group flex-1 rounded-xl border border-line bg-white p-4 hover:border-indigo-500/40 transition-colors"
             rel="prev"
           >
-            <span className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-slate-500 mb-1">
+            <span className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-quiet mb-1">
               <ArrowLeftIcon className="w-3.5 h-3.5" aria-hidden="true" />
               Previous
             </span>
-            <span className="text-slate-200 group-hover:text-white font-medium">{previous.label}</span>
+            <span className="text-ink group-hover:text-ink font-medium">{previous.label}</span>
           </Link>
         )
         : <div className="flex-1" />}
@@ -115,14 +115,14 @@ function PrevNext({ path }: { path: string }) {
         ? (
           <Link
             to={next.path}
-            className="group flex-1 rounded-xl border border-slate-800 bg-slate-900/50 p-4 hover:border-indigo-500/40 transition-colors sm:text-right"
+            className="group flex-1 rounded-xl border border-line bg-white p-4 hover:border-indigo-500/40 transition-colors sm:text-right"
             rel="next"
           >
-            <span className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-slate-500 mb-1 sm:justify-end">
+            <span className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-quiet mb-1 sm:justify-end">
               Next
               <ArrowRightIcon className="w-3.5 h-3.5" aria-hidden="true" />
             </span>
-            <span className="text-slate-200 group-hover:text-white font-medium">{next.label}</span>
+            <span className="text-ink group-hover:text-ink font-medium">{next.label}</span>
           </Link>
         )
         : <div className="flex-1" />}
@@ -144,8 +144,8 @@ export default function DocsPage({ path, lead, leadText, children }: DocsPagePro
       <DocsBreadcrumbs trail={trailFor(page)} />
 
       <header className="mb-12">
-        <h1 className="text-4xl font-bold text-white mb-4">{page.heading}</h1>
-        <p className="text-slate-400 text-lg leading-relaxed">{lead}</p>
+        <h1 className="text-4xl font-bold text-ink mb-4">{page.heading}</h1>
+        <p className="text-muted text-lg leading-relaxed">{lead}</p>
       </header>
 
       {children}

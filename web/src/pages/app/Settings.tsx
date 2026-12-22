@@ -74,25 +74,25 @@ export default function Settings() {
   return (
     <div className="max-w-3xl">
       <div className="mb-8">
-        <h2 className="text-2xl font-bold text-white">Account Settings</h2>
-        <p className="text-slate-400 mt-1">Manage your account preferences.</p>
+        <h2 className="text-2xl font-bold text-ink">Account Settings</h2>
+        <p className="text-muted mt-1">Manage your account preferences.</p>
       </div>
 
-      <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-6 md:p-8 relative overflow-hidden">
+      <div className="bg-white border border-line rounded-xl p-6 md:p-8 relative overflow-hidden">
         {/* Decorative gradient */}
         <div className="absolute top-0 right-0 -mt-4 -mr-4 w-32 h-32 bg-indigo-500/10 blur-3xl rounded-full pointer-events-none"></div>
 
         <div className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Account Name</label>
+            <label className="block text-sm font-medium text-body mb-2">Account Name</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <BuildingOfficeIcon className="h-5 w-5 text-slate-500" />
+                <BuildingOfficeIcon className="h-5 w-5 text-quiet" />
               </div>
               <input
                 value={accountName}
                 onChange={(e) => setAccountName(e.target.value)}
-                className="block w-full pl-10 bg-slate-950 border border-slate-800 rounded-lg py-2.5 text-slate-200 placeholder-slate-600 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+                className="block w-full pl-10 bg-canvas border border-line rounded-lg py-2.5 text-ink placeholder-slate-600 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
                 placeholder="e.g. Acme Inc"
                 disabled={loading}
               />
@@ -101,17 +101,17 @@ export default function Settings() {
         </div>
 
         {message && (
-           <div className={`mt-6 p-3 rounded-lg text-sm ${message.includes('Failed') ? 'bg-red-500/10 text-red-400 border border-red-500/20' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'}`}>
+           <div className={`mt-6 p-3 rounded-lg text-sm ${message.includes('Failed') ? 'bg-red-500/10 text-red-700 border border-red-500/20' : 'bg-emerald-500/10 text-emerald-700 border border-emerald-500/20'}`}>
              {message}
            </div>
         )}
 
-        <div className="mt-8 pt-6 border-t border-slate-800 flex justify-end">
+        <div className="mt-8 pt-6 border-t border-line flex justify-end">
           <button 
             className={`px-6 py-2.5 rounded-lg font-medium transition-all ${
               isChanged 
-                ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/25' 
-                : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-panel'
+                : 'bg-canvas text-quiet cursor-not-allowed'
             }`}
             onClick={() => { void onSave() }} 
             disabled={saving || loading || !isChanged}

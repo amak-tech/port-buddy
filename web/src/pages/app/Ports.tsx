@@ -100,13 +100,13 @@ export default function Ports() {
 
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-white">Port Reservations</h2>
-          <p className="text-slate-400 mt-1">Reserve public TCP ports on available proxy hosts.</p>
+          <h2 className="text-2xl font-bold text-ink">Port Reservations</h2>
+          <p className="text-muted mt-1">Reserve public TCP ports on available proxy hosts.</p>
         </div>
         <button
           onClick={() => void addReservation()}
           disabled={creating || loading}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-all shadow-lg shadow-indigo-500/20 disabled:opacity-60"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-panel disabled:opacity-60"
         >
           <PlusIcon className="h-5 w-5" /> Add Reservation
         </button>
@@ -115,49 +115,49 @@ export default function Ports() {
       {loading ? (
         <div className="space-y-4">
           {[1, 2].map(i => (
-            <div key={i} className="bg-slate-900/50 border border-slate-800 rounded-xl p-6 h-20 animate-pulse"></div>
+            <div key={i} className="bg-white border border-line rounded-xl p-6 h-20 animate-pulse"></div>
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="border border-slate-800 rounded-xl p-10 text-center bg-slate-900/40">
+        <div className="border border-line rounded-xl p-10 text-center bg-white">
           <div className="mx-auto w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center mb-4">
-            <GlobeAltIcon className="h-6 w-6 text-indigo-400" />
+            <GlobeAltIcon className="h-6 w-6 text-brand" />
           </div>
-          <h3 className="text-xl font-bold text-white mb-1">No reservations yet</h3>
-          <p className="text-slate-400 mb-6">Create your first TCP port reservation to get started.</p>
-          <button onClick={() => void addReservation()} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-all shadow-lg shadow-indigo-500/20">
+          <h3 className="text-xl font-bold text-ink mb-1">No reservations yet</h3>
+          <p className="text-muted mb-6">Create your first TCP port reservation to get started.</p>
+          <button onClick={() => void addReservation()} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-panel">
             <PlusIcon className="h-5 w-5" /> Add Reservation
           </button>
         </div>
       ) : (
         <div className="space-y-4">
           {items.map(item => (
-            <div key={item.id} className="bg-slate-900/50 border border-slate-800 rounded-xl p-6 flex items-center justify-between gap-6">
+            <div key={item.id} className="bg-white border border-line rounded-xl p-6 flex items-center justify-between gap-6">
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-lg bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center">
-                  <GlobeAltIcon className="h-5 w-5 text-indigo-400" />
+                  <GlobeAltIcon className="h-5 w-5 text-brand" />
                 </div>
                 <div>
-                  <div className="text-white font-medium">
+                  <div className="text-ink font-medium">
                     {item.name ? <span className="mr-2">{item.name}</span> : null}
-                    <span className={item.name ? "text-slate-400 text-sm font-normal" : ""}>
+                    <span className={item.name ? "text-muted text-sm font-normal" : ""}>
                       {item.publicHost}:{item.publicPort}
                     </span>
                   </div>
                   <div className="flex items-center gap-3 mt-1">
-                    <span className="inline-flex items-center gap-1 text-xs text-slate-300 bg-slate-800/70 border border-slate-700 rounded-full px-2 py-0.5">
-                      <MapPinIcon className="h-3.5 w-3.5 text-indigo-400" />
+                    <span className="inline-flex items-center gap-1 text-xs text-body bg-canvas border border-line rounded-full px-2 py-0.5">
+                      <MapPinIcon className="h-3.5 w-3.5 text-brand" />
                       {item.region || 'Region unknown'}
                     </span>
-                    <span className="text-slate-500 text-sm">Created on {new Date(item.createdAt).toLocaleDateString()}</span>
+                    <span className="text-quiet text-sm">Created on {new Date(item.createdAt).toLocaleDateString()}</span>
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button onClick={() => setEditing(item)} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
+                <button onClick={() => setEditing(item)} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-canvas hover:bg-slate-100 text-ink">
                   <PencilIcon className="h-5 w-5" /> Edit
                 </button>
-                <button onClick={() => setDeleteId(item.id)} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30">
+                <button onClick={() => setDeleteId(item.id)} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-700 border border-red-500/30">
                   <TrashIcon className="h-5 w-5" /> Delete
                 </button>
               </div>
@@ -335,41 +335,41 @@ function EditReservationModal({ reservation, onClose, onSaved }: EditReservation
     <Modal isOpen={!!reservation} onClose={onClose} title="Edit Port Reservation">
       <div className="space-y-4">
         <div>
-          <label className="block text-sm text-slate-300 mb-1">Name</label>
+          <label className="block text-sm text-body mb-1">Name</label>
           <input
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
-            className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-white focus:outline-none focus:border-indigo-500"
+            className="w-full bg-canvas border border-line rounded px-3 py-2 text-ink focus:outline-none focus:border-indigo-500"
             placeholder="Reservation name (optional)"
           />
-          <p className="text-xs text-slate-500 mt-1">Use it instead of the port: <code className="text-indigo-400">portbuddy tcp 5432 --port-reservation {name || 'my-db'}</code></p>
+          <p className="text-xs text-quiet mt-1">Use it instead of the port: <code className="text-brand">portbuddy tcp 5432 --port-reservation {name || 'my-db'}</code></p>
         </div>
 
         <div>
-          <label className="block text-sm text-slate-300 mb-1">Proxy region</label>
+          <label className="block text-sm text-body mb-1">Proxy region</label>
           <select
             value={host}
             onChange={e => void selectHost(e.target.value)}
             disabled={loadingProxies || proxies.length <= 1}
-            className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-white focus:outline-none focus:border-indigo-500 disabled:opacity-70"
+            className="w-full bg-canvas border border-line rounded px-3 py-2 text-ink focus:outline-none focus:border-indigo-500 disabled:opacity-70"
           >
             {loadingProxies && <option value={host}>Loading…</option>}
             {proxies.map(p => <option key={p.host} value={p.host}>{proxyLabel(p)}</option>)}
           </select>
           {selected && (
-            <p className="flex items-center gap-1 text-xs text-slate-400 mt-1">
-              <MapPinIcon className="h-3.5 w-3.5 text-indigo-400" />
+            <p className="flex items-center gap-1 text-xs text-muted mt-1">
+              <MapPinIcon className="h-3.5 w-3.5 text-brand" />
               {selected.region || 'Region unknown'} · {selected.host}
             </p>
           )}
           {proxies.length === 1 && !loadingProxies && (
-            <p className="text-xs text-slate-500 mt-1">Only one proxy is available right now.</p>
+            <p className="text-xs text-quiet mt-1">Only one proxy is available right now.</p>
           )}
         </div>
 
         <div>
-          <label className="block text-sm text-slate-300 mb-1">Public port</label>
+          <label className="block text-sm text-body mb-1">Public port</label>
           <input
             type="number"
             inputMode="numeric"
@@ -378,32 +378,32 @@ function EditReservationModal({ reservation, onClose, onSaved }: EditReservation
             max={selected?.portMax}
             disabled={suggestingPort}
             onChange={e => setPort(e.target.value)}
-            className={`w-full bg-slate-800 border rounded px-3 py-2 text-white focus:outline-none ${
-              portInvalid ? 'border-red-500/70 focus:border-red-500' : 'border-slate-700 focus:border-indigo-500'
+            className={`w-full bg-canvas border rounded px-3 py-2 text-ink focus:outline-none ${
+              portInvalid ? 'border-red-500/70 focus:border-red-500' : 'border-line focus:border-indigo-500'
             }`}
             placeholder={selected ? String(selected.portMin) : ''}
           />
           <div className="mt-1 min-h-[1.25rem] text-xs">
             {suggestingPort ? (
-              <span className="text-slate-500">Finding a free port on {host}…</span>
+              <span className="text-quiet">Finding a free port on {host}…</span>
             ) : checking ? (
-              <span className="text-slate-500">Checking availability…</span>
+              <span className="text-quiet">Checking availability…</span>
             ) : portInvalid ? (
-              <span className="text-red-400">{availability?.reason}</span>
+              <span className="text-red-700">{availability?.reason}</span>
             ) : availability?.available ? (
-              <span className="text-emerald-400">Port {port} is available on {selected?.host}.</span>
+              <span className="text-emerald-700">Port {port} is available on {selected?.host}.</span>
             ) : selected ? (
-              <span className="text-slate-500">Allowed range on {selected.host}: {selected.portMin} – {selected.portMax}</span>
+              <span className="text-quiet">Allowed range on {selected.host}: {selected.portMin} – {selected.portMax}</span>
             ) : null}
           </div>
         </div>
 
-        {error && <div className="text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded px-3 py-2">{error}</div>}
+        {error && <div className="text-sm text-red-700 bg-red-500/10 border border-red-500/30 rounded px-3 py-2">{error}</div>}
 
         <div className="flex items-center justify-end gap-3 pt-2">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+            className="px-4 py-2 text-sm font-medium text-body hover:text-ink hover:bg-canvas rounded-lg transition-colors"
           >
             Cancel
           </button>

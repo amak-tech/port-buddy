@@ -74,113 +74,113 @@ export default function CliReference() {
   return (
     <DocsPage path="/docs/cli-reference" lead={LEAD}>
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-white mb-6">Synopsis</h2>
+        <h2 className="text-2xl font-bold text-ink mb-6">Synopsis</h2>
         <CodeBlock code="portbuddy [options] [mode] [host:][port]" />
-        <p className="text-slate-400 mt-4">
-          {'Options may appear before or after the positional arguments. Long options also accept '}
-          {'an equals sign, as in '}<code className="text-indigo-300">--domain=my-app</code>.
+        <p className="text-muted mt-4">
+          {'Options may appear before or after the positional arguments. Long options also accept '
+          + 'an equals sign, as in '}<code className="text-brand">--domain=my-app</code>.
         </p>
       </section>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-white mb-6">Modes</h2>
-        <p className="text-slate-400 mb-6">
-          {'The mode is optional and defaults to '}<code className="text-indigo-300">http</code>
-          {', so '}<code className="text-indigo-300">portbuddy 3000</code>
-          {' and '}<code className="text-indigo-300">portbuddy http 3000</code>
+        <h2 className="text-2xl font-bold text-ink mb-6">Modes</h2>
+        <p className="text-muted mb-6">
+          {'The mode is optional and defaults to '}<code className="text-brand">http</code>
+          {', so '}<code className="text-brand">portbuddy 3000</code>
+          {' and '}<code className="text-brand">portbuddy http 3000</code>
           {' are the same command.'}
         </p>
-        <ul className="list-disc list-inside text-slate-400 space-y-2">
+        <ul className="list-disc list-inside text-muted space-y-2">
           <li>
-            <code className="text-indigo-300">http</code>
+            <code className="text-brand">http</code>
             {' — a public HTTPS URL for a local web app. See '}
-            <Link to="/docs/http-tunnels" className="text-indigo-400 hover:underline">HTTP tunnels</Link>.
+            <Link to="/docs/http-tunnels" className="text-brand hover:underline">HTTP tunnels</Link>.
           </li>
           <li>
-            <code className="text-indigo-300">tcp</code>
+            <code className="text-brand">tcp</code>
             {' — a public host and port for a raw TCP service. See '}
-            <Link to="/docs/tcp-tunnels" className="text-indigo-400 hover:underline">TCP tunnels</Link>.
+            <Link to="/docs/tcp-tunnels" className="text-brand hover:underline">TCP tunnels</Link>.
           </li>
           <li>
-            <code className="text-indigo-300">udp</code>
+            <code className="text-brand">udp</code>
             {' — the same, for UDP. See '}
-            <Link to="/docs/udp-tunnels" className="text-indigo-400 hover:underline">UDP tunnels</Link>.
+            <Link to="/docs/udp-tunnels" className="text-brand hover:underline">UDP tunnels</Link>.
           </li>
         </ul>
       </section>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-white mb-6">Target</h2>
-        <p className="text-slate-400 mb-6">
+        <h2 className="text-2xl font-bold text-ink mb-6">Target</h2>
+        <p className="text-muted mb-6">
           The target says what to expose. A bare port is the common case; the host defaults to
-          <code className="text-indigo-300"> localhost</code> and the scheme to
-          <code className="text-indigo-300"> http</code>.
+          <code className="text-brand"> localhost</code> and the scheme to
+          <code className="text-brand"> http</code>.
         </p>
         <CodeBlock code={`portbuddy 3000                    # localhost:3000 over http
 portbuddy 192.168.1.10:8080       # another machine on your network
 portbuddy https://localhost:8443  # local server that already speaks TLS`} />
-        <p className="text-slate-400 mt-4">
-          Only <code className="text-indigo-300">http</code> and <code className="text-indigo-300">https</code> schemes
+        <p className="text-muted mt-4">
+          Only <code className="text-brand">http</code> and <code className="text-brand">https</code> schemes
           are accepted, and the port must be in the range 1–65535.
         </p>
       </section>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-white mb-6">Options</h2>
+        <h2 className="text-2xl font-bold text-ink mb-6">Options</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
             <caption className="sr-only">Port Buddy CLI options, the modes they apply to, and what they do</caption>
             <thead>
-              <tr className="border-b border-slate-800">
-                <th scope="col" className="py-3 pr-4 font-semibold text-white">Option</th>
-                <th scope="col" className="py-3 pr-4 font-semibold text-white">Modes</th>
-                <th scope="col" className="py-3 font-semibold text-white">Description</th>
+              <tr className="border-b border-line">
+                <th scope="col" className="py-3 pr-4 font-semibold text-ink">Option</th>
+                <th scope="col" className="py-3 pr-4 font-semibold text-ink">Modes</th>
+                <th scope="col" className="py-3 font-semibold text-ink">Description</th>
               </tr>
             </thead>
             <tbody>
               {OPTIONS.map((option) => (
-                <tr key={option.flags} className="border-b border-slate-800/60 align-top">
-                  <th scope="row" className="py-3 pr-4 font-mono text-indigo-300 font-normal whitespace-nowrap">
+                <tr key={option.flags} className="border-b border-line align-top">
+                  <th scope="row" className="py-3 pr-4 font-mono text-brand font-normal whitespace-nowrap">
                     {option.argument ? `${option.flags} ${option.argument}` : option.flags}
                   </th>
-                  <td className="py-3 pr-4 text-slate-400 whitespace-nowrap">{option.applies}</td>
-                  <td className="py-3 text-slate-400">{option.description}</td>
+                  <td className="py-3 pr-4 text-muted whitespace-nowrap">{option.applies}</td>
+                  <td className="py-3 text-muted">{option.description}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="text-slate-400 mt-4">
+        <p className="text-muted mt-4">
           {'An option that does not apply to the mode you chose is ignored: '}
-          <code className="text-indigo-300">--domain</code>
-          {' and '}<code className="text-indigo-300">--passcode</code>
+          <code className="text-brand">--domain</code>
+          {' and '}<code className="text-brand">--passcode</code>
           {' are only sent for HTTP tunnels, and '}
-          <code className="text-indigo-300">--port-reservation</code>
+          <code className="text-brand">--port-reservation</code>
           {' only for TCP and UDP.'}
         </p>
       </section>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-white mb-6">Commands</h2>
-        <p className="text-slate-400 mb-4">
-          {'There is one subcommand. It stores an API token on this machine so later tunnel '}
-          {'commands authenticate themselves — see '}
-          <Link to="/docs/authentication" className="text-indigo-400 hover:underline">authentication</Link>.
+        <h2 className="text-2xl font-bold text-ink mb-6">Commands</h2>
+        <p className="text-muted mb-4">
+          {'There is one subcommand. It stores an API token on this machine so later tunnel '
+          + 'commands authenticate themselves — see '}
+          <Link to="/docs/authentication" className="text-brand hover:underline">authentication</Link>.
         </p>
         <CodeBlock code="portbuddy init <apiToken>" />
       </section>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-white mb-6">Exit codes</h2>
-        <ul className="list-disc list-inside text-slate-400 space-y-2">
-          <li><code className="text-indigo-300">0</code> — the command completed, or the tunnel was closed normally.</li>
-          <li><code className="text-indigo-300">1</code> — the tunnel could not be established: authentication, quota or network failure.</li>
-          <li><code className="text-indigo-300">2</code> — the arguments were wrong; the usage message is printed.</li>
+        <h2 className="text-2xl font-bold text-ink mb-6">Exit codes</h2>
+        <ul className="list-disc list-inside text-muted space-y-2">
+          <li><code className="text-brand">0</code> — the command completed, or the tunnel was closed normally.</li>
+          <li><code className="text-brand">1</code> — the tunnel could not be established: authentication, quota or network failure.</li>
+          <li><code className="text-brand">2</code> — the arguments were wrong; the usage message is printed.</li>
         </ul>
       </section>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-white mb-6">Examples</h2>
+        <h2 className="text-2xl font-bold text-ink mb-6">Examples</h2>
         <CodeBlock code={`portbuddy init YOUR_API_TOKEN            # once per machine
 portbuddy 3000                           # expose a local web app
 portbuddy --domain=my-app 8080           # use a subdomain you own

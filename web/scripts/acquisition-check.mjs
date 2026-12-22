@@ -60,7 +60,19 @@ try {
     await page.click('[aria-label="Tunnel examples"] button:last-child')
     await page.waitForSelector('[aria-label="Tunnel examples"] button:last-child[aria-pressed="true"]')
     assert.ok(await hasEvent('select_example'))
+    const port = 'input[aria-label="Local port"]'
+    await page.focus(port)
+    await page.keyboard.type('65536')
+    await page.waitForSelector('.playground [role="alert"]')
+    await page.keyboard.press('Backspace')
+    await page.waitForSelector('.playground pre')
+    assert.equal(await page.$eval('.playground pre', el => el.innerText), 'portbuddy tcp 6553')
     await page.click('#pricing summary')
+    await fits()
+    await visit('/docs')
+    await page.type('input[aria-label="Find a topic"]', 'custom domain')
+    await page.click('#topics a[href="/docs/custom-domains"]')
+    await page.waitForFunction(() => location.pathname === '/docs/custom-domains')
     await fits()
     await visit('/install')
     await page.waitForFunction(() => window.dataLayer.some(args => args[1] === 'install_page_view'))
@@ -80,7 +92,8 @@ try {
   const home = await visit('/')
   const links = [...new Set([...((await home.text()).matchAll(/href="(\/(?:pricing|self-hosting|ngrok-alternative|use-cases\/[^"]+|compare\/[^"]+))"/g))].map(match => match[1]))]
   assert.ok(links.length >= 10, 'Missing homepage links to resources')
-  const paths = [...links, '/docs/guides/minecraft-server', '/docs/guides/hytale-server']
+  const paths = [...links, '/docs/guides/minecraft-server', '/docs/guides/hytale-server',
+    '/docs/run-as-a-service', '/docs/authentication']
   await page.setViewport({ width: 360, height: 800 })
   for (const path of paths) {
     const response = await visit(path)

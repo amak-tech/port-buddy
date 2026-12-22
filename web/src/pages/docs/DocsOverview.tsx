@@ -69,14 +69,14 @@ export default function DocsOverview() {
   return (
     <DocsPage path="/docs" lead={LEAD}>
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-white mb-6">How it works</h2>
-        <p className="text-slate-400 mb-6">
+        <h2 className="text-2xl font-bold text-ink mb-6">How it works</h2>
+        <p className="text-muted mb-6">
           Port Buddy works as a reverse proxy. When you run the CLI, it establishes a secure connection to our edge servers.
           Any traffic sent to your unique Port Buddy URL is then proxied through this connection to your local machine.
         </p>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-          <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-            <InformationCircleIcon className="w-5 h-5 text-indigo-400" />
+        <div className="bg-white border border-line rounded-xl p-6">
+          <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+            <InformationCircleIcon className="w-5 h-5 text-brand" />
             Key Features
           </h3>
           <ul className="grid sm:grid-cols-2 gap-4">
@@ -86,16 +86,16 @@ export default function DocsOverview() {
             <FeatureItem icon={<LockClosedIcon className="w-5 h-5" />} label="Custom Domains" />
           </ul>
         </div>
-        <p className="text-slate-400 mt-6">
-          {'How many tunnels you can run at once, and which modes your account unlocks, depends on '}
-          {'your plan — the '}
-          <a href="/pricing" className="text-indigo-400 hover:underline">pricing page</a>
+        <p className="text-muted mt-6">
+          {'How many tunnels you can run at once, and which modes your account unlocks, depends on '
+          + 'your plan — the '}
+          <a href="/pricing" className="text-brand hover:underline">pricing page</a>
           {' has the current plans and limits.'}
         </p>
       </section>
 
       <section className="mb-12">
-        <h2 className="text-2xl font-bold text-white mb-4">Practical guides</h2>
+        <h2 className="text-2xl font-bold text-ink mb-4">Practical guides</h2>
         <ResourceLinks ids={[...useCases, 'hosting']} />
       </section>
 
@@ -106,7 +106,7 @@ export default function DocsOverview() {
         }
         return (
           <section key={group.id} className="mb-12">
-            <h2 className="text-2xl font-bold text-white mb-6">{group.label}</h2>
+            <h2 className="text-2xl font-bold text-ink mb-6">{group.label}</h2>
             <div className="grid sm:grid-cols-2 gap-4">
               {entries.map((entry) => <DocsCard key={entry.path} entry={entry} />)}
             </div>
@@ -121,21 +121,21 @@ function DocsCard({ entry }: { entry: DocsNavEntry }) {
   return (
     <Link
       to={entry.path}
-      className="group block rounded-xl border border-slate-800 bg-slate-900/50 p-5 hover:border-indigo-500/40 transition-colors"
+      className="group block rounded-xl border border-line bg-white p-5 hover:border-indigo-500/40 transition-colors"
     >
-      <span className="flex items-center gap-1.5 text-white font-semibold mb-2">
+      <span className="flex items-center gap-1.5 text-ink font-semibold mb-2">
         {entry.label}
-        <ArrowRightIcon className="w-4 h-4 text-slate-600 group-hover:text-indigo-400 group-hover:translate-x-0.5 transition-all" aria-hidden="true" />
+        <ArrowRightIcon className="w-4 h-4 text-quiet group-hover:text-brand group-hover:translate-x-0.5 transition-all" aria-hidden="true" />
       </span>
-      <span className="block text-sm text-slate-400">{entry.summary}</span>
+      <span className="block text-sm text-muted">{entry.summary}</span>
     </Link>
   )
 }
 
 function FeatureItem({ icon, label }: { icon: React.ReactNode, label: string }) {
   return (
-    <li className="flex items-center gap-3 text-sm text-slate-300">
-      <div className="text-indigo-400">{icon}</div>
+    <li className="flex items-center gap-3 text-sm text-body">
+      <div className="text-brand">{icon}</div>
       {label}
     </li>
   )

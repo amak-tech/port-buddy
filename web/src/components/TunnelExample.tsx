@@ -1,46 +1,78 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import {
+  ArrowRightIcon, CircleStackIcon, CubeIcon, GlobeAltIcon,
+  LockClosedIcon, SignalIcon, WindowIcon
+} from '@heroicons/react/24/outline'
 import { TCP_MIN_PRICE_LABEL } from '../config/plans'
 import { track } from '../lib/analytics'
+import CodeBlock from './CodeBlock'
+import TunnelArt from './TunnelArt'
 
 const examples = [
-  { name: 'Web app', command: 'portbuddy 3000', local: 'localhost:3000', address: 'https://demo.portbuddy.dev', note: 'HTTP · Free' },
-  { name: 'Webhook', command: 'portbuddy 8080', local: 'localhost:8080/hooks', address: 'https://demo.portbuddy.dev/hooks', note: 'HTTP · Free' },
-  { name: 'Bedrock', command: 'portbuddy udp 19132', local: 'localhost:19132', address: 'net-proxy-1.portbuddy.dev:42123', note: 'UDP · Free' },
-  { name: 'Postgres', command: 'portbuddy tcp 5432', local: 'localhost:5432', address: 'net-proxy-1.portbuddy.dev:43452', note: `TCP · From ${TCP_MIN_PRICE_LABEL}` }
+  { name: 'Web app', icon: WindowIcon, protocol: 'HTTP', port: '3000', address: 'https://demo.portbuddy.dev' },
+  { name: 'Webhook', icon: SignalIcon, protocol: 'HTTP', port: '8080', address: 'https://demo.portbuddy.dev/hooks' },
+  { name: 'Bedrock', icon: CubeIcon, protocol: 'UDP', port: '19132', address: 'net-proxy-1.portbuddy.dev:42123' },
+  { name: 'Postgres', icon: CircleStackIcon, protocol: 'TCP', port: '5432', address: 'net-proxy-1.portbuddy.dev:43452' }
 ]
 
-export default function TunnelExample() {
+export default function TunnelExample({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(examples[0])
+  const [port, setPort] = useState(active.port)
+  const valid = Number(port) > 0 && Number(port) <= 65535
+  const http = active.protocol === 'HTTP'
+  const command = `portbuddy ${http ? '' : active.protocol.toLowerCase() + ' '}${Number(port)}`
+  const AddressIcon = http ? LockClosedIcon : GlobeAltIcon
+
   return (
-    <div className="min-w-0 rounded-2xl border border-indigo-400/25 bg-slate-950 shadow-2xl shadow-indigo-950/50">
-      <div className="flex items-center gap-2 px-5 py-4 border-b border-white/10">
-        <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
-        <span className="w-2.5 h-2.5 rounded-full bg-amber-300" />
-        <span className="w-2.5 h-2.5 rounded-full bg-teal-400" />
-        <span className="ml-auto font-mono text-xs text-slate-400">portbuddy · example</span>
+    <section className="container hero" aria-labelledby="hero-heading">
+      <div className="hero-content">
+        <div className="hero-copy">{children}</div>
+        <TunnelArt local={`localhost:${valid ? Number(port) : '…'}`}
+          address={http ? 'demo.portbuddy.dev' : `Public ${active.protocol} · ${active.address.split(':')[1]}`} />
       </div>
-      <div className="p-4 sm:p-7">
-        <div role="group" aria-label="Tunnel examples" className="grid grid-cols-2 sm:grid-cols-4 gap-1">
-          {examples.map(example => (
-            <button key={example.name} type="button" aria-pressed={active === example}
-              className="py-2 text-xs font-medium rounded-lg text-slate-400 hover:text-white aria-pressed:text-indigo-200 aria-pressed:bg-indigo-400/15"
-              onClick={() => {
-                setActive(example)
-                track('select_example', { example: example.name })
-              }}>
-              {example.name}
-            </button>
-          ))}
+      <div className="playground">
+        <div className="demo-header">
+          <div role="group" aria-label="Tunnel examples" className="demo-tabs">
+            {examples.map(example => (
+              <button key={example.name} type="button" aria-pressed={active === example}
+                onClick={() => {
+                  setActive(example)
+                  setPort(example.port)
+                  track('select_example', { example: example.name })
+                }}>
+                <example.icon className="w-[18px] h-[18px]" strokeWidth={1.8} />
+                {example.name}
+              </button>
+            ))}
+          </div>
+          <span className="demo-label"><span /> Interactive demo</span>
         </div>
-        <div aria-live="polite" className="font-mono text-sm mt-8 space-y-5">
-          <p className="text-white"><span className="text-indigo-400 select-none">$ </span>{active.command}</p>
-          <p className="text-emerald-400 text-xs">{`● Online · ${active.note}`}</p>
-          <div className="border-l-2 border-indigo-400/50 pl-4 space-y-2 break-all">
-            <p className="text-indigo-300">{active.address}</p>
-            <p className="text-slate-400">{`↳ ${active.local}`}</p>
+        <div className="demo-body">
+          <div className="min-w-0">
+            <div className="demo-caption">
+              <span>Run in your terminal</span>
+              <label>Port
+                <input aria-label="Local port" inputMode="numeric" maxLength={5} value={port}
+                  aria-invalid={!valid} onFocus={e => e.target.select()}
+                  onChange={e => setPort(e.target.value.replace(/\D/g, ''))} />
+              </label>
+            </div>
+            {valid ? <CodeBlock key={command} code={command} /> :
+              <p role="alert" className="py-4 text-red-700">Enter a port from 1 to 65535.</p>}
+          </div>
+          <div className="demo-direction"><ArrowRightIcon className="w-5 h-5" strokeWidth={2} /></div>
+          <div className="min-w-0" aria-live="polite">
+            <div className="demo-caption">
+              <span>{http ? 'Public URL' : 'Public address'}</span>
+              <small>{active.protocol === 'TCP' ? `TCP · From ${TCP_MIN_PRICE_LABEL}` : `${active.protocol} · Free`}</small>
+            </div>
+            <div className="demo-address" key={active.name}>
+              <AddressIcon className="w-5 h-5 shrink-0" strokeWidth={1.9} />
+              <code>{valid ? active.address : '—'}</code>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
   )
 }

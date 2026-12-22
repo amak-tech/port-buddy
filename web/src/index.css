@@ -2,52 +2,74 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  color-scheme: dark;
+@font-face {
+  font-family: Geist;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
 }
 
-html, body, #root { height: 100%; }
-body {
-    margin: 0;
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-optical-sizing: auto;
-    font-weight: 300;
-    font-style: normal;
-    background: #0b1020;
-    color: #e2e8f0;
-    background-image: 
-        radial-gradient(at 0% 0%, rgba(204, 51, 255, 0.05) 0px, transparent 50%),
-        radial-gradient(at 100% 100%, rgba(34, 211, 238, 0.05) 0px, transparent 50%);
-    background-attachment: fixed;
+@layer base {
+  :root { color-scheme: light; scroll-padding-top: 5rem; }
+  html, body, #root { height: 100%; }
+  body { @apply bg-white text-ink antialiased; }
+  h1, h2 { letter-spacing: -.045em; }
+  h3 { letter-spacing: -.022em; }
+  a { @apply text-brand transition-colors; }
+  a:hover { @apply text-indigo-700; }
+  :focus-visible { outline: 3px solid #587aff; outline-offset: 3px; }
+  ::selection { background: #dfe7ff; color: #152760; }
 }
 
-a { color: #67e8f9; text-decoration: none; transition: color 0.2s; }
-a:hover { color: #22d3ee; text-decoration: none; }
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 bg-white text-ink border border-line px-5 py-2.5 rounded-xl font-semibold transition hover:bg-canvas hover:text-ink hover:border-slate-300;
+    box-shadow: 0 2px 3px #0a23600a;
+  }
+  .btn-primary {
+    @apply border-brand bg-brand text-white hover:text-white hover:bg-indigo-700 hover:border-indigo-700;
+    box-shadow: inset 0 1px 0 #ffffff38, 0 3px 5px #2642d518;
+  }
+  .btn:active { transform: translateY(1px); }
+  .badge { @apply text-xs font-semibold bg-indigo-50 rounded-full px-3 py-1 text-brand; }
+  .panel { @apply bg-white border border-line; }
+  .brand-logo {
+    @apply inline-flex items-center gap-2 text-ink hover:text-ink font-bold whitespace-nowrap;
+    font-size: 23px;
+    letter-spacing: -.055em;
+  }
+  .footer-links { @apply flex flex-col items-start gap-3; }
+  .footer-links h2 { @apply font-semibold text-ink tracking-normal mb-1; }
+  .footer-links a { @apply text-muted hover:text-brand; }
+  .auth-page {
+    background: radial-gradient(#dae1fa 1px, transparent 1px) center / 22px 22px, #f7f9fe;
+  }
+  .auth-page button { @apply font-semibold; }
+  .auth-page input { @apply bg-white; }
+  .auth-page button[aria-label*="with"] { @apply py-3 rounded-xl shadow-sm border border-line; }
+}
+.container { @apply mx-auto px-5 sm:px-8; width: 100%; }
+.container:not([class*="max-w-"]) { max-width: 1224px; }
 
-.container { @apply max-w-7xl mx-auto px-6; }
-.btn { @apply inline-flex items-center gap-2 bg-slate-800 border border-slate-700 px-6 py-2.5 rounded-lg hover:bg-slate-700 hover:border-slate-600 transition-all font-medium; }
-.btn-primary { @apply bg-indigo-600 border-indigo-500 text-white hover:bg-indigo-500 shadow-lg shadow-indigo-500/20; }
-.badge { @apply text-[10px] uppercase tracking-wider font-bold border border-slate-700 bg-slate-800/50 rounded-full px-2.5 py-0.5 text-slate-400; }
-
-.glass {
-    @apply bg-slate-900/40 backdrop-blur-md border border-white/5;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
-.text-gradient {
-    @apply text-transparent bg-clip-text bg-gradient-to-r from-jb-blue via-jb-purple to-jb-pink;
+@media (max-width: 510px) {
+  .brand-logo { font-size: 19px; gap: 5px; }
+  .brand-logo img { width: 32px; }
 }
-
-.jb-border {
-    position: relative;
-}
-
-.jb-border::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, #cc33ff, #ff3399, #ff9933, transparent);
-    opacity: 0.5;
+@media (max-width: 359px) {
+  header nav > div > .btn { display: none; }
 }

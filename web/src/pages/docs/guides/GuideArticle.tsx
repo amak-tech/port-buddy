@@ -116,41 +116,41 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
       <DocsBreadcrumbs trail={guideTrail(guide)} />
 
       <header className="mb-12">
-        <div className="inline-flex items-center gap-2 text-indigo-400 font-medium mb-4">
+        <div className="inline-flex items-center gap-2 text-brand font-medium mb-4">
           <BookOpenIcon className="w-5 h-5" />
           <span>How-to Guides</span>
         </div>
-        <h1 className="text-4xl font-bold text-white mb-4">{guide.title}</h1>
-        <p className="text-slate-400 text-lg leading-relaxed">
+        <h1 className="text-4xl font-bold text-ink mb-4">{guide.title}</h1>
+        <p className="text-muted text-lg leading-relaxed">
           <RichText markup={guide.intro} />
         </p>
       </header>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-white mb-6">Prerequisites</h2>
-        <ul className="list-disc list-inside text-slate-400 space-y-2 mb-6">
+        <h2 className="text-2xl font-bold text-ink mb-6">Prerequisites</h2>
+        <ul className="list-disc list-inside text-muted space-y-2 mb-6">
           {guide.prerequisites.map((item) => (
             <li key={item}><RichText markup={item} /></li>
           ))}
         </ul>
       </section>
 
-      <div className="flex flex-wrap gap-5 mb-10 text-indigo-300">
+      <div className="flex flex-wrap gap-5 mb-10 text-brand">
         <Link to="/install">Install the CLI →</Link>
         <Link to="/pricing">Compare tunnel plans →</Link>
       </div>
       {guide.sections.map((section) => (
         <section key={section.name} className="mb-16">
-          <h2 className="text-2xl font-bold text-white mb-6">{section.name}</h2>
+          <h2 className="text-2xl font-bold text-ink mb-6">{section.name}</h2>
           {section.intro && (
-            <p className="text-slate-400 mb-4">
+            <p className="text-muted mb-4">
               <RichText markup={section.intro} />
             </p>
           )}
           {section.steps.map((step, index) => (
             <Fragment key={step.name}>
-              <h3 className="text-lg font-semibold text-white mb-3">{`${index + 1}. ${step.name}`}</h3>
-              <p className="text-slate-400 mb-4">
+              <h3 className="text-lg font-semibold text-ink mb-3">{`${index + 1}. ${step.name}`}</h3>
+              <p className="text-muted mb-4">
                 <RichText markup={step.text} />
               </p>
               {step.command && (
@@ -158,9 +158,9 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
                   <CodeBlock code={step.command} />
                 </div>
               )}
-              {step.resultText && <p className="text-slate-400 mb-4">{step.resultText}</p>}
+              {step.resultText && <p className="text-muted mb-4">{step.resultText}</p>}
               {step.resultOutput && (
-                <div className="bg-slate-950 border border-slate-800 rounded-lg p-4 font-mono text-sm break-all text-slate-300 mb-6">
+                <div className="bg-canvas border border-line rounded-lg p-4 font-mono text-sm break-all text-body mb-6">
                   {step.resultOutput}
                 </div>
               )}
@@ -168,7 +168,7 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
           ))}
         </section>
       ))}
-      <nav aria-label="Game server resources" className="flex flex-wrap gap-5 text-indigo-300">
+      <nav aria-label="Game server resources" className="flex flex-wrap gap-5 text-brand">
         <Link to="/compare/playit-gg">Port Buddy vs playit.gg</Link>
         {guide.path === '/docs/guides/hytale-server' && (
           <a href="https://support.hytale.com/hc/en-us/articles/45326769420827-Hytale-Server-Manual">Hytale server manual</a>

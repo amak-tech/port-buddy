@@ -37,49 +37,49 @@ export default function AdminPanel() {
   return (
     <div className="flex flex-col max-w-6xl">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Link to="/app/admin/accounts" className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl hover:bg-slate-800/50 transition-colors">
-          <h3 className="text-lg font-semibold text-white mb-2">Total Accounts</h3>
-          <p className="text-3xl font-bold text-amber-400">{stats ? stats.totalAccounts : '---'}</p>
+        <Link to="/app/admin/accounts" className="bg-white border border-line rounded-xl p-6 shadow-panel hover:bg-canvas transition-colors">
+          <h3 className="text-lg font-semibold text-ink mb-2">Total Accounts</h3>
+          <p className="text-3xl font-bold text-amber-700">{stats ? stats.totalAccounts : '---'}</p>
         </Link>
 
-        <Link to="/app/admin/users" className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl hover:bg-slate-800/50 transition-colors">
-          <h3 className="text-lg font-semibold text-white mb-2">Total Users</h3>
-          <p className="text-3xl font-bold text-indigo-400">{stats ? stats.totalUsers : '---'}</p>
+        <Link to="/app/admin/users" className="bg-white border border-line rounded-xl p-6 shadow-panel hover:bg-canvas transition-colors">
+          <h3 className="text-lg font-semibold text-ink mb-2">Total Users</h3>
+          <p className="text-3xl font-bold text-brand">{stats ? stats.totalUsers : '---'}</p>
         </Link>
 
-        <Link to="/app/admin/tunnels" className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl hover:bg-slate-800/50 transition-colors">
-          <h3 className="text-lg font-semibold text-white mb-2">Active Tunnels</h3>
-          <p className="text-3xl font-bold text-emerald-400">{stats ? stats.activeTunnels : '---'}</p>
+        <Link to="/app/admin/tunnels" className="bg-white border border-line rounded-xl p-6 shadow-panel hover:bg-canvas transition-colors">
+          <h3 className="text-lg font-semibold text-ink mb-2">Active Tunnels</h3>
+          <p className="text-3xl font-bold text-emerald-700">{stats ? stats.activeTunnels : '---'}</p>
         </Link>
       </div>
 
-      <div className="mt-8 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
-        <div className="px-6 py-4 border-b border-slate-800 bg-slate-800/50">
-          <h3 className="font-semibold text-white">Last 30 days stats</h3>
+      <div className="mt-8 bg-white border border-line rounded-xl overflow-hidden shadow-panel">
+        <div className="px-6 py-4 border-b border-line bg-canvas">
+          <h3 className="font-semibold text-ink">Last 30 days stats</h3>
         </div>
         <div className="p-0 overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-800">
-            <thead className="bg-slate-800/40">
+          <table className="min-w-full divide-y divide-line">
+            <thead className="bg-canvas">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Date</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">New users</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Tunnels</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Payment events</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Date</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">New users</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Tunnels</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Payment events</th>
               </tr>
             </thead>
-            <tbody className="bg-slate-900 divide-y divide-slate-800">
+            <tbody className="bg-white divide-y divide-line">
               {daily && daily.length > 0 ? (
                 daily.map((r, idx) => (
-                  <tr key={idx} className="hover:bg-slate-800/30">
-                    <td className="px-6 py-3 whitespace-nowrap text-slate-200">{formatDay(r.date)}</td>
-                    <td className="px-6 py-3 whitespace-nowrap text-slate-200">{r.newUsersCount}</td>
-                    <td className="px-6 py-3 whitespace-nowrap text-slate-200">{r.tunnelsCount}</td>
-                    <td className="px-6 py-3 whitespace-nowrap text-slate-200">{r.paymentEvents}</td>
+                  <tr key={idx} className="hover:bg-canvas">
+                    <td className="px-6 py-3 whitespace-nowrap text-ink">{formatDay(r.date)}</td>
+                    <td className="px-6 py-3 whitespace-nowrap text-ink">{r.newUsersCount}</td>
+                    <td className="px-6 py-3 whitespace-nowrap text-ink">{r.tunnelsCount}</td>
+                    <td className="px-6 py-3 whitespace-nowrap text-ink">{r.paymentEvents}</td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={4} className="px-6 py-12 text-center text-slate-500">{daily === null ? 'Loading...' : 'No data'}</td>
+                  <td colSpan={4} className="px-6 py-12 text-center text-quiet">{daily === null ? 'Loading...' : 'No data'}</td>
                 </tr>
               )}
             </tbody>

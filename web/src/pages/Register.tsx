@@ -58,25 +58,19 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center relative overflow-hidden">
-      {/* Background gradients */}
-      <div className="absolute inset-0 bg-slate-950"></div>
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-indigo-900/20 via-slate-900/0 to-slate-900/0 pointer-events-none" />
+    <div className="min-h-screen auth-page flex items-center justify-center relative overflow-hidden">
+
       
       <div className="w-full max-w-md p-6 relative z-10">
-        <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-8 shadow-2xl backdrop-blur-sm">
+        <div className="bg-white border border-line rounded-3xl p-6 sm:p-9 shadow-panel backdrop-blur-sm">
           <div className="text-center mb-8">
             <Link to="/" className="inline-block mb-6">
-              <div className="flex items-center justify-center gap-2 text-xl font-bold text-white">
-                <span className="relative flex h-3 w-3">
-                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-                   <span className="relative inline-flex rounded-full h-3 w-3 bg-indigo-500"></span>
-                </span>
-                Port Buddy
+              <div className="brand-logo">
+                <img width="38" height="38" src="/favicon.svg" alt="" />Port Buddy
               </div>
             </Link>
-            <h1 className="text-2xl font-bold text-white mb-2">Create an account</h1>
-            <p className="text-slate-400 text-sm">
+            <h1 className="text-2xl font-bold text-ink mb-2">Create an account</h1>
+            <p className="text-muted text-sm">
               {step === 'details'
                 ? offerMessage || 'Start sharing your local ports securely.'
                 : `Enter the 4-digit code we sent to ${email}.`}
@@ -86,47 +80,47 @@ export default function Register() {
           {step === 'details' ? (
             <form onSubmit={handleSendCode} className="space-y-4">
               {error && (
-                <div className="bg-red-500/10 border border-red-500/50 text-red-400 text-sm p-3 rounded-lg text-center">
+                <div className="bg-red-500/10 border border-red-500/50 text-red-700 text-sm p-3 rounded-lg text-center">
                   {error}
                 </div>
               )}
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Full Name (optional)</label>
+                <label className="block text-xs font-medium text-muted mb-1">Full Name (optional)</label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full bg-slate-950/50 border border-slate-800 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
+                  className="w-full bg-canvas border border-line rounded-lg px-4 py-2.5 text-ink focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
                   placeholder="John Doe"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Email</label>
+                <label className="block text-xs font-medium text-muted mb-1">Email</label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full bg-slate-950/50 border border-slate-800 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
+                  className="w-full bg-canvas border border-line rounded-lg px-4 py-2.5 text-ink focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
                   placeholder="name@example.com"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Password</label>
+                <label className="block text-xs font-medium text-muted mb-1">Password</label>
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   minLength={8}
-                  className="w-full bg-slate-950/50 border border-slate-800 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
+                  className="w-full bg-canvas border border-line rounded-lg px-4 py-2.5 text-ink focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
                   placeholder="••••••••"
                 />
               </div>
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 px-4 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-indigo-500/20"
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-panel"
               >
                 {submitting ? 'Sending code…' : 'Send verification code'}
               </button>
@@ -134,12 +128,12 @@ export default function Register() {
           ) : (
             <form onSubmit={handleVerify} className="space-y-4">
               {error && (
-                <div className="bg-red-500/10 border border-red-500/50 text-red-400 text-sm p-3 rounded-lg text-center">
+                <div className="bg-red-500/10 border border-red-500/50 text-red-700 text-sm p-3 rounded-lg text-center">
                   {error}
                 </div>
               )}
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Verification code</label>
+                <label className="block text-xs font-medium text-muted mb-1">Verification code</label>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -150,14 +144,14 @@ export default function Register() {
                   pattern="\d{4}"
                   maxLength={4}
                   autoFocus
-                  className="w-full bg-slate-950/50 border border-slate-800 rounded-lg px-4 py-2.5 text-white text-center text-2xl tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
+                  className="w-full bg-canvas border border-line rounded-lg px-4 py-2.5 text-ink text-center text-2xl tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
                   placeholder="0000"
                 />
               </div>
               <button
                 type="submit"
                 disabled={submitting || otp.length !== 4}
-                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 px-4 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-indigo-500/20"
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-panel"
               >
                 {submitting ? 'Creating account…' : 'Create account'}
               </button>
@@ -165,7 +159,7 @@ export default function Register() {
                 <button
                   type="button"
                   onClick={() => { setError(null); setOtp(''); setStep('details') }}
-                  className="text-slate-400 hover:text-white transition-colors"
+                  className="text-muted hover:text-ink transition-colors"
                 >
                   ← Change details
                 </button>
@@ -173,7 +167,7 @@ export default function Register() {
                   type="button"
                   disabled={submitting}
                   onClick={() => handleSendCode({ preventDefault: () => {} } as React.FormEvent)}
-                  className="text-indigo-400 hover:text-indigo-300 font-medium disabled:opacity-50"
+                  className="text-brand hover:text-brand font-medium disabled:opacity-50"
                 >
                   Resend code
                 </button>
@@ -185,17 +179,17 @@ export default function Register() {
             <>
               <div className="relative py-6">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-800"></div>
+                  <div className="w-full border-t border-line"></div>
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-[#0f172a] text-slate-500">Or register with</span>
+                  <span className="px-2 bg-white text-quiet">Or register with</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <button
                   onClick={handleGoogleLogin}
-                  className="flex items-center justify-center gap-2 bg-white hover:bg-slate-100 text-slate-900 font-medium py-2.5 px-4 rounded-lg transition-all transform hover:scale-[1.02] active:scale-[0.98]"
+                  className="flex items-center justify-center gap-2 bg-white border border-line hover:bg-canvas text-slate-900 font-medium py-2.5 px-4 rounded-lg transition-all transform hover:scale-[1.02] active:scale-[0.98]"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24">
                     <path
@@ -219,7 +213,7 @@ export default function Register() {
                 </button>
                 <button
                   onClick={handleGithubLogin}
-                  className="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all transform hover:scale-[1.02] active:scale-[0.98]"
+                  className="flex items-center justify-center gap-2 bg-canvas hover:bg-slate-100 text-ink font-medium py-2.5 px-4 rounded-lg transition-all transform hover:scale-[1.02] active:scale-[0.98]"
                 >
                   <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
                     <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.041-1.416-4.041-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
@@ -231,23 +225,23 @@ export default function Register() {
           )}
 
           <div className="mt-6 text-center">
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-muted">
               Already have an account?{' '}
-              <Link to={'/login' + returnQuery} className="text-indigo-400 hover:text-indigo-300 font-medium">
+              <Link to={'/login' + returnQuery} className="text-brand hover:text-brand font-medium">
                 Log in
               </Link>
             </p>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-slate-800 text-center">
-            <p className="text-xs text-slate-500 mb-4">
+          <div className="mt-8 pt-6 border-t border-line text-center">
+            <p className="text-xs text-quiet mb-4">
               By continuing, you agree to our{' '}
-              <Link to="/terms" className="text-indigo-400 hover:text-indigo-300 hover:underline">Terms of Service</Link>
+              <Link to="/terms" className="text-brand hover:text-brand hover:underline">Terms of Service</Link>
               {' '}and{' '}
-              <Link to="/privacy" className="text-indigo-400 hover:text-indigo-300 hover:underline">Privacy Policy</Link>.
+              <Link to="/privacy" className="text-brand hover:text-brand hover:underline">Privacy Policy</Link>.
             </p>
             
-            <Link to="/" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors group">
+            <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink transition-colors group">
               <ArrowLeftIcon className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
               Back to home
             </Link>

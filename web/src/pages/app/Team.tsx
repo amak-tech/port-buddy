@@ -146,13 +146,13 @@ export default function Team() {
   if (!isTeamPlan) {
     return (
       <div className="max-w-6xl">
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center">
-          <UserGroupIcon className="w-12 h-12 text-slate-500 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-white mb-2">Team plan required</h2>
-          <p className="text-slate-400 mb-6">
+        <div className="bg-white border border-line rounded-xl p-8 text-center">
+          <UserGroupIcon className="w-12 h-12 text-quiet mx-auto mb-4" />
+          <h2 className="text-xl font-bold text-ink mb-2">Team plan required</h2>
+          <p className="text-muted mb-6">
             Team features like inviting members and shared tunnel limits are only available on the Team plan.
           </p>
-          <a href="/app/billing" className="inline-flex items-center justify-center px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-medium transition-colors">
+          <a href="/app/billing" className="inline-flex items-center justify-center px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors">
             Upgrade to Team Plan
           </a>
         </div>
@@ -187,9 +187,9 @@ export default function Team() {
       
       {/* Invite Section */}
       {isAccountAdmin && (
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-          <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-            <UserPlusIcon className="w-5 h-5 text-indigo-400" />
+        <div className="bg-white border border-line rounded-xl p-6">
+          <h3 className="text-lg font-bold text-ink mb-4 flex items-center gap-2">
+            <UserPlusIcon className="w-5 h-5 text-brand" />
             Invite Team Member
           </h3>
           <form onSubmit={handleInvite} className="flex gap-4">
@@ -199,28 +199,28 @@ export default function Team() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="colleague@example.com"
               required
-              className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+              className="flex-1 bg-canvas border border-line rounded-lg px-4 py-2 text-ink focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
             />
             <button
               type="submit"
               disabled={inviting}
-              className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white px-6 py-2 rounded-lg font-medium transition-colors"
+              className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-6 py-2 rounded-lg font-medium transition-colors"
             >
               {inviting ? 'Sending...' : 'Send Invite'}
             </button>
           </form>
-          {error && <p className="mt-2 text-red-400 text-sm">{error}</p>}
+          {error && <p className="mt-2 text-red-700 text-sm">{error}</p>}
         </div>
       )}
 
       {/* Members List */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-800 bg-slate-900/50">
-          <h3 className="text-lg font-bold text-white">Team Members</h3>
+      <div className="bg-white border border-line rounded-xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-line bg-white">
+          <h3 className="text-lg font-bold text-ink">Team Members</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-900 text-slate-400 uppercase font-medium tracking-wider">
+            <thead className="bg-white text-muted uppercase font-medium tracking-wider">
               <tr>
                 <th className="px-6 py-4">User</th>
                 <th className="px-6 py-4">Roles</th>
@@ -228,28 +228,28 @@ export default function Team() {
                 <th className="px-6 py-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-line">
               {loading ? (
                 <tr>
-                   <td colSpan={4} className="px-6 py-12 text-center text-slate-500">Loading members...</td>
+                   <td colSpan={4} className="px-6 py-12 text-center text-quiet">Loading members...</td>
                 </tr>
               ) : members.map((m) => (
-                <tr key={m.id} className="hover:bg-slate-800/30 transition-colors">
+                <tr key={m.id} className="hover:bg-canvas transition-colors">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
                       {m.avatarUrl ? (
                         <img src={m.avatarUrl} alt={`${m.firstName || m.email}'s avatar`} className="w-8 h-8 rounded-full" />
                       ) : (
-                        <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-400">
+                        <div className="w-8 h-8 rounded-full bg-canvas flex items-center justify-center text-xs font-bold text-muted">
                           {m.firstName?.[0] || m.email[0].toUpperCase()}
                         </div>
                       )}
                       <div>
-                        <div className="text-white font-medium">
+                        <div className="text-ink font-medium">
                           {m.firstName} {m.lastName}
-                          {m.id === user?.id && <span className="ml-2 text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded uppercase">You</span>}
+                          {m.id === user?.id && <span className="ml-2 text-[10px] bg-canvas text-muted px-1.5 py-0.5 rounded uppercase">You</span>}
                         </div>
-                        <div className="text-slate-500 text-xs">{m.email}</div>
+                        <div className="text-quiet text-xs">{m.email}</div>
                       </div>
                     </div>
                   </td>
@@ -257,21 +257,21 @@ export default function Team() {
                     <div className="flex flex-wrap gap-1">
                       {m.roles.map(r => (
                         <span key={r} className={`text-[10px] px-1.5 py-0.5 rounded uppercase font-bold ${
-                          r === 'ACCOUNT_ADMIN' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20' : 'bg-slate-800 text-slate-400'
+                          r === 'ACCOUNT_ADMIN' ? 'bg-indigo-500/10 text-brand border border-indigo-500/20' : 'bg-canvas text-muted'
                         }`}>
                           {r.replace('_', ' ')}
                         </span>
                       ))}
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-slate-400 text-xs">
+                  <td className="px-6 py-4 text-muted text-xs">
                     {new Date(m.joinedAt).toLocaleDateString()}
                   </td>
                   <td className="px-6 py-4 text-right">
                     {isAccountAdmin && m.id !== user?.id && (
                       <button
                         onClick={() => setRemoveMemberId(m.id)}
-                        className="text-slate-500 hover:text-red-400 p-1 rounded-lg transition-colors"
+                        className="text-quiet hover:text-red-700 p-1 rounded-lg transition-colors"
                         title="Remove member"
                       >
                         <TrashIcon className="w-5 h-5" />
@@ -287,13 +287,13 @@ export default function Team() {
 
       {/* Pending Invitations */}
       {isAccountAdmin && invitations.length > 0 && (
-        <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-800 bg-slate-900/50">
-            <h3 className="text-lg font-bold text-white">Pending Invitations</h3>
+        <div className="bg-white border border-line rounded-xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-line bg-white">
+            <h3 className="text-lg font-bold text-ink">Pending Invitations</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
-              <thead className="bg-slate-900 text-slate-400 uppercase font-medium tracking-wider">
+              <thead className="bg-white text-muted uppercase font-medium tracking-wider">
                 <tr>
                   <th className="px-6 py-4">Email</th>
                   <th className="px-6 py-4">Invited By</th>
@@ -301,12 +301,12 @@ export default function Team() {
                   <th className="px-6 py-4"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-line">
                 {invitations.map((i) => (
-                  <tr key={i.id} className="hover:bg-slate-800/30 transition-colors">
-                    <td className="px-6 py-4 text-white font-medium">{i.email}</td>
-                    <td className="px-6 py-4 text-slate-400">{i.invitedBy}</td>
-                    <td className="px-6 py-4 text-slate-400 text-xs">
+                  <tr key={i.id} className="hover:bg-canvas transition-colors">
+                    <td className="px-6 py-4 text-ink font-medium">{i.email}</td>
+                    <td className="px-6 py-4 text-muted">{i.invitedBy}</td>
+                    <td className="px-6 py-4 text-muted text-xs">
                       {new Date(i.expiresAt).toLocaleDateString()}
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -314,14 +314,14 @@ export default function Team() {
                         <div className="flex justify-end gap-2">
                           <button
                             onClick={() => void handleResendInvitation(i.id)}
-                            className="text-slate-500 hover:text-indigo-400 p-1 rounded-lg transition-colors"
+                            className="text-quiet hover:text-brand p-1 rounded-lg transition-colors"
                             title="Resend invitation"
                           >
                             <ArrowPathIcon className="w-5 h-5" />
                           </button>
                           <button
                             onClick={() => setCancelId(i.id)}
-                            className="text-slate-500 hover:text-red-400 p-1 rounded-lg transition-colors"
+                            className="text-quiet hover:text-red-700 p-1 rounded-lg transition-colors"
                             title="Cancel invitation"
                           >
                             <XMarkIcon className="w-5 h-5" />
