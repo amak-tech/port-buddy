@@ -187,7 +187,7 @@ export default function Team() {
         <div className="bg-white border border-line rounded-xl p-6">
           <h3 className="text-lg font-bold text-ink mb-4 flex items-center gap-2">
             <UserPlusIcon className="w-5 h-5 text-brand" />{t("Invite Team Member")}</h3>
-          <form onSubmit={handleInvite} className="flex gap-4">
+          <form onSubmit={handleInvite} className="flex flex-col sm:flex-row gap-3">
             <input
               type="email"
               value={email}
@@ -214,7 +214,7 @@ export default function Team() {
           <h3 className="text-lg font-bold text-ink">{t("Team Members")}</h3>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
+          <table className="record-table min-w-full text-left text-sm">
             <thead className="bg-white text-muted uppercase font-medium tracking-wider">
               <tr>
                 <th className="px-6 py-4">{t("User")}</th>
@@ -230,8 +230,8 @@ export default function Team() {
                 </tr>
               ) : members.map((m) => (
                 <tr key={m.id} className="hover:bg-canvas transition-colors">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
+                  <td data-label={t("User")} className="px-6 py-4">
+                    <div className="flex min-w-0 items-center gap-2">
                       {m.avatarUrl ? (
                         <img src={m.avatarUrl} alt={t("{0}'s avatar", m.firstName || m.email)} className="w-8 h-8 rounded-full" />
                       ) : (
@@ -248,7 +248,7 @@ export default function Team() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4">
+                  <td data-label={t("Roles")} className="px-6 py-4">
                     <div className="flex flex-wrap gap-1">
                       {m.roles.map(r => (
                         <span key={r} className={`text-[10px] px-1.5 py-0.5 rounded uppercase font-bold ${
@@ -259,10 +259,10 @@ export default function Team() {
                       ))}
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-muted text-xs">
+                  <td data-label={t("Joined")} className="px-6 py-4 text-muted text-xs">
                     {new Date(m.joinedAt).toLocaleDateString(language === 'ru' ? 'ru-RU' : 'en-US')}
                   </td>
-                  <td className="px-6 py-4 text-right">
+                  <td data-label={t("Actions")} className="px-6 py-4 text-right">
                     {isAccountAdmin && m.id !== user?.id && (
                       <button
                         onClick={() => setRemoveMemberId(m.id)}
@@ -287,7 +287,7 @@ export default function Team() {
             <h3 className="text-lg font-bold text-ink">{t("Pending Invitations")}</h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
+            <table className="record-table min-w-full text-left text-sm">
               <thead className="bg-white text-muted uppercase font-medium tracking-wider">
                 <tr>
                   <th className="px-6 py-4">{t("Email")}</th>
@@ -299,12 +299,12 @@ export default function Team() {
               <tbody className="divide-y divide-line">
                 {invitations.map((i) => (
                   <tr key={i.id} className="hover:bg-canvas transition-colors">
-                    <td className="px-6 py-4 text-ink font-medium">{i.email}</td>
-                    <td className="px-6 py-4 text-muted">{i.invitedBy}</td>
-                    <td className="px-6 py-4 text-muted text-xs">
+                    <td data-label={t("Email")} className="px-6 py-4 text-ink font-medium">{i.email}</td>
+                    <td data-label={t("Invited By")} className="px-6 py-4 text-muted">{i.invitedBy}</td>
+                    <td data-label={t("Expires")} className="px-6 py-4 text-muted text-xs">
                       {new Date(i.expiresAt).toLocaleDateString(language === 'ru' ? 'ru-RU' : 'en-US')}
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td data-label={t("Actions")} className="px-6 py-4 text-right">
                       {isAccountAdmin && (
                         <div className="flex justify-end gap-2">
                           <button

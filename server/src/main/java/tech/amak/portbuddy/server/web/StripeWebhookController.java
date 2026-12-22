@@ -120,6 +120,10 @@ public class StripeWebhookController {
             eventEntity.setStatus("PROCESSED");
             eventEntity.setProcessedAt(OffsetDateTime.now());
             stripeEventRepository.save(eventEntity);
+            if ("invoice.payment_succeeded".equals(event.getType())
+                || "invoice.payment_failed".equals(event.getType())) {
+                stripeEventRepository.queuePaymentAlerts(event.getId());
+            }
             log.info("Successfully processed Stripe event: id={}, type={}",
                 event.getId(), event.getType());
         } catch (final Exception e) {

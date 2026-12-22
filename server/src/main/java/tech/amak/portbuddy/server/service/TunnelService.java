@@ -221,6 +221,26 @@ public class TunnelService {
         closeExcessTunnels(account, 0);
     }
 
+    /**
+     * Disconnects the live session before marking an operator-closed tunnel as closed.
+     * Propagate proxy errors to the caller instead of reporting a false success.
+     */
+    public void closeTunnel(final TunnelEntity tunnel) {
+        if (tunnel.getStatus() != TunnelStatus.CLOSED) {
+            disconnect(tunnel);
+            tunnel.setStatus(TunnelStatus.CLOSED);
+            tunnelRepository.save(tunnel);
+        }
+    }
+
+    private void disconnect(final TunnelEntity tunnel) {
+        if (tunnel.getType() == TunnelType.HTTP) {
+            tunnelRegistry.closeTunnel(tunnel.getId());
+        } else {
+            netProxyClient.closeTunnel(tunnel.getId());
+        }
+    }
+
     private void closeExcessTunnels(final AccountEntity account, final int limit) {
         final List<TunnelEntity> activeTunnels = tunnelRepository
             .findByAccountIdAndStatusInOrderByLastHeartbeatAtAscCreatedAtAsc(account.getId(), ACTIVE_STATUSES);
@@ -236,11 +256,7 @@ public class TunnelService {
                 log.info("Closing tunnel: tunnelId={} accountId={} type={}",
                     tunnelId, account.getId(), tunnel.getType());
                 try {
-                    if (tunnel.getType() == TunnelType.HTTP) {
-                        tunnelRegistry.closeTunnel(tunnelId);
-                    } else {
-                        netProxyClient.closeTunnel(tunnelId);
-                    }
+                    disconnect(tunnel);
                 } catch (final Exception e) {
                     log.warn("Failed to close active tunnel {}: {}", tunnelId, e.toString());
                 }

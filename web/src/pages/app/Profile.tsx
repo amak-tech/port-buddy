@@ -88,9 +88,9 @@ export default function Profile() {
 
         <div className="flex items-center gap-5 mb-8">
           {user?.avatarUrl ? (
-            <img src={user.avatarUrl} alt={t("avatar")} className="w-20 h-20 rounded-full border-4 border-line shadow-panel" />
+            <img src={user.avatarUrl} alt={t("avatar")} className="shrink-0 w-14 h-14 sm:w-20 sm:h-20 rounded-full border-4 border-line shadow-panel" />
           ) : (
-            <div className="w-20 h-20 rounded-full bg-indigo-600 flex items-center justify-center text-white text-2xl font-bold shadow-panel">
+            <div className="shrink-0 w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-indigo-600 flex items-center justify-center text-white text-2xl font-bold shadow-panel">
               {user?.name?.[0] || user?.email?.[0] || '?'}
             </div>
           )}

@@ -44,40 +44,17 @@ export default function Tunnels() {
     if (!hasUser) return
     const el = sentinelRef.current
     if (!el) return
-    const rootEl = document.querySelector('[data-scroll-root]') as Element | null
     const observer = new IntersectionObserver((entries) => {
       const entry = entries[0]
       const hasNext = page < totalPages - 1
       if (entry.isIntersecting && hasNext && !loading) {
         void loadTunnels(page + 1, true)
       }
-    }, { root: rootEl ?? null, rootMargin: '0px', threshold: 0.1 })
+    }, { rootMargin: '100px', threshold: 0.1 })
     observer.observe(el)
     return () => observer.disconnect()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasUser, page, totalPages, loading])
-
-  // Ensure we fill the viewport
-  useEffect(() => {
-    if (!hasUser || loading) return
-    const hasNext = page < totalPages - 1
-    if (!hasNext) return
-    const el = sentinelRef.current
-    if (!el) return
-    const rect = el.getBoundingClientRect()
-    const rootEl = document.querySelector('[data-scroll-root]') as Element | null
-    if (rootEl) {
-      const rootRect = rootEl.getBoundingClientRect()
-      if (rect.top <= rootRect.bottom) {
-        void loadTunnels(page + 1, true)
-      }
-    } else {
-      if (rect.top <= window.innerHeight) {
-        void loadTunnels(page + 1, true)
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasUser, loading, page, totalPages])
 
   async function loadTunnels(nextPage: number, append: boolean) {
     setLoading(true)
@@ -129,7 +106,7 @@ export default function Tunnels() {
         ) : (
           <div className="overflow-hidden rounded-xl border border-line bg-white shadow-panel">
             <div className="overflow-x-auto">
-              <table className="min-w-full text-left text-sm">
+              <table className="record-table min-w-full text-left text-sm">
                 <thead className="bg-white text-muted uppercase font-medium tracking-wider">
                   <tr>
                     <th className="px-6 py-4">{tr("Type")}</th>
@@ -146,7 +123,7 @@ export default function Tunnels() {
                     const publicText = t.type === 'HTTP' ? (t.publicUrl || '-') : (t.publicEndpoint || '-')
                     return (
                       <tr key={t.id} className="hover:bg-canvas transition-colors">
-                        <td className="px-6 py-4">
+                        <td data-label={tr("Type")} className="px-6 py-4">
                           <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
                             t.type === 'HTTP' 
                               ? 'bg-indigo-500/10 text-brand border-indigo-500/20'
@@ -156,7 +133,7 @@ export default function Tunnels() {
                             {t.type}
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-body font-medium">
+                        <td data-label={tr("Name")} className="px-6 py-4 text-body font-medium">
                           {t.type === 'HTTP' && t.subdomain ? (
                             <span className="text-brand font-mono text-xs">{t.subdomain}</span>
                           ) : t.portReservationName ? (
@@ -167,8 +144,8 @@ export default function Tunnels() {
                             <span className="text-quiet italic text-xs">{tr("unnamed")}</span>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-body font-mono text-xs">{t.local || '-'}</td>
-                        <td className="px-6 py-4">
+                        <td data-label={tr("Local Address")} className="px-6 py-4 text-body font-mono text-xs">{t.local || '-'}</td>
+                        <td data-label={tr("Public URL")} className="px-6 py-4">
                           {canOpen ? (
                             <a href={t.publicUrl!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-brand hover:text-brand hover:underline font-mono text-xs break-all group">
                               {publicText}
@@ -178,7 +155,7 @@ export default function Tunnels() {
                             <span className="text-muted font-mono text-xs break-all">{publicText}</span>
                           )}
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-label={tr("Status")} className="px-6 py-4">
                            <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
                              t.status === 'CONNECTED' 
                                ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20'
@@ -190,7 +167,7 @@ export default function Tunnels() {
                              {tr(t.status)}
                            </div>
                         </td>
-                        <td className="px-6 py-4 text-quiet text-xs">{formatDate(t.lastHeartbeatAt)}</td>
+                        <td data-label={tr("Last Activity")} className="px-6 py-4 text-quiet text-xs">{formatDate(t.lastHeartbeatAt)}</td>
                       </tr>
                     )
                   })}

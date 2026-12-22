@@ -57,6 +57,7 @@ const Profile = lazy(() => import('./pages/app/Profile'))
 const AdminPanel = lazy(() => import('./pages/app/AdminPanel'))
 const AdminAccounts = lazy(() => import('./pages/app/AdminAccounts'))
 const AdminUsers = lazy(() => import('./pages/app/AdminUsers'))
+const AdminPayments = lazy(() => import('./pages/app/AdminPayments'))
 const AdminTunnels = lazy(() => import('./pages/app/AdminTunnels'))
 
 function ScrollToTop() {
@@ -310,6 +311,7 @@ export default function App() {
             <Route path="admin" element={<ProtectedRoute role="ADMIN"><AdminPanel/></ProtectedRoute>} />
             <Route path="admin/accounts" element={<ProtectedRoute role="ADMIN"><AdminAccounts/></ProtectedRoute>} />
             <Route path="admin/users" element={<ProtectedRoute role="ADMIN"><AdminUsers/></ProtectedRoute>} />
+            <Route path="admin/payments" element={<ProtectedRoute role="ADMIN"><AdminPayments/></ProtectedRoute>} />
             <Route path="admin/tunnels" element={<ProtectedRoute role="ADMIN"><AdminTunnels/></ProtectedRoute>} />
             {/* Unknown app routes redirect to dashboard */}
             <Route path="*" element={<Navigate to="/app" replace />} />

@@ -24,6 +24,7 @@ import java.util.UUID;
 public record AdminUserRow(
     UUID id,
     UUID accountId,
+    String accountName,
     String name,
     String email,
     long activeTunnels,

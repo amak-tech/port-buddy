@@ -94,6 +94,39 @@ class TunnelServiceTest {
     }
 
     @Test
+    void adminCloseDisconnectsHttpAndNetSessions() {
+        for (final var type : List.of(TunnelType.HTTP, TunnelType.TCP, TunnelType.UDP)) {
+            final var tunnel = new TunnelEntity();
+            tunnel.setId(UUID.randomUUID());
+            tunnel.setType(type);
+            tunnel.setStatus(TunnelStatus.CONNECTED);
+
+            tunnelService.closeTunnel(tunnel);
+            tunnelService.closeTunnel(tunnel);
+
+            if (type == TunnelType.HTTP) {
+                verify(tunnelRegistry).closeTunnel(tunnel.getId());
+            } else {
+                verify(netProxyClient).closeTunnel(tunnel.getId());
+            }
+            assertEquals(TunnelStatus.CLOSED, tunnel.getStatus());
+            verify(tunnelRepository).save(tunnel);
+        }
+    }
+
+    @Test
+    void adminCloseReportsProxyErrorInsteadOfChangingStatus() {
+        final var tunnel = new TunnelEntity();
+        tunnel.setId(UUID.randomUUID());
+        tunnel.setType(TunnelType.TCP);
+        tunnel.setStatus(TunnelStatus.CONNECTED);
+        doThrow(new IllegalStateException("Proxy unavailable")).when(netProxyClient).closeTunnel(tunnel.getId());
+
+        assertThrows(IllegalStateException.class, () -> tunnelService.closeTunnel(tunnel));
+        assertEquals(TunnelStatus.CONNECTED, tunnel.getStatus());
+    }
+
+    @Test
     void checkTunnelLimit_ActiveSubscription_Success() {
         when(tunnelRepository.countByAccountIdAndStatusIn(any(), any())).thenReturn(0L);
         assertDoesNotThrow(() -> tunnelService.createHttpTunnel(

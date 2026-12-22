@@ -132,7 +132,7 @@ export default function Tokens() {
               <CopyButton text={justCreatedToken} />
             </div>
             
-            <div className="mt-4 p-3 bg-white rounded border border-line text-muted text-xs font-mono">
+            <div className="mt-4 p-3 bg-white rounded border border-line text-muted text-xs font-mono break-all">
                portbuddy init {justCreatedToken}
             </div>
           </div>
@@ -159,7 +159,7 @@ export default function Tokens() {
                     <KeyIcon className="w-6 h-6" />
                   </div>
                   <div>
-                    <div className="flex items-center gap-3 mb-1">
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
                       <div className="font-semibold text-ink text-lg">{t.label}</div>
                       {t.revoked && <span className="px-2 py-0.5 rounded text-xs font-medium bg-red-500/10 text-red-700 border border-red-500/20">{tr("Revoked")}</span>}
                     </div>
@@ -177,7 +177,7 @@ export default function Tokens() {
                 
                 {!t.revoked && (
                   <button 
-                    className="self-end sm:self-center px-4 py-2 text-sm font-medium text-red-700 hover:text-red-700 hover:bg-red-500/10 rounded-lg border border-transparent hover:border-red-500/20 transition-all flex items-center gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+                    className="w-full sm:w-auto sm:self-center px-4 py-2 text-sm font-medium text-red-700 hover:text-red-700 hover:bg-red-500/10 rounded-lg border border-transparent hover:border-red-500/20 transition-all flex items-center gap-2 justify-center"
                     onClick={() => setRevokeId(t.id)}
                   >
                     <TrashIcon className="w-4 h-4" />{tr("Revoke")}</button>

@@ -1,92 +1,107 @@
-/*
- * Copyright (c) 2025 AMAK Inc. All rights reserved.
- */
-
-import { t } from '../../i18n'
 import { useEffect, useState } from 'react'
-import { usePageTitle } from '../../components/PageHeader'
-import { apiJson } from '../../lib/api'
 import { Link } from 'react-router-dom'
+import { ArrowsRightLeftIcon, BuildingOfficeIcon, UsersIcon, ArrowUpRightIcon } from '@heroicons/react/24/outline'
+import { usePageTitle } from '../../components/PageHeader'
+import { language, t } from '../../i18n'
+import { apiJson } from '../../lib/api'
+import { Refresh } from './AdminList'
 
-type SystemStats = { totalUsers: number, activeTunnels: number, totalAccounts: number }
- type DailyStat = { date: string, newUsersCount: number, tunnelsCount: number, paymentEvents: number }
+type Totals = { totalUsers: number, activeTunnels: number, totalAccounts: number }
+type Day = { date: string, newUsersCount: number, tunnelsCount: number, paymentEvents: number, failedPayments: number }
+const metrics = [
+  { key: 'newUsersCount', title: t("New users"), color: '#3658ed' },
+  { key: 'tunnelsCount', title: t("Tunnels created"), color: '#7954d7' },
+  { key: 'paymentEvents', title: t("Successful payments"), color: '#048866' },
+  { key: 'failedPayments', title: t("Failed attempts"), color: '#d84a46' }
+] as const
+
+function dateLabel(date: string) {
+  return new Date(date + 'T00:00:00').toLocaleDateString(language, { day: 'numeric', month: 'short' })
+}
 
 export default function AdminPanel() {
-  usePageTitle(t("Admin Control Center"))
-
-  const [stats, setStats] = useState<SystemStats | null>(null)
-  const [daily, setDaily] = useState<DailyStat[] | null>(null)
-
+  usePageTitle(t("Overview"))
+  const [data, setData] = useState<{ totals: Totals, daily: Day[], time: string }>()
+  const [period, setPeriod] = useState(7)
+  const [index, setIndex] = useState(0)
+  const [revision, setRevision] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   useEffect(() => {
-    void Promise.all([
-      apiJson<SystemStats>('/api/admin/stats').catch(() => null),
-      apiJson<DailyStat[]>('/api/admin/stats/daily').catch(() => null),
-    ]).then(([s, d]) => {
-      setStats(s)
-      setDaily(d)
-    })
-  }, [])
+    const controller = new AbortController()
+    const signal = controller.signal
+    setLoading(true)
+    setError(false)
+    Promise.all([
+      apiJson<Totals>('/api/admin/stats', { signal }),
+      apiJson<Day[]>('/api/admin/stats/daily', { signal })
+    ]).then(([totals, daily]) => {
+      if (!signal.aborted) setData({ totals, daily, time: new Date().toLocaleTimeString(language) })
+    }).catch(() => { if (!signal.aborted) setError(true) })
+      .finally(() => { if (!signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [revision])
 
-  const formatDay = (iso: string): string => {
-    const dt = new Date(iso)
-    const dd = dt.getDate().toString().padStart(2, '0')
-    const mm = (dt.getMonth() + 1).toString().padStart(2, '0')
-    const yy = dt.getFullYear().toString().slice(-2)
-    return `${dd}.${mm}.${yy}`
-  }
-
-  return (
-    <div className="flex flex-col max-w-6xl">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Link to="/app/admin/accounts" className="bg-white border border-line rounded-xl p-6 shadow-panel hover:bg-canvas transition-colors">
-          <h3 className="text-lg font-semibold text-ink mb-2">{t("Total Accounts")}</h3>
-          <p className="text-3xl font-bold text-amber-700">{stats ? stats.totalAccounts : '---'}</p>
-        </Link>
-
-        <Link to="/app/admin/users" className="bg-white border border-line rounded-xl p-6 shadow-panel hover:bg-canvas transition-colors">
-          <h3 className="text-lg font-semibold text-ink mb-2">{t("Total Users")}</h3>
-          <p className="text-3xl font-bold text-brand">{stats ? stats.totalUsers : '---'}</p>
-        </Link>
-
-        <Link to="/app/admin/tunnels" className="bg-white border border-line rounded-xl p-6 shadow-panel hover:bg-canvas transition-colors">
-          <h3 className="text-lg font-semibold text-ink mb-2">{t("Active Tunnels")}</h3>
-          <p className="text-3xl font-bold text-emerald-700">{stats ? stats.activeTunnels : '---'}</p>
-        </Link>
-      </div>
-
-      <div className="mt-8 bg-white border border-line rounded-xl overflow-hidden shadow-panel">
-        <div className="px-6 py-4 border-b border-line bg-canvas">
-          <h3 className="font-semibold text-ink">{t("Last 30 days stats")}</h3>
-        </div>
-        <div className="p-0 overflow-x-auto">
-          <table className="min-w-full divide-y divide-line">
-            <thead className="bg-canvas">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">{t("Date")}</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">{t("New users")}</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">{t("Tunnels")}</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">{t("Payment events")}</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-line">
-              {daily && daily.length > 0 ? (
-                daily.map((r, idx) => (
-                  <tr key={idx} className="hover:bg-canvas">
-                    <td className="px-6 py-3 whitespace-nowrap text-ink">{formatDay(r.date)}</td>
-                    <td className="px-6 py-3 whitespace-nowrap text-ink">{r.newUsersCount}</td>
-                    <td className="px-6 py-3 whitespace-nowrap text-ink">{r.tunnelsCount}</td>
-                    <td className="px-6 py-3 whitespace-nowrap text-ink">{r.paymentEvents}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={4} className="px-6 py-12 text-center text-quiet">{daily === null ? t("Loading...") : t("No data")}</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+  const days = data?.daily.slice(0, period) ?? []
+  const metric = metrics[index]
+  const peak = Math.max(1, ...days.map(day => day[metric.key]))
+  const cards = [
+    { label: t("Active Tunnels"), value: data?.totals.activeTunnels, page: 'tunnels', icon: ArrowsRightLeftIcon },
+    { label: t("Total Users"), value: data?.totals.totalUsers, page: 'users', icon: UsersIcon },
+    { label: t("Total Accounts"), value: data?.totals.totalAccounts, page: 'accounts', icon: BuildingOfficeIcon }
+  ]
+  return <div className="max-w-6xl">
+    <div className="flex flex-wrap justify-between gap-2 items-center mb-4">
+      <span className="text-sm text-muted" aria-live="polite">{loading ? t("Loading…") : data && t("Updated at {0}", data.time)}</span>
+      <Refresh busy={loading} reload={() => setRevision(r => r + 1)} />
     </div>
-  )
+    {error && <p role="alert" className="admin-error">{t("Unable to load data. Please refresh.")}</p>}
+    <div className="admin-totals">
+      {cards.map(({ label, page, value, icon: Icon }) =>
+        <Link key={page} to={'/app/admin/' + page}>
+          <Icon className="w-6 h-6 text-brand" /><span>{label}</span>
+          <strong>{value?.toLocaleString(language) ?? '—'}</strong>
+          <ArrowUpRightIcon className="w-4 h-4 text-quiet" />
+        </Link>)}
+    </div>
+    {data && <>
+      <section className="admin-chart">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <h2 className="text-xl font-bold">{t("Activity")}</h2>
+          <div className="flex gap-1 bg-canvas p-1 rounded-xl">
+            {[7, 30].map(n => <button key={n} className="admin-period" onClick={() => setPeriod(n)} aria-pressed={period === n}>
+              {t("{0} days", n)}</button>)}
+          </div>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+          {metrics.map(({ key, title, color }, i) => <button className="admin-metric" key={key} aria-pressed={index === i}
+            onClick={() => setIndex(i)} style={index === i ? { borderColor: color } : {}}>
+            {title}<strong style={{ color }}>{days.reduce((sum, d) => sum + d[key], 0).toLocaleString(language)}</strong>
+          </button>)}
+        </div>
+        {days.length > 0 && <div className="admin-bars" aria-hidden="true">
+          {[...days].reverse().map((day, i) => <div key={day.date} title={dateLabel(day.date) + ' · ' + day[metric.key]}>
+            <div style={{ height: (day[metric.key] / peak * 100) + '%', background: metric.color }}>
+              {period === 7 && <b>{day[metric.key]}</b>}
+            </div>
+            <small>{period === 7 ? day.date.slice(5).split('-').reverse().join('.') : i % 7 === 0 ? day.date.slice(-2) : ''}</small>
+          </div>)}
+        </div>}
+        <div className="flex flex-wrap gap-x-6 gap-y-2 mt-5 text-sm font-semibold">
+          <Link to="/app/admin/payments">{t("Payment history")} →</Link>
+          <Link to="/app/admin/payments?filter=failed">{t("Failed attempts")} →</Link>
+          <Link to="/app/admin/accounts?filter=overdue">{t("Accounts past due")} →</Link>
+        </div>
+      </section>
+      <div className="admin-grid">
+        <table className="record-table">
+          <thead><tr><th>{t("Date")}</th>{metrics.map(m => <th key={m.key}>{m.title}</th>)}</tr></thead>
+          <tbody>{days.map(day => <tr key={day.date}>
+            <td data-label={t("Date")}><strong>{dateLabel(day.date)}</strong></td>
+            {metrics.map(m => <td key={m.key} data-label={m.title} style={day[m.key] ? { color: m.color } : {}}>{day[m.key]}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </>}
+  </div>
 }

@@ -347,7 +347,7 @@ export default function Domains() {
         </div>
       </Modal>
 
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center justify-between mb-8">
         <div>
             <h2 className="text-2xl font-bold text-ink">{t("Domains")}</h2>
             <p className="text-muted mt-1">{t("Manage your custom domains and static subdomains.")}</p>
@@ -355,7 +355,7 @@ export default function Domains() {
         <button 
             onClick={handleAdd}
             disabled={creating}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex flex-wrap items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
             {creating ? (
                 <div className="w-5 h-5 border-2 border-line border-t-white rounded-full animate-spin" />
@@ -384,26 +384,26 @@ export default function Domains() {
               <button 
                 onClick={handleAdd}
                 disabled={creating}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+                className="inline-flex flex-wrap items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
               >
                 <PlusIcon className="w-5 h-5" />{t("Add Domain")}</button>
           </div>
       ) : (
           <div className="grid gap-4">
               {domains.map(domain => (
-                  <div key={domain.id} className="bg-white border border-line rounded-xl p-6 flex items-center justify-between group hover:border-indigo-500/30 transition-all">
-                      <div className="flex items-center gap-4">
+                  <div key={domain.id} className="bg-white border border-line rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 group hover:border-indigo-500/30 transition-all">
+                      <div className="flex min-w-0 items-center gap-3">
                           <div className="p-3 rounded-lg bg-indigo-500/10 text-brand">
                               <GlobeAltIcon className="w-6 h-6" />
                           </div>
                           <div>
                               {editingId === domain.id ? (
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex flex-wrap items-center gap-2">
                                       <input
                                           type="text"
                                           value={editValue}
                                           onChange={(e) => setEditValue(e.target.value)}
-                                          className="bg-canvas border border-line rounded px-2 py-1 text-ink focus:outline-none focus:border-indigo-500"
+                                          className="w-full sm:w-auto bg-canvas border border-line rounded px-2 py-1 text-ink focus:outline-none focus:border-indigo-500"
                                           autoFocus
                                       />
                                       <span className="text-quiet">.{domain.domain}</span>
@@ -417,7 +417,7 @@ export default function Domains() {
                               </div>
                               {domain.customDomain && (
                                 <div className="mt-3 flex flex-col gap-2">
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex flex-wrap items-center gap-2">
                                     <span className="text-xs font-semibold uppercase tracking-wider text-quiet">{t("Custom Domain:")}</span>
                                     <span className="text-sm text-brand font-mono">{domain.customDomain}</span>
                                     {domain.cnameVerified ? (
@@ -449,7 +449,7 @@ export default function Domains() {
                           </div>
                       </div>
                       
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                           {editingId === domain.id ? (
                               <>
                                   <button

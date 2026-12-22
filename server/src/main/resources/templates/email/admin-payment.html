@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{email/base :: layout(~{::content})}">
+<th:block th:fragment="content">
+    <h1 class="title" th:text="${title}"></h1>
+    <p><strong th:text="${amount}"></strong></p>
+    <p>Счёт Stripe <span th:text="${invoice}"></span><br>
+        Клиент <span th:text="${customer}"></span><br>
+        Попытка № <span th:text="${attempt}"></span><br>
+        <span th:text="${date}"></span></p>
+    <p><a class="btn" th:href="${paymentUrl}">Открыть историю счёта</a></p>
+</th:block>
+</html>

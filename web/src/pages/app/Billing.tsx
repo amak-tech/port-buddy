@@ -239,7 +239,7 @@ export default function Billing() {
           <p className="text-muted mt-1">{t("Choose the plan that fits your needs.")}</p>
         </div>
         {subscriptionStatus && (
-          <div className="flex items-center gap-2 bg-white border border-line px-4 py-2 rounded-xl">
+          <div className="flex flex-wrap items-center gap-2 bg-white border border-line px-4 py-2 rounded-xl">
             <span className="text-sm text-muted">{t("Subscription Status:")}</span>
             <span className={`text-sm font-bold uppercase tracking-wider ${
               subscriptionStatus === 'active' ? 'text-green-700' :
@@ -264,7 +264,7 @@ export default function Billing() {
         <div className="mb-8 p-4 bg-green-900/30 border border-green-500/50 rounded-xl text-green-700 text-center">{t("Success! Your subscription has been updated.")}</div>
       )}
 
-      <div className="grid lg:grid-cols-2 gap-8 max-w-4xl mx-auto lg:mx-0">
+      <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto lg:mx-0">
         {plans.map((p) => {
            const isCurrent = p.key === currentPlanKey
            const isSelected = offer?.id === 'team' ? p.key === 'team' : offer?.id === 'developer' && isCurrent
@@ -347,7 +347,7 @@ export default function Billing() {
                   </div>
 
                   {pendingExtra !== null && pendingExtra !== extraTunnels && (
-                    <div className="flex gap-2">
+                    <div className="flex flex-col sm:flex-row gap-2">
                       <button
                         onClick={handleUpdate}
                         disabled={updating}

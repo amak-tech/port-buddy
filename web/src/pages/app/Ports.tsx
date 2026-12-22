@@ -99,7 +99,7 @@ export default function Ports() {
         }}
       />
 
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center justify-between mb-6">
         <div>
           <h2 className="text-2xl font-bold text-ink">{t("Port Reservations")}</h2>
           <p className="text-muted mt-1">{t("Reserve public TCP ports on available proxy hosts.")}</p>
@@ -107,7 +107,7 @@ export default function Ports() {
         <button
           onClick={() => void addReservation()}
           disabled={creating || loading}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-panel disabled:opacity-60"
+          className="inline-flex flex-wrap items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-panel disabled:opacity-60"
         >
           <PlusIcon className="h-5 w-5" />{" " + t("Add Reservation")}</button>
       </div>
@@ -125,15 +125,15 @@ export default function Ports() {
           </div>
           <h3 className="text-xl font-bold text-ink mb-1">{t("No reservations yet")}</h3>
           <p className="text-muted mb-6">{t("Create your first TCP port reservation to get started.")}</p>
-          <button onClick={() => void addReservation()} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-panel">
+          <button onClick={() => void addReservation()} className="inline-flex flex-wrap items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-panel">
             <PlusIcon className="h-5 w-5" />{" " + t("Add Reservation")}</button>
         </div>
       ) : (
         <div className="space-y-4">
           {items.map(item => (
-            <div key={item.id} className="bg-white border border-line rounded-xl p-6 flex items-center justify-between gap-6">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-lg bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center">
+            <div key={item.id} className="bg-white border border-line rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="shrink-0 w-10 h-10 rounded-lg bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center">
                   <GlobeAltIcon className="h-5 w-5 text-brand" />
                 </div>
                 <div>
@@ -143,7 +143,7 @@ export default function Ports() {
                       {item.publicHost}:{item.publicPort}
                     </span>
                   </div>
-                  <div className="flex items-center gap-3 mt-1">
+                  <div className="flex flex-wrap items-center gap-2 mt-1">
                     <span className="inline-flex items-center gap-1 text-xs text-body bg-canvas border border-line rounded-full px-2 py-0.5">
                       <MapPinIcon className="h-3.5 w-3.5 text-brand" />
                       {item.region || t("Region unknown")}
@@ -152,10 +152,10 @@ export default function Ports() {
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <button onClick={() => setEditing(item)} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-canvas hover:bg-slate-100 text-ink">
+              <div className="flex flex-wrap items-center gap-2">
+                <button onClick={() => setEditing(item)} className="inline-flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg bg-canvas hover:bg-slate-100 text-ink">
                   <PencilIcon className="h-5 w-5" />{" " + t("Edit")}</button>
-                <button onClick={() => setDeleteId(item.id)} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-700 border border-red-500/30">
+                <button onClick={() => setDeleteId(item.id)} className="inline-flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-700 border border-red-500/30">
                   <TrashIcon className="h-5 w-5" />{" " + t("Delete")}</button>
               </div>
             </div>

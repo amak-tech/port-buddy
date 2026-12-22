@@ -19,6 +19,7 @@ import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -141,12 +142,33 @@ class StripeWebhookControllerTest {
                 .contentType(MediaType.APPLICATION_JSON))
             .andExpect(status().isOk());
 
+        verify(stripeEventRepository).queuePaymentAlerts("evt_123");
         verify(emailService).sendTemplate(
             eq("test@example.com"),
             eq("Payment Failed - Port Buddy"),
             eq("email/payment-failed"),
             anyMap()
         );
+    }
+
+    @Test
+    void enqueueSuccessfulPaymentOnlyOnceAndIgnoreInvoicePaid() throws Exception {
+        final var event = mock(Event.class);
+        when(stripeWebhookService.constructEvent(anyString(), anyString(), any())).thenReturn(event);
+        when(event.getId()).thenReturn("evt_payment");
+        when(event.getType()).thenReturn("invoice.payment_succeeded");
+        when(stripeEventRepository.existsById("evt_payment")).thenReturn(false, true);
+
+        final var request = post("/api/webhooks/stripe").header("Stripe-Signature", "sig")
+            .content("{}").contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request).andExpect(status().isOk());
+        mockMvc.perform(request).andExpect(status().isOk());
+        verify(stripeEventRepository).queuePaymentAlerts("evt_payment");
+
+        when(event.getId()).thenReturn("evt_paid");
+        when(event.getType()).thenReturn("invoice.paid");
+        mockMvc.perform(request).andExpect(status().isOk());
+        verify(stripeEventRepository, never()).queuePaymentAlerts("evt_paid");
     }
 
     @Test

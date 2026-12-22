@@ -25,6 +25,7 @@ public record AdminAccountRow(
     UUID accountId,
     String name,
     String plan,
+    String subscriptionStatus,
     int extraTunnels,
     long activeTunnels,
     boolean blocked,
