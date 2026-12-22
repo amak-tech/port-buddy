@@ -92,9 +92,9 @@
 .auth-page { padding-block: 3rem 1rem; }
 :lang(ru):is(h1, h2, h3, button, .btn) { overflow-wrap: anywhere; }
 :lang(ru):is(h1, h2) { text-wrap: balance; }
-html:lang(ru) .hero h1 { font-size: clamp(50px, 5.5vw, 75px); }
+html:lang(ru) .hero h1 { font-size: clamp(40px, 5.1vw, 64px); }
 @media (max-width: 800px) {
-  html:lang(ru) .hero h1 { font-size: clamp(38px, 10.4vw, 62px); }
+  html:lang(ru) .hero h1 { font-size: clamp(30px, 9.7vw, 62px); }
 }
 @media (max-width: 510px) {
   html:lang(ru) .hero-notes { flex-wrap: wrap; }

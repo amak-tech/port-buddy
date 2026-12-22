@@ -270,13 +270,15 @@ function ChevronDownIcon({ className }: { className?: string }) {
 // --- Main Component ---
 
 export default function Landing() {
+  const [firstLine, prefix, highlight] = t("From localhost\nto **the world.**").split(/\n|\*\*/)
+
   return (
     <div className="landing flex flex-col gap-20 md:gap-28 pb-24">
       <JsonLd data={landingSchemas} />
 
       <TunnelExample>
         <p className="hero-kicker"><CodeBracketIcon className="w-[18px] h-[18px]" strokeWidth={2} />{t("Open-source tunneling")}</p>
-        <h1 id="hero-heading">{t("From localhost")}<br />{t("to") + " "}<span>{t("the world.")}<svg viewBox="0 0 310 18" fill="none" aria-hidden="true" preserveAspectRatio="none">
+        <h1 id="hero-heading">{firstLine}<br />{prefix}<span>{highlight}<svg viewBox="0 0 310 18" fill="none" aria-hidden="true" preserveAspectRatio="none">
               <path d="M4 14Q128 -3 304 9" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
             </svg>
           </span>
