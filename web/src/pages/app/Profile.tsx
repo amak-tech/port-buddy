@@ -2,6 +2,7 @@
  * Copyright (c) 2026 AMAK Inc. All rights reserved.
  */
 
+import { t } from '../../i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext'
 import { usePageTitle } from '../../components/PageHeader'
@@ -10,7 +11,7 @@ import { UserCircleIcon } from '@heroicons/react/24/outline'
 
 export default function Profile() {
   const { user, refresh } = useAuth()
-  usePageTitle('Personal Details')
+  usePageTitle(t("Personal Details"))
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [saving, setSaving] = useState(false)
@@ -67,9 +68,9 @@ export default function Profile() {
       })
       await refresh()
       setOrig({ firstName, lastName })
-      setMessage('Profile updated.')
+      setMessage(t("Profile updated."))
     } catch {
-      setMessage('Failed to update profile. Please try again later.')
+      setMessage(t("Failed to update profile. Please try again later."))
     } finally {
       setSaving(false)
     }
@@ -78,8 +79,8 @@ export default function Profile() {
   return (
     <div className="max-w-3xl">
       <div className="mb-8">
-        <h2 className="text-2xl font-bold text-ink">Personal Details</h2>
-        <p className="text-muted mt-1">Manage your personal information.</p>
+        <h2 className="text-2xl font-bold text-ink">{t("Personal Details")}</h2>
+        <p className="text-muted mt-1">{t("Manage your personal information.")}</p>
       </div>
 
       <div className="bg-white border border-line rounded-xl p-6 md:p-8 relative overflow-hidden">
@@ -87,14 +88,14 @@ export default function Profile() {
 
         <div className="flex items-center gap-5 mb-8">
           {user?.avatarUrl ? (
-            <img src={user.avatarUrl} alt="avatar" className="w-20 h-20 rounded-full border-4 border-line shadow-panel" />
+            <img src={user.avatarUrl} alt={t("avatar")} className="w-20 h-20 rounded-full border-4 border-line shadow-panel" />
           ) : (
             <div className="w-20 h-20 rounded-full bg-indigo-600 flex items-center justify-center text-white text-2xl font-bold shadow-panel">
               {user?.name?.[0] || user?.email?.[0] || '?'}
             </div>
           )}
           <div>
-            <div className="text-xl font-bold text-ink">{user?.name || 'Unknown User'}</div>
+            <div className="text-xl font-bold text-ink">{user?.name || t("Unknown User")}</div>
             <div className="text-muted">{user?.email}</div>
           </div>
         </div>
@@ -102,7 +103,7 @@ export default function Profile() {
         <div className="space-y-6">
           <div className="grid md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-body mb-2">First Name</label>
+              <label className="block text-sm font-medium text-body mb-2">{t("First Name")}</label>
               <div className="relative">
                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                    <UserCircleIcon className="h-5 w-5 text-quiet" />
@@ -111,13 +112,13 @@ export default function Profile() {
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   className="block w-full pl-10 bg-canvas border border-line rounded-lg py-2.5 text-ink placeholder-slate-600 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
-                  placeholder="John"
+                  placeholder={t("John")}
                   disabled={loading}
                 />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-body mb-2">Last Name</label>
+              <label className="block text-sm font-medium text-body mb-2">{t("Last Name")}</label>
               <div className="relative">
                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                    <UserCircleIcon className="h-5 w-5 text-quiet" />
@@ -126,7 +127,7 @@ export default function Profile() {
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   className="block w-full pl-10 bg-canvas border border-line rounded-lg py-2.5 text-ink placeholder-slate-600 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
-                  placeholder="Doe"
+                  placeholder={t("Doe")}
                   disabled={loading}
                 />
               </div>
@@ -150,7 +151,7 @@ export default function Profile() {
             onClick={() => { void onSave() }} 
             disabled={saving || loading || !isChanged}
           >
-            {saving ? 'Saving...' : isChanged ? 'Save Changes' : 'Saved'}
+            {saving ? t("Saving...") : isChanged ? t("Save Changes") : t("Saved")}
           </button>
         </div>
       </div>

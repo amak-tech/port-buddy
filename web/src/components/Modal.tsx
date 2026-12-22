@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { XMarkIcon } from '@heroicons/react/24/outline'
@@ -78,8 +79,8 @@ export function ConfirmModal({
   onConfirm, 
   title, 
   message, 
-  confirmText = 'Confirm', 
-  cancelText = 'Cancel',
+  confirmText = t("Confirm"),
+  cancelText = t("Cancel"),
   isDangerous = false
 }: ConfirmModalProps) {
   return (
@@ -129,9 +130,7 @@ export function AlertModal({ isOpen, onClose, title, message }: AlertModalProps)
         <button
           onClick={onClose}
           className="px-4 py-2 text-sm font-medium text-ink bg-canvas hover:bg-slate-100 rounded-lg transition-colors"
-        >
-          OK
-        </button>
+        >{t("OK")}</button>
       </div>
     </Modal>
   )

@@ -2,6 +2,7 @@
  * Copyright (c) 2025 AMAK Inc. All rights reserved.
  */
 
+import { requestError, t, language } from '../../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { usePageTitle } from '../../components/PageHeader'
 import { GlobeAltIcon, MapPinIcon, PlusIcon, TrashIcon, PencilIcon } from '@heroicons/react/24/outline'
@@ -31,7 +32,7 @@ interface PortAvailability {
 }
 
 export default function Ports() {
-  usePageTitle('Port Reservations')
+  usePageTitle(t("Port Reservations"))
 
   const [items, setItems] = useState<PortReservation[]>([])
   const [loading, setLoading] = useState(true)
@@ -50,7 +51,7 @@ export default function Ports() {
       const data = await apiJson<PortReservation[]>('/api/ports')
       setItems(data)
     } catch (e) {
-      setAlertState({ isOpen: true, title: 'Error', message: 'Failed to load port reservations' })
+      setAlertState({ isOpen: true, title: t("Error"), message: t("Failed to load port reservations") })
     } finally {
       setLoading(false)
     }
@@ -64,7 +65,7 @@ export default function Ports() {
       const created = await apiJson<PortReservation>('/api/ports', { method: 'POST' })
       setItems([...items, created])
     } catch (e: any) {
-      setAlertState({ isOpen: true, title: 'Error', message: e.message || 'Failed to create reservation' })
+      setAlertState({ isOpen: true, title: t("Error"), message: requestError(e, t("Failed to create reservation")) })
     } finally {
       setCreating(false)
     }
@@ -78,16 +79,16 @@ export default function Ports() {
       setDeleteId(null)
     } catch (e: any) {
       const msg = (e.status === 409)
-        ? 'Cannot delete this reservation because there are active TCP tunnels using it. Close them first and try again.'
-        : (e.message || 'Failed to delete reservation')
-      setAlertState({ isOpen: true, title: 'Delete failed', message: msg })
+        ? t("Cannot delete this reservation because there are active TCP tunnels using it. Close them first and try again.")
+        : (requestError(e, t("Failed to delete reservation")))
+      setAlertState({ isOpen: true, title: t("Delete failed"), message: msg })
     }
   }
 
   return (
     <div>
       <AlertModal isOpen={alertState.isOpen} title={alertState.title} message={alertState.message} onClose={() => setAlertState({ ...alertState, isOpen: false })} />
-      <ConfirmModal isOpen={!!deleteId} title="Delete Port Reservation" message="Are you sure you want to delete this reservation?" onClose={() => setDeleteId(null)} onConfirm={() => void confirmDelete()} />
+      <ConfirmModal isOpen={!!deleteId} title={t("Delete Port Reservation")} message={t("Are you sure you want to delete this reservation?")} onClose={() => setDeleteId(null)} onConfirm={() => void confirmDelete()} />
 
       <EditReservationModal
         reservation={editing}
@@ -100,16 +101,15 @@ export default function Ports() {
 
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-ink">Port Reservations</h2>
-          <p className="text-muted mt-1">Reserve public TCP ports on available proxy hosts.</p>
+          <h2 className="text-2xl font-bold text-ink">{t("Port Reservations")}</h2>
+          <p className="text-muted mt-1">{t("Reserve public TCP ports on available proxy hosts.")}</p>
         </div>
         <button
           onClick={() => void addReservation()}
           disabled={creating || loading}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-panel disabled:opacity-60"
         >
-          <PlusIcon className="h-5 w-5" /> Add Reservation
-        </button>
+          <PlusIcon className="h-5 w-5" />{" " + t("Add Reservation")}</button>
       </div>
 
       {loading ? (
@@ -123,11 +123,10 @@ export default function Ports() {
           <div className="mx-auto w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center mb-4">
             <GlobeAltIcon className="h-6 w-6 text-brand" />
           </div>
-          <h3 className="text-xl font-bold text-ink mb-1">No reservations yet</h3>
-          <p className="text-muted mb-6">Create your first TCP port reservation to get started.</p>
+          <h3 className="text-xl font-bold text-ink mb-1">{t("No reservations yet")}</h3>
+          <p className="text-muted mb-6">{t("Create your first TCP port reservation to get started.")}</p>
           <button onClick={() => void addReservation()} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-panel">
-            <PlusIcon className="h-5 w-5" /> Add Reservation
-          </button>
+            <PlusIcon className="h-5 w-5" />{" " + t("Add Reservation")}</button>
         </div>
       ) : (
         <div className="space-y-4">
@@ -147,19 +146,17 @@ export default function Ports() {
                   <div className="flex items-center gap-3 mt-1">
                     <span className="inline-flex items-center gap-1 text-xs text-body bg-canvas border border-line rounded-full px-2 py-0.5">
                       <MapPinIcon className="h-3.5 w-3.5 text-brand" />
-                      {item.region || 'Region unknown'}
+                      {item.region || t("Region unknown")}
                     </span>
-                    <span className="text-quiet text-sm">Created on {new Date(item.createdAt).toLocaleDateString()}</span>
+                    <span className="text-quiet text-sm">{t("Created on") + " "}{new Date(item.createdAt).toLocaleDateString(language === 'ru' ? 'ru-RU' : 'en-US')}</span>
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <button onClick={() => setEditing(item)} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-canvas hover:bg-slate-100 text-ink">
-                  <PencilIcon className="h-5 w-5" /> Edit
-                </button>
+                  <PencilIcon className="h-5 w-5" />{" " + t("Edit")}</button>
                 <button onClick={() => setDeleteId(item.id)} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-700 border border-red-500/30">
-                  <TrashIcon className="h-5 w-5" /> Delete
-                </button>
+                  <TrashIcon className="h-5 w-5" />{" " + t("Delete")}</button>
               </div>
             </div>
           ))}
@@ -225,7 +222,7 @@ function EditReservationModal({ reservation, onClose, onSaved }: EditReservation
         }
         setProxies(list)
       } catch (e: any) {
-        if (!cancelled) setError(e.message || 'Failed to load proxy hosts')
+        if (!cancelled) setError(requestError(e, t("Failed to load proxy hosts")))
       } finally {
         if (!cancelled) setLoadingProxies(false)
       }
@@ -250,12 +247,12 @@ function EditReservationModal({ reservation, onClose, onSaved }: EditReservation
       if (request !== hostRequest.current) return
       if (res.port === null) {
         setPort('')
-        setError(`No free ports left on ${next}. Please pick another proxy.`)
+        setError(t("No free ports left on {0}. Please pick another proxy.", next))
       } else {
         setPort(String(res.port))
       }
     } catch (e: any) {
-      if (request === hostRequest.current) setError(e.message || 'Failed to find a free port on this proxy')
+      if (request === hostRequest.current) setError(requestError(e, t("Failed to find a free port on this proxy")))
     } finally {
       if (request === hostRequest.current) setSuggestingPort(false)
     }
@@ -271,14 +268,14 @@ function EditReservationModal({ reservation, onClose, onSaved }: EditReservation
       return
     }
     if (!Number.isInteger(parsed)) {
-      setAvailability({ available: false, reason: 'Enter a whole port number.' })
+      setAvailability({ available: false, reason: t("Enter a whole port number.") })
       setChecking(false)
       return
     }
     if (parsed < selected.portMin || parsed > selected.portMax) {
       setAvailability({
         available: false,
-        reason: `Port must be between ${selected.portMin} and ${selected.portMax} on ${selected.host}.`,
+        reason: t("Port must be between {0} and {1} on {2}.", selected.portMin, selected.portMax, selected.host),
       })
       setChecking(false)
       return
@@ -317,9 +314,9 @@ function EditReservationModal({ reservation, onClose, onSaved }: EditReservation
       })
       onSaved(updated)
     } catch (e: any) {
-      let msg = e.message || 'Failed to update reservation'
+      let msg = requestError(e, t("Failed to update reservation"))
       if (e.status === 400 && msg.includes('already exists')) {
-        msg = 'This name is already taken. Please choose a different name.'
+        msg = t("This name is already taken. Please choose a different name.")
       }
       setError(msg)
     } finally {
@@ -332,44 +329,44 @@ function EditReservationModal({ reservation, onClose, onSaved }: EditReservation
     && !portInvalid && !!port.trim()
 
   return (
-    <Modal isOpen={!!reservation} onClose={onClose} title="Edit Port Reservation">
+    <Modal isOpen={!!reservation} onClose={onClose} title={t("Edit Port Reservation")}>
       <div className="space-y-4">
         <div>
-          <label className="block text-sm text-body mb-1">Name</label>
+          <label className="block text-sm text-body mb-1">{t("Name")}</label>
           <input
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
             className="w-full bg-canvas border border-line rounded px-3 py-2 text-ink focus:outline-none focus:border-indigo-500"
-            placeholder="Reservation name (optional)"
+            placeholder={t("Reservation name (optional)")}
           />
-          <p className="text-xs text-quiet mt-1">Use it instead of the port: <code className="text-brand">portbuddy tcp 5432 --port-reservation {name || 'my-db'}</code></p>
+          <p className="text-xs text-quiet mt-1">{t("Use it instead of the port:") + " "}<code className="text-brand">portbuddy tcp 5432 --port-reservation {name || 'my-db'}</code></p>
         </div>
 
         <div>
-          <label className="block text-sm text-body mb-1">Proxy region</label>
+          <label className="block text-sm text-body mb-1">{t("Proxy region")}</label>
           <select
             value={host}
             onChange={e => void selectHost(e.target.value)}
             disabled={loadingProxies || proxies.length <= 1}
             className="w-full bg-canvas border border-line rounded px-3 py-2 text-ink focus:outline-none focus:border-indigo-500 disabled:opacity-70"
           >
-            {loadingProxies && <option value={host}>Loading…</option>}
+            {loadingProxies && <option value={host}>{t("Loading…")}</option>}
             {proxies.map(p => <option key={p.host} value={p.host}>{proxyLabel(p)}</option>)}
           </select>
           {selected && (
             <p className="flex items-center gap-1 text-xs text-muted mt-1">
               <MapPinIcon className="h-3.5 w-3.5 text-brand" />
-              {selected.region || 'Region unknown'} · {selected.host}
+              {selected.region || t("Region unknown")} · {selected.host}
             </p>
           )}
           {proxies.length === 1 && !loadingProxies && (
-            <p className="text-xs text-quiet mt-1">Only one proxy is available right now.</p>
+            <p className="text-xs text-quiet mt-1">{t("Only one proxy is available right now.")}</p>
           )}
         </div>
 
         <div>
-          <label className="block text-sm text-body mb-1">Public port</label>
+          <label className="block text-sm text-body mb-1">{t("Public port")}</label>
           <input
             type="number"
             inputMode="numeric"
@@ -385,15 +382,15 @@ function EditReservationModal({ reservation, onClose, onSaved }: EditReservation
           />
           <div className="mt-1 min-h-[1.25rem] text-xs">
             {suggestingPort ? (
-              <span className="text-quiet">Finding a free port on {host}…</span>
+              <span className="text-quiet">{t("Finding a free port on") + " "}{host}…</span>
             ) : checking ? (
-              <span className="text-quiet">Checking availability…</span>
+              <span className="text-quiet">{t("Checking availability…")}</span>
             ) : portInvalid ? (
               <span className="text-red-700">{availability?.reason}</span>
             ) : availability?.available ? (
-              <span className="text-emerald-700">Port {port} is available on {selected?.host}.</span>
+              <span className="text-emerald-700">{t("Port") + " "}{port}{" " + t("is available on") + " "}{selected?.host}.</span>
             ) : selected ? (
-              <span className="text-quiet">Allowed range on {selected.host}: {selected.portMin} – {selected.portMax}</span>
+              <span className="text-quiet">{t("Allowed range on") + " "}{selected.host}: {selected.portMin} – {selected.portMax}</span>
             ) : null}
           </div>
         </div>
@@ -404,15 +401,13 @@ function EditReservationModal({ reservation, onClose, onSaved }: EditReservation
           <button
             onClick={onClose}
             className="px-4 py-2 text-sm font-medium text-body hover:text-ink hover:bg-canvas rounded-lg transition-colors"
-          >
-            Cancel
-          </button>
+          >{t("Cancel")}</button>
           <button
             onClick={() => void save()}
             disabled={!canSave}
             className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors disabled:opacity-50"
           >
-            {saving ? 'Saving...' : 'Save Changes'}
+            {saving ? t("Saving...") : t("Save Changes")}
           </button>
         </div>
       </div>

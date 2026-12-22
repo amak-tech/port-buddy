@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiJson } from '../../lib/api'
 import { formatDateTime } from '../../lib/utils'
@@ -23,7 +24,7 @@ type TunnelView = {
 
 export default function Tunnels() {
   const { user } = useAuth()
-  usePageTitle('Tunnels')
+  usePageTitle(tr("Tunnels"))
   const hasUser = useMemo(() => !!user, [user])
   const [tunnels, setTunnels] = useState<TunnelView[]>([])
   const [page, setPage] = useState(0)
@@ -107,8 +108,8 @@ export default function Tunnels() {
   return (
     <div className="flex flex-col max-w-6xl">
       <div className="mb-8">
-        <h2 className="text-2xl font-bold text-ink">Active Tunnels</h2>
-        <p className="text-muted mt-1">Monitor and manage your HTTP and TCP tunnels.</p>
+        <h2 className="text-2xl font-bold text-ink">{tr("Active Tunnels")}</h2>
+        <p className="text-muted mt-1">{tr("Monitor and manage your HTTP and TCP tunnels.")}</p>
       </div>
 
       <div className="mt-2">
@@ -119,8 +120,8 @@ export default function Tunnels() {
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-canvas text-muted mb-4">
               <GlobeAltIcon className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-medium text-ink mb-2">No tunnels found</h3>
-            <p className="text-muted mb-6">Start your first tunnel using the CLI.</p>
+            <h3 className="text-lg font-medium text-ink mb-2">{tr("No tunnels found")}</h3>
+            <p className="text-muted mb-6">{tr("Start your first tunnel using the CLI.")}</p>
             <code className="px-3 py-2 bg-canvas border border-line rounded-lg text-sm text-brand font-mono">
               portbuddy 8080
             </code>
@@ -131,12 +132,12 @@ export default function Tunnels() {
               <table className="min-w-full text-left text-sm">
                 <thead className="bg-white text-muted uppercase font-medium tracking-wider">
                   <tr>
-                    <th className="px-6 py-4">Type</th>
-                    <th className="px-6 py-4">Name</th>
-                    <th className="px-6 py-4">Local Address</th>
-                    <th className="px-6 py-4">Public URL</th>
-                    <th className="px-6 py-4">Status</th>
-                    <th className="px-6 py-4">Last Activity</th>
+                    <th className="px-6 py-4">{tr("Type")}</th>
+                    <th className="px-6 py-4">{tr("Name")}</th>
+                    <th className="px-6 py-4">{tr("Local Address")}</th>
+                    <th className="px-6 py-4">{tr("Public URL")}</th>
+                    <th className="px-6 py-4">{tr("Status")}</th>
+                    <th className="px-6 py-4">{tr("Last Activity")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -163,7 +164,7 @@ export default function Tunnels() {
                           ) : (t.type === 'TCP' || t.type === 'UDP') && t.publicPort ? (
                             <span className="text-brand font-mono text-xs">{t.publicPort}</span>
                           ) : (
-                            <span className="text-quiet italic text-xs">unnamed</span>
+                            <span className="text-quiet italic text-xs">{tr("unnamed")}</span>
                           )}
                         </td>
                         <td className="px-6 py-4 text-body font-mono text-xs">{t.local || '-'}</td>
@@ -186,7 +187,7 @@ export default function Tunnels() {
                                : 'bg-yellow-500/10 text-yellow-700 border-yellow-500/20'
                            }`}>
                              <span className={`w-1.5 h-1.5 rounded-full ${t.status === 'CONNECTED' ? 'bg-emerald-400 animate-pulse' : t.status === 'CLOSED' ? 'bg-slate-400' : 'bg-yellow-400'}`}></span>
-                             {t.status}
+                             {tr(t.status)}
                            </div>
                         </td>
                         <td className="px-6 py-4 text-quiet text-xs">{formatDate(t.lastHeartbeatAt)}</td>
@@ -205,7 +206,7 @@ export default function Tunnels() {
 
       {/* Loading indicator for next page */}
       {loading && tunnels.length > 0 ? (
-        <div className="text-center py-4 text-quiet text-sm">Loading more tunnels...</div>
+        <div className="text-center py-4 text-quiet text-sm">{tr("Loading more tunnels...")}</div>
       ) : null}
     </div>
   )

@@ -13,6 +13,7 @@
  *
  */
 
+import { t } from '../../i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EllipsisHorizontalIcon, LockClosedIcon, LockOpenIcon, CheckCircleIcon, XCircleIcon, ClipboardIcon } from '@heroicons/react/24/outline'
@@ -32,7 +33,7 @@ export type AdminUserRow = {
 }
 
 export default function AdminUsers() {
-  usePageTitle('Admin • Users')
+  usePageTitle(t("Admin • Users"))
 
   const [rows, setRows] = useState<AdminUserRow[] | null>(null)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
@@ -83,19 +84,19 @@ export default function AdminUsers() {
   return (
     <div className="flex flex-col max-w-6xl">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-semibold text-ink">Users</h2>
-        <Link to="/app/admin" className="text-sm text-muted hover:text-ink">Back to Admin</Link>
+        <h2 className="text-xl font-semibold text-ink">{t("Users")}</h2>
+        <Link to="/app/admin" className="text-sm text-muted hover:text-ink">{t("Back to Admin")}</Link>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-line bg-white shadow-panel">
         <div className="px-6 py-4 border-b border-line bg-canvas flex items-center justify-between gap-4">
-          <div className="font-semibold text-ink">Users ({data.length})</div>
+          <div className="font-semibold text-ink">{t("Users (")}{data.length})</div>
           <div className="ml-auto">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, email or ID..."
+              placeholder={t("Search by name, email or ID...")}
               className="w-72 rounded-lg bg-canvas border border-line px-3 py-2 text-sm text-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             />
           </div>
@@ -105,17 +106,17 @@ export default function AdminUsers() {
           <table className="min-w-full text-sm">
             <thead className="bg-canvas">
               <tr>
-                <th className="px-6 py-3 text-left font-semibold text-body">User Name</th>
-                <th className="px-6 py-3 text-left font-semibold text-body">Email</th>
-                <th className="px-6 py-3 text-left font-semibold text-body">Active tunnels</th>
-                <th className="px-6 py-3 text-left font-semibold text-body">Created at</th>
-                <th className="px-6 py-3 text-right font-semibold text-body">Actions</th>
+                <th className="px-6 py-3 text-left font-semibold text-body">{t("User Name")}</th>
+                <th className="px-6 py-3 text-left font-semibold text-body">{t("Email")}</th>
+                <th className="px-6 py-3 text-left font-semibold text-body">{t("Active tunnels")}</th>
+                <th className="px-6 py-3 text-left font-semibold text-body">{t("Created at")}</th>
+                <th className="px-6 py-3 text-right font-semibold text-body">{t("Actions")}</th>
               </tr>
             </thead>
             <tbody>
               {data.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-6 py-10 text-center text-quiet">No users</td>
+                  <td colSpan={5} className="px-6 py-10 text-center text-quiet">{t("No users")}</td>
                 </tr>
               )}
               {data.map((r) => (
@@ -129,7 +130,7 @@ export default function AdminUsers() {
                       <button
                         className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-line text-muted hover:text-ink hover:bg-canvas"
                         onClick={(e) => { e.stopPropagation(); setOpenMenuId((v) => v === r.id ? null : r.id) }}
-                        aria-label="Actions"
+                        aria-label={t("Actions")}
                       >
                         <EllipsisHorizontalIcon className="w-5 h-5" />
                       </button>
@@ -139,23 +140,21 @@ export default function AdminUsers() {
                             className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-body hover:text-ink hover:bg-canvas"
                             onClick={() => copyToClipboard(r.id)}
                           >
-                            <ClipboardIcon className="w-4 h-4"/> Copy ID
-                          </button>
+                            <ClipboardIcon className="w-4 h-4"/>{" " + t("Copy ID")}</button>
                           <button
                             className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-body hover:text-ink hover:bg-canvas"
                             onClick={() => copyToClipboard(r.accountId)}
                           >
-                            <ClipboardIcon className="w-4 h-4"/> Copy account ID
-                          </button>
+                            <ClipboardIcon className="w-4 h-4"/>{" " + t("Copy account ID")}</button>
                           <div className="my-1 border-t border-line" />
                           <button
                             className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-body hover:text-ink hover:bg-canvas"
                             onClick={() => r.blocked ? onToggleBlock(r) : setConfirmBlock(r)}
                           >
                             {r.blocked ? (
-                              <><LockOpenIcon className="w-4 h-4"/> Unblock account</>
+                              <><LockOpenIcon className="w-4 h-4"/>{" " + t("Unblock account")}</>
                             ) : (
-                              <><LockClosedIcon className="w-4 h-4"/> Block account</>
+                              <><LockClosedIcon className="w-4 h-4"/>{" " + t("Block account")}</>
                             )}
                           </button>
                         </div>
@@ -173,9 +172,9 @@ export default function AdminUsers() {
           isOpen={!!confirmBlock}
           onClose={() => setConfirmBlock(null)}
           onConfirm={() => onToggleBlock(confirmBlock)}
-          title="Block account?"
-          message={`Are you sure you want to block the account for user \"${confirmBlock.name}\". Users will lose access until it is unblocked.`}
-          confirmText="Block account"
+          title={t("Block account?")}
+          message={t("Are you sure you want to block the account for user \"{0}\". Users will lose access until it is unblocked.", confirmBlock.name)}
+          confirmText={t("Block account")}
           isDangerous
         />
       )}

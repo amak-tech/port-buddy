@@ -13,6 +13,7 @@
  *
  */
 
+import { t } from '../../i18n'
 import { useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -34,9 +35,7 @@ import {
   type DocsNavEntry
 } from '../../config/docs'
 
-const LEAD = 'Port Buddy is a tool that allows you to share a port opened on your local host or '
-  + 'private network to the public network. It’s perfect for testing webhooks, sharing your work '
-  + 'with clients, or exposing any local service securely.'
+const LEAD = t("Port Buddy is a tool that allows you to share a port opened on your local host or private network to the public network. It’s perfect for testing webhooks, sharing your work with clients, or exposing any local service securely.")
 
 /**
  * Sends the anchors of the old single-page docs to the pages that replaced them.
@@ -69,33 +68,27 @@ export default function DocsOverview() {
   return (
     <DocsPage path="/docs" lead={LEAD}>
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-ink mb-6">How it works</h2>
-        <p className="text-muted mb-6">
-          Port Buddy works as a reverse proxy. When you run the CLI, it establishes a secure connection to our edge servers.
-          Any traffic sent to your unique Port Buddy URL is then proxied through this connection to your local machine.
-        </p>
+        <h2 className="text-2xl font-bold text-ink mb-6">{t("How it works")}</h2>
+        <p className="text-muted mb-6">{t("Port Buddy works as a reverse proxy. When you run the CLI, it establishes a secure connection to our edge servers. Any traffic sent to your unique Port Buddy URL is then proxied through this connection to your local machine.")}</p>
         <div className="bg-white border border-line rounded-xl p-6">
           <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
-            <InformationCircleIcon className="w-5 h-5 text-brand" />
-            Key Features
-          </h3>
+            <InformationCircleIcon className="w-5 h-5 text-brand" />{t("Key Features")}</h3>
           <ul className="grid sm:grid-cols-2 gap-4">
-            <FeatureItem icon={<GlobeAltIcon className="w-5 h-5" />} label="HTTP/HTTPS Tunnels" />
-            <FeatureItem icon={<ShieldCheckIcon className="w-5 h-5" />} label="TCP & UDP Support" />
-            <FeatureItem icon={<BoltIcon className="w-5 h-5" />} label="WebSocket Support" />
-            <FeatureItem icon={<LockClosedIcon className="w-5 h-5" />} label="Custom Domains" />
+            <FeatureItem icon={<GlobeAltIcon className="w-5 h-5" />} label={t("HTTP/HTTPS Tunnels")} />
+            <FeatureItem icon={<ShieldCheckIcon className="w-5 h-5" />} label={t("TCP & UDP Support")} />
+            <FeatureItem icon={<BoltIcon className="w-5 h-5" />} label={t("WebSocket Support")} />
+            <FeatureItem icon={<LockClosedIcon className="w-5 h-5" />} label={t("Custom Domains")} />
           </ul>
         </div>
         <p className="text-muted mt-6">
-          {'How many tunnels you can run at once, and which modes your account unlocks, depends on '
-          + 'your plan — the '}
-          <a href="/pricing" className="text-brand hover:underline">pricing page</a>
-          {' has the current plans and limits.'}
+          {t("How many tunnels you can run at once, and which modes your account unlocks, depends on your plan — the") + " "}
+          <a href="/pricing" className="text-brand hover:underline">{t("pricing page")}</a>
+          {" " + t("has the current plans and limits.")}
         </p>
       </section>
 
       <section className="mb-12">
-        <h2 className="text-2xl font-bold text-ink mb-4">Practical guides</h2>
+        <h2 className="text-2xl font-bold text-ink mb-4">{t("Practical guides")}</h2>
         <ResourceLinks ids={[...useCases, 'hosting']} />
       </section>
 

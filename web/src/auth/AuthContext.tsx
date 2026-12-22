@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { track } from '../lib/analytics'
 import { jwtDecode } from 'jwt-decode'
@@ -170,7 +171,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }, { skipAuth: true })
 
         if (!res.success) {
-            throw new Error(res.message || 'Registration failed')
+            throw new Error(res.message || t("Registration failed"))
         }
 
         track('sign_up', { method: 'email' })

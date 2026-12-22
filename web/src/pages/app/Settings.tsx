@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext'
 import { usePageTitle } from '../../components/PageHeader'
@@ -6,7 +7,7 @@ import { BuildingOfficeIcon } from '@heroicons/react/24/outline'
 
 export default function Settings() {
   const { user, refresh } = useAuth()
-  usePageTitle('Account Settings')
+  usePageTitle(t("Account Settings"))
   const [accountName, setAccountName] = useState('')
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -42,7 +43,7 @@ export default function Settings() {
 
   function defaultAccountName(name?: string, email?: string): string {
     const base = (name && name.trim()) || (email ? email.split('@')[0] : '')
-    return base ? `${base}'s account` : 'My account'
+    return base ? t("{0}'s account", base) : t("My account")
   }
 
   const isChanged = useMemo(() => {
@@ -63,9 +64,9 @@ export default function Settings() {
       }
       await refresh()
       setOrig({ accountName })
-      setMessage('Settings saved.')
+      setMessage(t("Settings saved."))
     } catch {
-      setMessage('Failed to save settings. Please try again later.')
+      setMessage(t("Failed to save settings. Please try again later."))
     } finally {
       setSaving(false)
     }
@@ -74,8 +75,8 @@ export default function Settings() {
   return (
     <div className="max-w-3xl">
       <div className="mb-8">
-        <h2 className="text-2xl font-bold text-ink">Account Settings</h2>
-        <p className="text-muted mt-1">Manage your account preferences.</p>
+        <h2 className="text-2xl font-bold text-ink">{t("Account Settings")}</h2>
+        <p className="text-muted mt-1">{t("Manage your account preferences.")}</p>
       </div>
 
       <div className="bg-white border border-line rounded-xl p-6 md:p-8 relative overflow-hidden">
@@ -84,7 +85,7 @@ export default function Settings() {
 
         <div className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-body mb-2">Account Name</label>
+            <label className="block text-sm font-medium text-body mb-2">{t("Account Name")}</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <BuildingOfficeIcon className="h-5 w-5 text-quiet" />
@@ -93,7 +94,7 @@ export default function Settings() {
                 value={accountName}
                 onChange={(e) => setAccountName(e.target.value)}
                 className="block w-full pl-10 bg-canvas border border-line rounded-lg py-2.5 text-ink placeholder-slate-600 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
-                placeholder="e.g. Acme Inc"
+                placeholder={t("e.g. Acme Inc")}
                 disabled={loading}
               />
             </div>
@@ -116,7 +117,7 @@ export default function Settings() {
             onClick={() => { void onSave() }} 
             disabled={saving || loading || !isChanged}
           >
-            {saving ? 'Saving...' : isChanged ? 'Save Changes' : 'Saved'}
+            {saving ? t("Saving...") : isChanged ? t("Save Changes") : t("Saved")}
           </button>
         </div>
       </div>

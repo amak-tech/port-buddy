@@ -1,3 +1,4 @@
+import { requestError, t, statusLabel } from '../../i18n'
 import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
@@ -20,7 +21,7 @@ import {
 } from '../../config/plans'
 
 export default function Billing() {
-  usePageTitle('Billing')
+  usePageTitle(t("Billing"))
   const { user, refresh } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const [updating, setUpdating] = useState(false)
@@ -56,7 +57,7 @@ export default function Billing() {
       setSearchParams(newParams, { replace: true })
     }
     if (searchParams.get('canceled')) {
-      setError('Payment was canceled.')
+      setError(t("Payment was canceled."))
       const newParams = new URLSearchParams(searchParams)
       newParams.delete('canceled')
       setSearchParams(newParams, { replace: true })
@@ -71,7 +72,7 @@ export default function Billing() {
       key: plan.id,
       name: plan.name,
       price: priceLabel(plan),
-      period: '/mo',
+      period: t('/mo'),
       description: plan.tagline,
       features: plan.features
     }))
@@ -99,8 +100,8 @@ export default function Billing() {
     if (pendingExtra < extraTunnels && activeTunnels > newLimit) {
       setConfirmConfig({
         isOpen: true,
-        title: 'Reduce Tunnel Limit',
-        message: `Reducing extra tunnels will lower your total limit to ${newLimit}. You currently have ${activeTunnels} active tunnels. Excess tunnels will be automatically closed. Do you want to proceed?`,
+        title: t("Reduce Tunnel Limit"),
+        message: t("Reducing extra tunnels will lower your total limit to {0}. You currently have {1} active tunnels. Excess tunnels will be automatically closed. Do you want to proceed?", newLimit, activeTunnels),
         onConfirm: () => performUpdate(),
         isDangerous: true
       });
@@ -132,7 +133,7 @@ export default function Billing() {
       setPendingExtra(null)
       setSuccess(true)
     } catch (e: any) {
-      setError(e.message || 'Failed to update tunnels')
+      setError(requestError(e, t("Failed to update tunnels")))
     } finally {
       setUpdating(false)
       setLoading(false)
@@ -151,8 +152,8 @@ export default function Billing() {
     if (isDowngrade) {
         setConfirmConfig({
             isOpen: true,
-            title: 'Downgrade to PRO',
-            message: 'Cancelling your TEAM subscription will reset your extra tunnels to 0 and downgrade your account to PRO. Do you want to proceed?',
+            title: t("Downgrade to PRO"),
+            message: t("Cancelling your TEAM subscription will reset your extra tunnels to 0 and downgrade your account to PRO. Do you want to proceed?"),
             onConfirm: () => checkTunnelLimitAndUpgrade(planKey, newLimit),
             isDangerous: true
         });
@@ -160,8 +161,8 @@ export default function Billing() {
     } else if (subscriptionStatus === 'active') {
         setConfirmConfig({
             isOpen: true,
-            title: 'Switch Plan',
-            message: `Switching to ${planKey.toUpperCase()} will cancel your current subscription and reset extra tunnels to 0. You will be redirected to payment for the new plan. Do you want to proceed?`,
+            title: t("Switch Plan"),
+            message: t("Switching to {0} will cancel your current subscription and reset extra tunnels to 0. You will be redirected to payment for the new plan. Do you want to proceed?", planKey.toUpperCase()),
             onConfirm: () => checkTunnelLimitAndUpgrade(planKey, newLimit),
             isDangerous: false
         });
@@ -175,8 +176,8 @@ export default function Billing() {
     if (activeTunnels > newLimit) {
         setConfirmConfig({
             isOpen: true,
-            title: 'Reduce Tunnel Limit',
-            message: `This change will reduce your tunnel limit to ${newLimit}. You currently have ${activeTunnels} active tunnels. Excess tunnels will be automatically closed. Do you want to proceed?`,
+            title: t("Reduce Tunnel Limit"),
+            message: t("This change will reduce your tunnel limit to {0}. You currently have {1} active tunnels. Excess tunnels will be automatically closed. Do you want to proceed?", newLimit, activeTunnels),
             onConfirm: () => performUpgrade(planKey),
             isDangerous: true
         });
@@ -209,7 +210,7 @@ export default function Billing() {
       track('checkout_started', { offer: 'team' })
       window.location.href = url
     } catch (e: any) {
-      setError(e.message || 'Failed to initiate checkout')
+      setError(requestError(e, t("Failed to initiate checkout")))
     } finally {
       setLoading(false)
     }
@@ -224,7 +225,7 @@ export default function Billing() {
       })
       window.location.href = url
     } catch (e: any) {
-      setError(e.message || 'Failed to initiate portal session')
+      setError(requestError(e, t("Failed to initiate portal session")))
     } finally {
       setLoading(false)
     }
@@ -234,17 +235,17 @@ export default function Billing() {
     <div className="max-w-6xl mx-auto">
       <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-ink">Billing & Plans</h2>
-          <p className="text-muted mt-1">Choose the plan that fits your needs.</p>
+          <h2 className="text-2xl font-bold text-ink">{t("Billing & Plans")}</h2>
+          <p className="text-muted mt-1">{t("Choose the plan that fits your needs.")}</p>
         </div>
         {subscriptionStatus && (
           <div className="flex items-center gap-2 bg-white border border-line px-4 py-2 rounded-xl">
-            <span className="text-sm text-muted">Subscription Status:</span>
+            <span className="text-sm text-muted">{t("Subscription Status:")}</span>
             <span className={`text-sm font-bold uppercase tracking-wider ${
               subscriptionStatus === 'active' ? 'text-green-700' :
               subscriptionStatus === 'past_due' ? 'text-yellow-700' : 'text-red-700'
             }`}>
-              {subscriptionStatus.replace('_', ' ')}
+              {statusLabel(subscriptionStatus)}
             </span>
           </div>
         )}
@@ -253,16 +254,14 @@ export default function Billing() {
       {offer && (
         <p className="mb-8 rounded-xl bg-indigo-500/10 p-4 text-brand">
           {offer.id === 'developer'
-            ? user?.tcpEnabled ? 'TCP is already enabled on your account.'
-              : `Developer uses Pro with ${TCP_MIN_EXTRA_TUNNELS} extra tunnels. Review the total below before updating your subscription.`
-            : user?.plan === 'team' ? 'You already have Team.' : 'You selected Team. Review the Team card below to upgrade.'}
+            ? user?.tcpEnabled ? t("TCP is already enabled on your account.")
+              : t("Developer uses Pro with {0} extra tunnels. Review the total below before updating your subscription.", TCP_MIN_EXTRA_TUNNELS)
+            : user?.plan === 'team' ? t("You already have Team.") : t("You selected Team. Review the Team card below to upgrade.")}
         </p>
       )}
 
       {success && (
-        <div className="mb-8 p-4 bg-green-900/30 border border-green-500/50 rounded-xl text-green-700 text-center">
-          Success! Your subscription has been updated.
-        </div>
+        <div className="mb-8 p-4 bg-green-900/30 border border-green-500/50 rounded-xl text-green-700 text-center">{t("Success! Your subscription has been updated.")}</div>
       )}
 
       <div className="grid lg:grid-cols-2 gap-8 max-w-4xl mx-auto lg:mx-0">
@@ -280,9 +279,7 @@ export default function Billing() {
               }`}
             >
               {isSelected && (
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-4 py-1 bg-indigo-600 text-white text-xs font-bold uppercase tracking-wide rounded-full shadow-panel">
-                  Selected
-                </div>
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-4 py-1 bg-indigo-600 text-white text-xs font-bold uppercase tracking-wide rounded-full shadow-panel">{t("Selected")}</div>
               )}
 
               <div className="mb-6">
@@ -307,23 +304,23 @@ export default function Billing() {
                 <div className="mb-8 p-4 rounded-xl bg-canvas border border-line">
                   <div className="flex justify-between items-center mb-4 border-b border-line pb-4">
                     <div>
-                      <div className="text-sm font-medium text-body">Total Tunnels</div>
+                      <div className="text-sm font-medium text-body">{t("Total Tunnels")}</div>
                       <div className="text-2xl font-bold text-ink">{baseTunnels + effectiveExtra}</div>
                     </div>
                     <div className="text-right">
-                      <div className="text-xs text-quiet uppercase tracking-wider">Extra Tunnels</div>
-                      <div className="text-lg font-semibold text-brand">+{effectiveExtra} ({PRICE_CURRENCY_SYMBOL}{extraCost}/mo)</div>
+                      <div className="text-xs text-quiet uppercase tracking-wider">{t("Extra Tunnels")}</div>
+                      <div className="text-lg font-semibold text-brand">+{effectiveExtra} ({PRICE_CURRENCY_SYMBOL}{extraCost}{t('/mo')})</div>
                     </div>
                   </div>
 
                   <div className="flex justify-between items-center mb-6">
-                    <div className="text-sm text-muted">Total Monthly</div>
-                    <div className="text-xl font-bold text-ink">{PRICE_CURRENCY_SYMBOL}{totalMonthly}<span className="text-sm font-normal text-quiet">/mo</span></div>
+                    <div className="text-sm text-muted">{t("Total Monthly")}</div>
+                    <div className="text-xl font-bold text-ink">{PRICE_CURRENCY_SYMBOL}{totalMonthly}<span className="text-sm font-normal text-quiet">{t('/mo')}</span></div>
                   </div>
                   
                   <div className="flex items-center gap-4 mb-4">
                     <button
-                      aria-label="Remove one block of tunnels"
+                      aria-label={t("Remove one block of tunnels")}
                       onClick={() => changePending(effectiveExtra - increment)}
                       disabled={updating || effectiveExtra <= 0}
                       className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-ink disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -331,10 +328,10 @@ export default function Billing() {
                       <MinusIcon className="w-5 h-5" />
                     </button>
                     <div className="flex-1 text-center font-mono text-ink">
-                      {`Blocks of ${increment}`}
+                      {t("Blocks of {0}", increment)}
                     </div>
                     <button
-                      aria-label="Add one block of tunnels"
+                      aria-label={t("Add one block of tunnels")}
                       onClick={() => changePending(effectiveExtra + increment)}
                       disabled={updating}
                       className="p-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -345,7 +342,7 @@ export default function Billing() {
 
                   <div className={`text-xs mb-4 ${user?.tcpEnabled ? 'text-green-700' : 'text-quiet'}`}>
                     {user?.tcpEnabled
-                      ? 'TCP tunnels enabled ✓'
+                      ? t("TCP tunnels enabled ✓")
                       : TCP_ENTITLEMENT_DETAIL}
                   </div>
 
@@ -360,15 +357,13 @@ export default function Billing() {
                             : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-500/20'
                         } text-white`}
                       >
-                        {currentPlanKey === 'pro' && pendingExtra === 0 ? 'Cancel subscription' : 'Update my subscription'}
+                        {currentPlanKey === 'pro' && pendingExtra === 0 ? t("Cancel subscription") : t("Update my subscription")}
                       </button>
                       <button
                         onClick={() => setPendingExtra(null)}
                         disabled={updating}
                         className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-ink text-sm font-semibold rounded-lg transition-all disabled:opacity-50"
-                      >
-                        Cancel
-                      </button>
+                      >{t("Cancel")}</button>
                     </div>
                   )}
                   {error && <p className="mt-2 text-xs text-red-700">{error}</p>}
@@ -386,7 +381,7 @@ export default function Billing() {
                 } disabled:opacity-50`}
                 disabled={isCurrent || loading}
               >
-                {isCurrent ? 'Current Plan' : (currentPlanKey === 'team' && p.key === 'pro' ? 'Downgrade' : 'Upgrade')}
+                {isCurrent ? t("Current Plan") : (currentPlanKey === 'team' && p.key === 'pro' ? t("Downgrade") : t("Upgrade"))}
               </button>
             </div>
           )
@@ -399,21 +394,16 @@ export default function Billing() {
             onClick={handleManageBilling}
             disabled={loading}
             className="px-6 py-2 bg-canvas hover:bg-slate-100 text-ink text-sm font-semibold rounded-lg border border-line transition-all disabled:opacity-50"
-          >
-            Manage Billing & Subscriptions
-          </button>
+          >{t("Manage Billing & Subscriptions")}</button>
         )}
         {error && <p className="mt-4 text-sm text-red-700">{error}</p>}
       </div>
 
       <div className="mt-12 text-center">
-        <p className="text-quiet text-sm mb-4">
-          Need a custom enterprise plan? <a href="#" className="text-brand hover:text-brand hover:underline">Contact us</a>
+        <p className="text-quiet text-sm mb-4">{t("Need a custom enterprise plan?") + " "}<a href="#" className="text-brand hover:text-brand hover:underline">{t("Contact us")}</a>
         </p>
         <Link to="/app" className="inline-flex items-center gap-2 text-muted hover:text-ink transition-colors text-sm">
-          <ArrowLeftIcon className="w-4 h-4" />
-          Back to dashboard
-        </Link>
+          <ArrowLeftIcon className="w-4 h-4" />{t("Back to dashboard")}</Link>
       </div>
 
       <ConfirmModal

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { billingOffer, priceLabel } from '../config/plans'
@@ -27,7 +28,7 @@ export function useAuthDestination() {
     ? billingOffer(new URL(destination, window.location.origin).searchParams.get('offer'))
     : undefined
   return {
-    offerMessage: offer && `Continue to ${offer.name} at ${priceLabel(offer)}/month. Review the plan before paying.`,
+    offerMessage: offer && t("Continue to {0} at {1}/month. Review the plan before paying.", offer.name, priceLabel(offer)),
     returnQuery: destination === '/app' ? '' : '?from=' + encodeURIComponent(destination),
     rememberDestination: () => sessionStorage.setItem(RETURN_KEY, destination)
   }

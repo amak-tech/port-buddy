@@ -1,6 +1,14 @@
 // Run against a local gateway serving the production build. No live auth or payments.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import puppeteer from 'puppeteer'
+
+const catalog = JSON.parse(readFileSync(new URL('../src/i18n/ru.json', import.meta.url), 'utf8'))
+const placeholders = text => (text.match(/\{\d+\}/g) || []).sort()
+for (const [source, translation] of Object.entries(catalog)) {
+  assert.ok(translation.trim(), source)
+  assert.deepEqual(placeholders(translation), placeholders(source), source)
+}
 
 const origin = process.argv[2] || 'http://127.0.0.1:19454'
 assert.equal(new URL(origin).hostname, '127.0.0.1')
@@ -135,6 +143,37 @@ try {
     if (offer === 'developer') assert.match(text, /\+5 \(\$5\/mo\)/)
     else assert.match(text, /You selected Team/)
   }
+  const switchLanguage = async language => {
+    const before = page.url()
+    const selector = '.language-picker select'
+    await page.waitForSelector(selector)
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'load' }),
+      page.select(selector, language)
+    ])
+    await page.waitForFunction(lang => document.documentElement.lang === lang &&
+      document.querySelector('.language-picker select')?.value === lang, {}, language)
+    assert.equal(page.url(), before)
+  }
+  await switchLanguage('ru')
+  await page.waitForFunction(() => document.body.innerText.includes('Итого в месяц'))
+  await fits()
+  await page.evaluate(() => localStorage.removeItem('pb_token'))
+  await visit('/')
+  await page.waitForSelector('select[aria-label="Язык"]')
+  await page.click('.demo-tabs button:last-child')
+  await page.waitForFunction(() => document.querySelector('.hero')?.innerText.includes('portbuddy tcp 5432'))
+  await visit('/docs')
+  await page.waitForSelector('input[aria-label="Поиск по темам"]')
+  await visit('/login?from=%2Fapp%2Fbilling')
+  await page.waitForFunction(() => document.body.innerText.includes('С возвращением!'))
+  await switchLanguage('en')
+  await page.waitForSelector('button[aria-label="Sign in with Google"]')
+  await visit('/?lang=ru')
+  await page.waitForSelector('select[aria-label="Язык"]')
+  await visit('/register')
+  await page.waitForSelector('select[aria-label="Язык"]')
+  await switchLanguage('en')
   assert.deepEqual(errors, [])
   console.log('Acquisition checks passed')
 } finally {

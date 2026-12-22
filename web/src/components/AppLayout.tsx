@@ -1,3 +1,5 @@
+import LanguagePicker from './LanguagePicker'
+import { t } from '../i18n'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { ComponentType, SVGProps, useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
@@ -79,9 +81,9 @@ export default function AppLayout() {
               }`}
             >
               <div className="flex flex-col items-start min-w-0">
-                <span className="text-[10px] font-bold text-quiet uppercase tracking-widest">Account</span>
+                <span className="text-[10px] font-bold text-quiet uppercase tracking-widest">{t("Account")}</span>
                 <span className="text-sm font-bold truncate w-full text-left">
-                  {user?.accountName || 'Select Account'}
+                  {user?.accountName || t("Select Account")}
                 </span>
               </div>
               {otherAccounts.length > 0 && <ChevronUpDownIcon className="h-5 w-5 text-muted shrink-0" />}
@@ -107,19 +109,19 @@ export default function AppLayout() {
 
           {/* Nav list (scrollable middle) */}
           <nav className="flex-1 overflow-y-auto px-4 py-6 space-y-1">
-            <SideLink to="/app" end label="Tunnels" Icon={ArrowsRightLeftIcon} onClick={() => setIsSidebarOpen(false)} />
-            <SideLink to="/app/tokens" label="Access Tokens" Icon={LockClosedIcon} onClick={() => setIsSidebarOpen(false)} />
-            <SideLink to="/app/domains" label="Domains" Icon={GlobeAltIcon} onClick={() => setIsSidebarOpen(false)} />
-            <SideLink to="/app/ports" label="Port Reservations" Icon={LinkIcon} onClick={() => setIsSidebarOpen(false)} />
-            <SideLink to="/app/team" label="Team" Icon={UserGroupIcon} onClick={() => setIsSidebarOpen(false)} />
+            <SideLink to="/app" end label={t("Tunnels")} Icon={ArrowsRightLeftIcon} onClick={() => setIsSidebarOpen(false)} />
+            <SideLink to="/app/tokens" label={t("Access Tokens")} Icon={LockClosedIcon} onClick={() => setIsSidebarOpen(false)} />
+            <SideLink to="/app/domains" label={t("Domains")} Icon={GlobeAltIcon} onClick={() => setIsSidebarOpen(false)} />
+            <SideLink to="/app/ports" label={t("Port Reservations")} Icon={LinkIcon} onClick={() => setIsSidebarOpen(false)} />
+            <SideLink to="/app/team" label={t("Team")} Icon={UserGroupIcon} onClick={() => setIsSidebarOpen(false)} />
             {(user?.roles?.includes('ACCOUNT_ADMIN')) && (
-              <SideLink to="/app/billing" label="Billing" Icon={WalletIcon} onClick={() => setIsSidebarOpen(false)} />
+              <SideLink to="/app/billing" label={t("Billing")} Icon={WalletIcon} onClick={() => setIsSidebarOpen(false)} />
             )}
             {user?.roles?.includes('ACCOUNT_ADMIN') && (
-              <SideLink to="/app/settings" label="Settings" Icon={Cog8ToothIcon} onClick={() => setIsSidebarOpen(false)} />
+              <SideLink to="/app/settings" label={t("Settings")} Icon={Cog8ToothIcon} onClick={() => setIsSidebarOpen(false)} />
             )}
             {user?.roles?.includes('ADMIN') && (
-              <SideLink to="/app/admin" label="Admin Panel" Icon={ShieldCheckIcon} onClick={() => setIsSidebarOpen(false)} />
+              <SideLink to="/app/admin" label={t("Admin Panel")} Icon={ShieldCheckIcon} onClick={() => setIsSidebarOpen(false)} />
             )}
           </nav>
 
@@ -128,27 +130,27 @@ export default function AppLayout() {
             <div className="flex items-center justify-between gap-3 mb-6">
               <Link to="/docs" className="text-muted hover:text-ink text-sm inline-flex items-center gap-2 transition-colors">
                 <AcademicCapIcon className="h-5 w-5" aria-hidden="true" />
-                <span className="font-bold uppercase tracking-widest text-[10px]">Documentation</span>
+                <span className="font-bold uppercase tracking-widest text-[10px]">{t("Documentation")}</span>
               </Link>
             </div>
             <div className="flex items-center justify-between gap-3">
               <Link to="/app/profile" className="flex items-center gap-3 min-w-0 hover:opacity-80 transition-opacity" onClick={() => setIsSidebarOpen(false)}>
                 {user?.avatarUrl ? (
-                  <img src={user.avatarUrl} alt="avatar" className="w-10 h-10 rounded-xl border border-line" />
+                  <img src={user.avatarUrl} alt={t("avatar")} className="w-10 h-10 rounded-xl border border-line" />
                 ) : (
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-jb-blue to-jb-purple flex items-center justify-center text-white text-sm font-bold shadow-panel shadow-jb-blue/20">
                     {user?.name?.[0] || user?.email?.[0] || '?'}
                   </div>
                 )}
                 <div className="truncate">
-                  <div className="text-sm font-bold text-ink truncate">{user?.name || user?.email || 'Unknown user'}</div>
+                  <div className="text-sm font-bold text-ink truncate">{user?.name || user?.email || t("Unknown user")}</div>
                   <div className="text-quiet text-[10px] font-mono truncate">{user?.email}</div>
                 </div>
               </Link>
               <button
                 type="button"
-                aria-label="Logout"
-                title="Logout"
+                aria-label={t("Logout")}
+                title={t("Logout")}
                 onClick={() => void logout()}
                 className="p-2.5 rounded-xl text-muted hover:text-ink hover:bg-canvas transition-all"
               >
@@ -167,11 +169,12 @@ export default function AppLayout() {
             <button
               className="lg:hidden p-2 -ml-2 text-muted hover:text-ink transition-colors"
               onClick={() => setIsSidebarOpen(true)}
-              aria-label="Open sidebar"
+              aria-label={t("Open sidebar")}
             >
               <Bars3Icon className="h-6 w-6" />
             </button>
             <HeaderTitle />
+            <div className="ml-auto shrink-0"><LanguagePicker /></div>
           </div>
           {/* Page body */}
           <div className="px-6 lg:px-10 py-10 flex-1 overflow-y-auto" data-scroll-root>
@@ -181,11 +184,8 @@ export default function AppLayout() {
                    <LockClosedIcon className="h-6 w-6" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-red-700">Account Blocked</h3>
-                  <p className="mt-1 text-body">
-                    Your account is currently blocked. Access to services is restricted. 
-                    Please contact support for assistance.
-                  </p>
+                  <h3 className="text-lg font-bold text-red-700">{t("Account Blocked")}</h3>
+                  <p className="mt-1 text-body">{t("Your account is currently blocked. Access to services is restricted. Please contact support for assistance.")}</p>
                 </div>
               </div>
             )}

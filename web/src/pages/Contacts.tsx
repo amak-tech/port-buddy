@@ -13,28 +13,22 @@
  *
  */
 
+import { t } from '../i18n'
 export default function Contacts() {
   return (
     <div className="min-h-screen flex flex-col">
       <div className="flex-1 relative pt-12 md:pt-32 pb-20">
         
         <div className="container max-w-3xl relative z-10">
-          <h1 className="text-4xl font-bold text-ink mb-8">Contact Us</h1>
+          <h1 className="text-4xl font-bold text-ink mb-8">{t("Contact Us")}</h1>
           
           <div className="prose prose-invert max-w-none text-body space-y-12">
-            <p className="text-lg">
-              Have questions, need assistance, or want to report an issue? We're here to help. 
-              Reach out to us via the appropriate email address below.
-            </p>
+            <p className="text-lg">{t("Have questions, need assistance, or want to report an issue? We're here to help. Reach out to us via the appropriate email address below.")}</p>
 
             <div className="grid gap-8">
               <section className="bg-white border border-line rounded-2xl p-6 hover:border-indigo-500/50 transition-colors">
-                <h2 className="text-2xl font-semibold text-ink mb-3 flex items-center gap-2">
-                  Support
-                </h2>
-                <p className="mb-4">
-                  For any technical questions, issues with your account, subscription inquiries, or general help using Port Buddy.
-                </p>
+                <h2 className="text-2xl font-semibold text-ink mb-3 flex items-center gap-2">{t("Support")}</h2>
+                <p className="mb-4">{t("For any technical questions, issues with your account, subscription inquiries, or general help using Port Buddy.")}</p>
                 <a 
                   href="mailto:support@portbuddy.dev" 
                   className="text-brand hover:text-brand font-medium text-lg"
@@ -44,12 +38,8 @@ export default function Contacts() {
               </section>
 
               <section className="bg-white border border-line rounded-2xl p-6 hover:border-red-500/50 transition-colors">
-                <h2 className="text-2xl font-semibold text-ink mb-3 flex items-center gap-2">
-                  Abuse
-                </h2>
-                <p className="mb-4">
-                  To report any misuse of our service, phishing attempts, or content that violates our terms of service.
-                </p>
+                <h2 className="text-2xl font-semibold text-ink mb-3 flex items-center gap-2">{t("Abuse")}</h2>
+                <p className="mb-4">{t("To report any misuse of our service, phishing attempts, or content that violates our terms of service.")}</p>
                 <a 
                   href="mailto:abuse@portbuddy.dev" 
                   className="text-brand hover:text-brand font-medium text-lg"
@@ -60,20 +50,15 @@ export default function Contacts() {
             </div>
 
             <section>
-              <h2 className="text-2xl font-semibold text-ink mb-4">Other Ways to Connect</h2>
-              <p>
-                You can also find us on our community channels:
-              </p>
+              <h2 className="text-2xl font-semibold text-ink mb-4">{t("Other Ways to Connect")}</h2>
+              <p>{t("You can also find us on our community channels:")}</p>
               <ul className="list-disc pl-6 space-y-2">
                 <li>
-                  <a href="https://discord.gg/PaEzzjmvSH" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">Discord</a> - Join our community for real-time help and discussions.
-                </li>
+                  <a href="https://discord.gg/PaEzzjmvSH" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">Discord</a>{" " + t("- Join our community for real-time help and discussions.")}</li>
                 <li>
-                  <a href="https://t.me/portbuddy" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">Telegram</a> - Follow us for updates and news.
-                </li>
+                  <a href="https://t.me/portbuddy" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">Telegram</a>{" " + t("- Follow us for updates and news.")}</li>
                 <li>
-                  <a href="https://github.com/amak-tech/port-buddy" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">GitHub</a> - Report bugs or contribute to the project.
-                </li>
+                  <a href="https://github.com/amak-tech/port-buddy" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">GitHub</a>{" " + t("- Report bugs or contribute to the project.")}</li>
               </ul>
             </section>
           </div>

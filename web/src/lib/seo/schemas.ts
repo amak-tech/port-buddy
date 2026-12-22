@@ -13,6 +13,7 @@
  *
  */
 
+import { language } from '../../i18n'
 import { OFFERS, PRICE_CURRENCY, type Offer } from '../../config/plans'
 import {
   DISCORD_URL,
@@ -90,7 +91,7 @@ export function webSiteSchema(): JsonLdObject {
     '@id': WEBSITE_ID,
     name: SITE_NAME,
     url: SITE_ORIGIN,
-    inLanguage: 'en',
+    inLanguage: language,
     publisher: { '@id': ORGANIZATION_ID }
   }
 }
@@ -140,7 +141,7 @@ export function techArticleSchema(input: {
     headline: input.headline,
     description: input.description,
     url: canonicalUrl(input.path),
-    inLanguage: 'en',
+    inLanguage: language,
     isPartOf: { '@id': WEBSITE_ID },
     publisher: { '@id': ORGANIZATION_ID }
   }

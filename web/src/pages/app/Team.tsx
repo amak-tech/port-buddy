@@ -2,6 +2,7 @@
  * Copyright (c) 2025 AMAK Inc. All rights reserved.
  */
 
+import { requestError, t, language, statusLabel } from '../../i18n'
 import { useEffect, useState } from 'react'
 import { apiJson } from '../../lib/api'
 import { useAuth } from '../../auth/AuthContext'
@@ -29,7 +30,7 @@ type Invitation = {
 
 export default function Team() {
   const { user } = useAuth()
-  usePageTitle('Team Management')
+  usePageTitle(t("Team Management"))
   
   const [members, setMembers] = useState<Member[]>([])
   const [invitations, setInvitations] = useState<Invitation[]>([])
@@ -87,7 +88,7 @@ export default function Team() {
       setEmail('')
       void loadData()
     } catch (err: any) {
-      setError(err.message || 'Failed to send invitation')
+      setError(requestError(err, t("Failed to send invitation")))
     } finally {
       setInviting(false)
     }
@@ -103,8 +104,8 @@ export default function Team() {
     } catch (err: any) {
       setAlertState({ 
         isOpen: true, 
-        title: 'Error', 
-        message: err.message || 'Failed to cancel invitation' 
+        title: t("Error"),
+        message: requestError(err, t("Failed to cancel invitation"))
       })
     }
   }
@@ -114,15 +115,15 @@ export default function Team() {
       await apiJson(`/api/team/invitations/${id}/resend`, { method: 'POST' })
       setAlertState({
         isOpen: true,
-        title: 'Success',
-        message: 'Invitation has been resent successfully.'
+        title: t("Success"),
+        message: t("Invitation has been resent successfully.")
       })
       void loadData()
     } catch (err: any) {
       setAlertState({
         isOpen: true,
-        title: 'Error',
-        message: err.message || 'Failed to resend invitation'
+        title: t("Error"),
+        message: requestError(err, t("Failed to resend invitation"))
       })
     }
   }
@@ -137,8 +138,8 @@ export default function Team() {
     } catch (err: any) {
       setAlertState({ 
         isOpen: true, 
-        title: 'Error', 
-        message: err.message || 'Failed to remove member' 
+        title: t("Error"),
+        message: requestError(err, t("Failed to remove member"))
       })
     }
   }
@@ -148,13 +149,9 @@ export default function Team() {
       <div className="max-w-6xl">
         <div className="bg-white border border-line rounded-xl p-8 text-center">
           <UserGroupIcon className="w-12 h-12 text-quiet mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-ink mb-2">Team plan required</h2>
-          <p className="text-muted mb-6">
-            Team features like inviting members and shared tunnel limits are only available on the Team plan.
-          </p>
-          <a href="/app/billing" className="inline-flex items-center justify-center px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors">
-            Upgrade to Team Plan
-          </a>
+          <h2 className="text-xl font-bold text-ink mb-2">{t("Team plan required")}</h2>
+          <p className="text-muted mb-6">{t("Team features like inviting members and shared tunnel limits are only available on the Team plan.")}</p>
+          <a href="/app/billing" className="inline-flex items-center justify-center px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors">{t("Upgrade to Team Plan")}</a>
         </div>
       </div>
     )
@@ -170,16 +167,16 @@ export default function Team() {
       />
       <ConfirmModal 
         isOpen={!!cancelId} 
-        title="Cancel Invitation" 
-        message="Are you sure you want to cancel this invitation?" 
+        title={t("Cancel Invitation")}
+        message={t("Are you sure you want to cancel this invitation?")}
         onClose={() => setCancelId(null)} 
         onConfirm={() => void confirmCancelInvitation()}
         isDangerous={true}
       />
       <ConfirmModal 
         isOpen={!!removeMemberId} 
-        title="Remove Member" 
-        message="Are you sure you want to remove this member from your account? They will lose access to all shared resources." 
+        title={t("Remove Member")}
+        message={t("Are you sure you want to remove this member from your account? They will lose access to all shared resources.")}
         onClose={() => setRemoveMemberId(null)} 
         onConfirm={() => void confirmRemoveMember()}
         isDangerous={true}
@@ -189,9 +186,7 @@ export default function Team() {
       {isAccountAdmin && (
         <div className="bg-white border border-line rounded-xl p-6">
           <h3 className="text-lg font-bold text-ink mb-4 flex items-center gap-2">
-            <UserPlusIcon className="w-5 h-5 text-brand" />
-            Invite Team Member
-          </h3>
+            <UserPlusIcon className="w-5 h-5 text-brand" />{t("Invite Team Member")}</h3>
           <form onSubmit={handleInvite} className="flex gap-4">
             <input
               type="email"
@@ -206,7 +201,7 @@ export default function Team() {
               disabled={inviting}
               className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-6 py-2 rounded-lg font-medium transition-colors"
             >
-              {inviting ? 'Sending...' : 'Send Invite'}
+              {inviting ? t("Sending...") : t("Send Invite")}
             </button>
           </form>
           {error && <p className="mt-2 text-red-700 text-sm">{error}</p>}
@@ -216,29 +211,29 @@ export default function Team() {
       {/* Members List */}
       <div className="bg-white border border-line rounded-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-line bg-white">
-          <h3 className="text-lg font-bold text-ink">Team Members</h3>
+          <h3 className="text-lg font-bold text-ink">{t("Team Members")}</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-white text-muted uppercase font-medium tracking-wider">
               <tr>
-                <th className="px-6 py-4">User</th>
-                <th className="px-6 py-4">Roles</th>
-                <th className="px-6 py-4">Joined</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-6 py-4">{t("User")}</th>
+                <th className="px-6 py-4">{t("Roles")}</th>
+                <th className="px-6 py-4">{t("Joined")}</th>
+                <th className="px-6 py-4 text-right">{t("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {loading ? (
                 <tr>
-                   <td colSpan={4} className="px-6 py-12 text-center text-quiet">Loading members...</td>
+                   <td colSpan={4} className="px-6 py-12 text-center text-quiet">{t("Loading members...")}</td>
                 </tr>
               ) : members.map((m) => (
                 <tr key={m.id} className="hover:bg-canvas transition-colors">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
                       {m.avatarUrl ? (
-                        <img src={m.avatarUrl} alt={`${m.firstName || m.email}'s avatar`} className="w-8 h-8 rounded-full" />
+                        <img src={m.avatarUrl} alt={t("{0}'s avatar", m.firstName || m.email)} className="w-8 h-8 rounded-full" />
                       ) : (
                         <div className="w-8 h-8 rounded-full bg-canvas flex items-center justify-center text-xs font-bold text-muted">
                           {m.firstName?.[0] || m.email[0].toUpperCase()}
@@ -247,7 +242,7 @@ export default function Team() {
                       <div>
                         <div className="text-ink font-medium">
                           {m.firstName} {m.lastName}
-                          {m.id === user?.id && <span className="ml-2 text-[10px] bg-canvas text-muted px-1.5 py-0.5 rounded uppercase">You</span>}
+                          {m.id === user?.id && <span className="ml-2 text-[10px] bg-canvas text-muted px-1.5 py-0.5 rounded uppercase">{t("You")}</span>}
                         </div>
                         <div className="text-quiet text-xs">{m.email}</div>
                       </div>
@@ -259,20 +254,20 @@ export default function Team() {
                         <span key={r} className={`text-[10px] px-1.5 py-0.5 rounded uppercase font-bold ${
                           r === 'ACCOUNT_ADMIN' ? 'bg-indigo-500/10 text-brand border border-indigo-500/20' : 'bg-canvas text-muted'
                         }`}>
-                          {r.replace('_', ' ')}
+                          {statusLabel(r)}
                         </span>
                       ))}
                     </div>
                   </td>
                   <td className="px-6 py-4 text-muted text-xs">
-                    {new Date(m.joinedAt).toLocaleDateString()}
+                    {new Date(m.joinedAt).toLocaleDateString(language === 'ru' ? 'ru-RU' : 'en-US')}
                   </td>
                   <td className="px-6 py-4 text-right">
                     {isAccountAdmin && m.id !== user?.id && (
                       <button
                         onClick={() => setRemoveMemberId(m.id)}
                         className="text-quiet hover:text-red-700 p-1 rounded-lg transition-colors"
-                        title="Remove member"
+                        title={t("Remove member")}
                       >
                         <TrashIcon className="w-5 h-5" />
                       </button>
@@ -289,15 +284,15 @@ export default function Team() {
       {isAccountAdmin && invitations.length > 0 && (
         <div className="bg-white border border-line rounded-xl overflow-hidden">
           <div className="px-6 py-4 border-b border-line bg-white">
-            <h3 className="text-lg font-bold text-ink">Pending Invitations</h3>
+            <h3 className="text-lg font-bold text-ink">{t("Pending Invitations")}</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-white text-muted uppercase font-medium tracking-wider">
                 <tr>
-                  <th className="px-6 py-4">Email</th>
-                  <th className="px-6 py-4">Invited By</th>
-                  <th className="px-6 py-4">Expires</th>
+                  <th className="px-6 py-4">{t("Email")}</th>
+                  <th className="px-6 py-4">{t("Invited By")}</th>
+                  <th className="px-6 py-4">{t("Expires")}</th>
                   <th className="px-6 py-4"></th>
                 </tr>
               </thead>
@@ -307,7 +302,7 @@ export default function Team() {
                     <td className="px-6 py-4 text-ink font-medium">{i.email}</td>
                     <td className="px-6 py-4 text-muted">{i.invitedBy}</td>
                     <td className="px-6 py-4 text-muted text-xs">
-                      {new Date(i.expiresAt).toLocaleDateString()}
+                      {new Date(i.expiresAt).toLocaleDateString(language === 'ru' ? 'ru-RU' : 'en-US')}
                     </td>
                     <td className="px-6 py-4 text-right">
                       {isAccountAdmin && (
@@ -315,14 +310,14 @@ export default function Team() {
                           <button
                             onClick={() => void handleResendInvitation(i.id)}
                             className="text-quiet hover:text-brand p-1 rounded-lg transition-colors"
-                            title="Resend invitation"
+                            title={t("Resend invitation")}
                           >
                             <ArrowPathIcon className="w-5 h-5" />
                           </button>
                           <button
                             onClick={() => setCancelId(i.id)}
                             className="text-quiet hover:text-red-700 p-1 rounded-lg transition-colors"
-                            title="Cancel invitation"
+                            title={t("Cancel invitation")}
                           >
                             <XMarkIcon className="w-5 h-5" />
                           </button>

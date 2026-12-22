@@ -21,6 +21,7 @@
  * from the same values as the visible copy so the two cannot drift apart.
  */
 
+import { t } from '../i18n'
 export const PRICE_CURRENCY = 'USD'
 export const PRICE_CURRENCY_SYMBOL = '$'
 
@@ -64,10 +65,9 @@ export function priceLabel(plan: Pick<Plan, 'priceMonthly'>): string {
   return `${PRICE_CURRENCY_SYMBOL}${plan.priceMonthly}`
 }
 
-export const EXTRA_TUNNEL_PRICE_LABEL = `${PRICE_CURRENCY_SYMBOL}${EXTRA_TUNNEL_PRICE}/mo`
+export const EXTRA_TUNNEL_PRICE_LABEL = t("{0}{1}/mo", PRICE_CURRENCY_SYMBOL, EXTRA_TUNNEL_PRICE)
 
-export const EXTRA_TUNNEL_NOTE = `${EXTRA_TUNNEL_PRICE_LABEL} for each additional concurrent tunnel, `
-  + `bought in blocks of ${EXTRA_TUNNEL_BLOCK}.`
+export const EXTRA_TUNNEL_NOTE = t("{0} for each additional concurrent tunnel, bought in blocks of {1}.", EXTRA_TUNNEL_PRICE_LABEL, EXTRA_TUNNEL_BLOCK)
 
 /** Monthly plan prices. Mirrored by the Stripe prices behind `STRIPE_PRICE_PRO` / `STRIPE_PRICE_TEAM`. */
 const PRO_PRICE = 0
@@ -92,53 +92,46 @@ export const TCP_TOTAL_TUNNELS = 1 + TCP_MIN_EXTRA_TUNNELS
 /** The one number every TCP surface quotes: the cheapest monthly cost of a TCP tunnel. */
 export const TCP_MIN_PRICE = Math.min(PRO_TCP_PRICE, TEAM_PRICE)
 
-export const TCP_MIN_PRICE_LABEL = `${money(TCP_MIN_PRICE)}/month`
+export const TCP_MIN_PRICE_LABEL = t("{0}/month", money(TCP_MIN_PRICE))
 
 /** Feature grid, comparison table, pricing card — anywhere a full sentence does not fit. */
-export const TCP_SHORT = `TCP tunnels from ${TCP_MIN_PRICE_LABEL}`
+export const TCP_SHORT = t("TCP tunnels from {0}", TCP_MIN_PRICE_LABEL)
 
 /** Protocols people actually come looking for. Kept concrete: these are the search terms. */
-export const TCP_USE_CASES = 'Postgres, MySQL, Redis, SSH, RDP and Minecraft Java'
+export const TCP_USE_CASES = t("Postgres, MySQL, Redis, SSH, RDP and Minecraft Java")
 
 /** FAQ and /docs/tcp-tunnels. Two sentences: what it costs, what it unlocks, what stays free. */
-export const TCP_LONG = `TCP tunnels start at ${TCP_MIN_PRICE_LABEL} — `
-  + `${TCP_MIN_EXTRA_TUNNELS} extra tunnels at ${money(EXTRA_TUNNEL_PRICE)}/month each on the free plan, `
-  + `or included with Team at ${money(TEAM_PRICE)}/month — and they carry anything that speaks TCP: `
-  + `${TCP_USE_CASES}. HTTP and UDP tunnels are free and need no credit card.`
+export const TCP_LONG = t("TCP tunnels start at {0} — {1} extra tunnels at {2}/month each on the free plan, or included with Team at {3}/month — and they carry anything that speaks TCP: {4}. HTTP and UDP tunnels are free and need no credit card.", TCP_MIN_PRICE_LABEL, TCP_MIN_EXTRA_TUNNELS, money(EXTRA_TUNNEL_PRICE), money(TEAM_PRICE), TCP_USE_CASES)
 
 /** The precise rule, for people who want to know exactly what they are buying. */
-export const TCP_ENTITLEMENT_DETAIL = `TCP switches on once your account holds `
-  + `${TCP_MIN_EXTRA_TUNNELS} extra tunnels — ${TCP_TOTAL_TUNNELS} concurrent tunnels in total, since the `
-  + `free plan already includes one — or as soon as you are on Team. Extra tunnels are sold in blocks of `
-  + `${EXTRA_TUNNEL_BLOCK} at ${money(EXTRA_TUNNEL_PRICE)}/month each, so ${money(PRO_TCP_PRICE)}/month is the `
-  + `smallest TCP purchase on the free plan.`
+export const TCP_ENTITLEMENT_DETAIL = t("TCP switches on once your account holds {0} extra tunnels — {1} concurrent tunnels in total, since the free plan already includes one — or as soon as you are on Team. Extra tunnels are sold in blocks of {2} at {3}/month each, so {4}/month is the smallest TCP purchase on the free plan.", TCP_MIN_EXTRA_TUNNELS, TCP_TOTAL_TUNNELS, EXTRA_TUNNEL_BLOCK, money(EXTRA_TUNNEL_PRICE), money(PRO_TCP_PRICE))
 
 /** Free-tier clarity. Prominent on the homepage, because it is the first question people have. */
-export const FREE_TIER_LINE = 'HTTP and UDP tunnels are free. No credit card.'
+export const FREE_TIER_LINE = t("HTTP and UDP tunnels are free. No credit card.")
 
 /**
  * Transfer policy. There is no metering anywhere in the stack — no byte accounting, no usage
  * columns, no rate limiter in `server`, `net-proxy` or `gateway` — so this is a statement of fact
  * about the implementation, not a marketing promise. If metering is ever added, change it here.
  */
-export const BANDWIDTH_POLICY = 'Transfer is unmetered on every plan: no bandwidth caps, no overage charges.'
+export const BANDWIDTH_POLICY = t("Transfer is unmetered on every plan: no bandwidth caps, no overage charges.")
 
 /** Short form of {@link BANDWIDTH_POLICY} for the comparison table. */
-export const BANDWIDTH_SHORT = 'Unmetered'
+export const BANDWIDTH_SHORT = t("Unmetered")
 
 const PRO: Plan = {
   id: 'pro',
   name: 'Pro',
   priceMonthly: PRO_PRICE,
   freeTunnels: 1,
-  tagline: 'Perfect for hobbyists and individual developers working on side projects.',
+  tagline: t("Perfect for hobbyists and individual developers working on side projects."),
   features: [
-    '1 free HTTP or UDP tunnel, no credit card',
-    'Unlimited custom domains',
-    'Static subdomains',
-    BANDWIDTH_SHORT + ' transfer',
+    t("1 free HTTP or UDP tunnel, no credit card"),
+    t("Unlimited custom domains"),
+    t("Static subdomains"),
+    t("{0} transfer", BANDWIDTH_SHORT),
     TCP_SHORT,
-    `${EXTRA_TUNNEL_PRICE_LABEL} per extra tunnel, in blocks of ${EXTRA_TUNNEL_BLOCK}`
+    t("{0} per extra tunnel, in blocks of {1}", EXTRA_TUNNEL_PRICE_LABEL, EXTRA_TUNNEL_BLOCK)
   ]
 }
 
@@ -147,14 +140,14 @@ const TEAM: Plan = {
   name: 'Team',
   priceMonthly: TEAM_PRICE,
   freeTunnels: 10,
-  tagline: 'For growing teams that need more resources and collaboration features.',
+  tagline: t("For growing teams that need more resources and collaboration features."),
   features: [
-    '10 concurrent tunnels',
-    'TCP tunnels included',
-    BANDWIDTH_SHORT + ' transfer',
-    'Team member management',
-    'Priority email support',
-    `${EXTRA_TUNNEL_PRICE_LABEL} per extra tunnel, in blocks of ${EXTRA_TUNNEL_BLOCK}`
+    t("10 concurrent tunnels"),
+    t("TCP tunnels included"),
+    t("{0} transfer", BANDWIDTH_SHORT),
+    t("Team member management"),
+    t("Priority email support"),
+    t("{0} per extra tunnel, in blocks of {1}", EXTRA_TUNNEL_PRICE_LABEL, EXTRA_TUNNEL_BLOCK)
   ]
 }
 
@@ -167,21 +160,21 @@ export const PLAN_LIST: readonly Plan[] = [PRO, TEAM]
 export const OFFERS = [
   {
     id: 'free', name: 'Free', priceMonthly: PRO.priceMonthly, tunnels: PRO.freeTunnels,
-    tagline: 'Test webhooks and share local apps.',
-    features: ['HTTP or UDP', 'Custom domains and automatic HTTPS', 'No credit card required'],
-    action: 'Start for free', to: '/install'
+    tagline: t("Test webhooks and share local apps."),
+    features: [t("HTTP or UDP"), t("Custom domains and automatic HTTPS"), t("No credit card required")],
+    action: t("Start for free"), to: '/install'
   },
   {
     id: 'developer', name: 'Developer', priceMonthly: PRO_TCP_PRICE, tunnels: TCP_TOTAL_TUNNELS,
-    tagline: 'Connect databases, SSH and game servers.',
-    features: ['HTTP, UDP and TCP', 'Reserved TCP and UDP ports', `Pro with ${TCP_MIN_EXTRA_TUNNELS} extra tunnels`],
-    action: 'Enable TCP', to: '/register?from=' + encodeURIComponent('/app/billing?offer=developer')
+    tagline: t("Connect databases, SSH and game servers."),
+    features: [t("HTTP, UDP and TCP"), t("Reserved TCP and UDP ports"), t("Pro with {0} extra tunnels", TCP_MIN_EXTRA_TUNNELS)],
+    action: t("Enable TCP"), to: '/register?from=' + encodeURIComponent('/app/billing?offer=developer')
   },
   {
     id: 'team', name: TEAM.name, priceMonthly: TEAM.priceMonthly, tunnels: TEAM.freeTunnels,
-    tagline: 'Manage tunnels with your teammates.',
-    features: ['HTTP, UDP and TCP', 'Team member management', 'Priority email support'],
-    action: 'Start Team', to: '/register?from=' + encodeURIComponent('/app/billing?offer=team')
+    tagline: t("Manage tunnels with your teammates."),
+    features: [t("HTTP, UDP and TCP"), t("Team member management"), t("Priority email support")],
+    action: t("Start Team"), to: '/register?from=' + encodeURIComponent('/app/billing?offer=team')
   }
 ] as const
 
@@ -192,13 +185,13 @@ export function billingOffer(id: string | null) {
 }
 
 export const PLAN_COMPARISON = [
-  { feature: 'Concurrent tunnels', values: OFFERS.map(offer => String(offer.tunnels)) },
-  { feature: 'HTTP and UDP', values: ['Yes', 'Yes', 'Yes'] },
-  { feature: 'TCP', values: ['No', 'Yes', 'Yes'] },
-  { feature: 'Custom domains', values: ['Yes', 'Yes', 'Yes'] },
-  { feature: 'Static subdomains', values: ['Yes', 'Yes', 'Yes'] },
-  { feature: 'Passcode for HTTP', values: ['Yes', 'Yes', 'Yes'] },
-  { feature: 'WebSockets', values: ['Yes', 'Yes', 'Yes'] },
-  { feature: 'Team members', values: ['No', 'No', 'Yes'] },
-  { feature: 'Support', values: ['Community', 'Community', 'Priority'] }
+  { feature: t("Concurrent tunnels"), values: OFFERS.map(offer => String(offer.tunnels)) },
+  { feature: t("HTTP and UDP"), values: [t("Yes"), t("Yes"), t("Yes")] },
+  { feature: 'TCP', values: [t("No"), t("Yes"), t("Yes")] },
+  { feature: t("Custom domains"), values: [t("Yes"), t("Yes"), t("Yes")] },
+  { feature: t("Static subdomains"), values: [t("Yes"), t("Yes"), t("Yes")] },
+  { feature: t("Passcode for HTTP"), values: [t("Yes"), t("Yes"), t("Yes")] },
+  { feature: 'WebSockets', values: [t("Yes"), t("Yes"), t("Yes")] },
+  { feature: t("Team members"), values: [t("No"), t("No"), t("Yes")] },
+  { feature: t("Support"), values: [t("Community"), t("Community"), t("Priority")] }
 ]

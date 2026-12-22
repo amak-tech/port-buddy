@@ -13,6 +13,7 @@
  *
  */
 
+import { t } from '../../i18n'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronRightIcon, ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline'
@@ -46,8 +47,8 @@ export type DocsPageProps = {
 
 function trailFor(page: DocsPageDef) {
   return [
-    { name: 'Home', path: '/' },
-    { name: 'Documentation', path: '/docs' },
+    { name: t("Home"), path: '/' },
+    { name: t("Documentation"), path: '/docs' },
     ...(page.path === '/docs' ? [] : [{ name: page.heading, path: page.path }])
   ]
 }
@@ -70,7 +71,7 @@ function schemasFor(page: DocsPageDef, leadText: string): JsonLdObject[] {
  */
 export function DocsBreadcrumbs({ trail }: { trail: readonly BreadcrumbEntry[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="mb-6">
+    <nav aria-label={t("Breadcrumb")} className="mb-6">
       <ol className="flex flex-wrap items-center gap-1.5 text-sm text-quiet">
         {trail.map((entry, index) => {
           const last = index === trail.length - 1
@@ -95,7 +96,7 @@ function PrevNext({ path }: { path: string }) {
   }
 
   return (
-    <nav aria-label="Documentation pages" className="border-t border-line mt-16 pt-8 flex flex-col sm:flex-row gap-4 justify-between">
+    <nav aria-label={t("Documentation pages")} className="border-t border-line mt-16 pt-8 flex flex-col sm:flex-row gap-4 justify-between">
       {previous
         ? (
           <Link
@@ -104,9 +105,7 @@ function PrevNext({ path }: { path: string }) {
             rel="prev"
           >
             <span className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-quiet mb-1">
-              <ArrowLeftIcon className="w-3.5 h-3.5" aria-hidden="true" />
-              Previous
-            </span>
+              <ArrowLeftIcon className="w-3.5 h-3.5" aria-hidden="true" />{t("Previous")}</span>
             <span className="text-ink group-hover:text-ink font-medium">{previous.label}</span>
           </Link>
         )
@@ -118,9 +117,7 @@ function PrevNext({ path }: { path: string }) {
             className="group flex-1 rounded-xl border border-line bg-white p-4 hover:border-indigo-500/40 transition-colors sm:text-right"
             rel="next"
           >
-            <span className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-quiet mb-1 sm:justify-end">
-              Next
-              <ArrowRightIcon className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-quiet mb-1 sm:justify-end">{t("Next")}<ArrowRightIcon className="w-3.5 h-3.5" aria-hidden="true" />
             </span>
             <span className="text-ink group-hover:text-ink font-medium">{next.label}</span>
           </Link>

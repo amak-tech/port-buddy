@@ -13,17 +13,18 @@
  *
  */
 
+import { t } from '../../../i18n'
 import { Link } from 'react-router-dom'
 import CodeBlock from '../../../components/CodeBlock'
 import DocsPage from '../DocsPage'
 
-const LEAD = 'UDP mode is useful for game servers, VoIP, and other UDP-based protocols.'
+const LEAD = t("UDP mode is useful for game servers, VoIP, and other UDP-based protocols.")
 
 /** Well-known UDP ports people most often expose, as a starting point for the command. */
 const COMMON_PORTS: readonly { service: string, port: string, command: string }[] = [
   { service: 'Minecraft (Bedrock)', port: '19132', command: 'portbuddy udp 19132' },
   { service: 'Valheim', port: '2456', command: 'portbuddy udp 2456' },
-  { service: 'Source engine games', port: '27015', command: 'portbuddy udp 27015' },
+  { service: t("Source engine games"), port: '27015', command: 'portbuddy udp 27015' },
   { service: 'SIP / VoIP', port: '5060', command: 'portbuddy udp 5060' }
 ]
 
@@ -31,32 +32,30 @@ export default function UdpTunnels() {
   return (
     <DocsPage path="/docs/udp-tunnels" lead={LEAD}>
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-ink mb-6">Usage</h2>
+        <h2 className="text-2xl font-bold text-ink mb-6">{t("Usage")}</h2>
         <CodeBlock code="portbuddy udp 19132" />
         <p className="text-muted mt-4">
-          {'You get back a public host and port, such as '}
+          {t("You get back a public host and port, such as") + " "}
           <code className="text-brand">net-proxy-2.portbuddy.dev:41207</code>
-          {', and datagrams sent there are forwarded to your local socket. Unlike '}
-          <Link to="/docs/tcp-tunnels" className="text-brand hover:underline">TCP tunnels</Link>
-          {', UDP is available on every plan.'}
+          {t(", and datagrams sent there are forwarded to your local socket. Unlike") + " "}
+          <Link to="/docs/tcp-tunnels" className="text-brand hover:underline">{t("TCP tunnels")}</Link>
+          {t(", UDP is available on every plan.")}
         </p>
         <p className="text-muted mt-4">
-          {'There is no TLS and no hostname routing here — UDP carries nothing like a Host header '
-          + 'to route on, so a tunnel is identified purely by its port. Whatever encryption or '
-          + 'authentication your protocol has is what protects it.'}
+          {t("There is no TLS and no hostname routing here — UDP carries nothing like a Host header to route on, so a tunnel is identified purely by its port. Whatever encryption or authentication your protocol has is what protects it.")}
         </p>
       </section>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-ink mb-6">Common ports</h2>
+        <h2 className="text-2xl font-bold text-ink mb-6">{t("Common ports")}</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
-            <caption className="sr-only">Common UDP services, their default ports, and the command to expose them</caption>
+            <caption className="sr-only">{t("Common UDP services, their default ports, and the command to expose them")}</caption>
             <thead>
               <tr className="border-b border-line">
-                <th scope="col" className="py-3 pr-4 font-semibold text-ink">Service</th>
-                <th scope="col" className="py-3 pr-4 font-semibold text-ink">Default port</th>
-                <th scope="col" className="py-3 font-semibold text-ink">Command</th>
+                <th scope="col" className="py-3 pr-4 font-semibold text-ink">{t("Service")}</th>
+                <th scope="col" className="py-3 pr-4 font-semibold text-ink">{t("Default port")}</th>
+                <th scope="col" className="py-3 font-semibold text-ink">{t("Command")}</th>
               </tr>
             </thead>
             <tbody>
@@ -70,58 +69,45 @@ export default function UdpTunnels() {
             </tbody>
           </table>
         </div>
-        <p className="text-muted mt-4">
-          Check your server's own configuration if you have changed its port — the tunnel exposes
-          whatever local port you name, not a fixed one.
-        </p>
+        <p className="text-muted mt-4">{t("Check your server's own configuration if you have changed its port — the tunnel exposes whatever local port you name, not a fixed one.")}</p>
       </section>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-ink mb-6">Keeping the same address</h2>
+        <h2 className="text-2xl font-bold text-ink mb-6">{t("Keeping the same address")}</h2>
         <p className="text-muted mb-4">
-          {'As with TCP, the public port comes from a reservation in the range 40000–60000. One is '
-          + 'allocated automatically the first time and reused for the same local port afterwards, '
-          + 'so the address you gave your players tends to keep working. Pin one explicitly by name, '
-          + 'port, or host and port:'}
+          {t("As with TCP, the public port comes from a reservation in the range 40000–60000. One is allocated automatically the first time and reused for the same local port afterwards, so the address you gave your players tends to keep working. Pin one explicitly by name, port, or host and port:")}
         </p>
         <CodeBlock code="portbuddy udp 19132 -pr my-game-server" />
         <p className="text-muted mt-4">
-          {'Reservations are managed on the '}
-          <Link to="/app/ports" className="text-brand hover:underline">Ports</Link>
-          {' page.'}
+          {t("Reservations are managed on the") + " "}
+          <Link to="/app/ports" className="text-brand hover:underline">{t("Ports")}</Link>
+          {t(' page.')}
         </p>
       </section>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-ink mb-6">Testing and idle tunnels</h2>
-        <p className="text-muted mb-4">
-          UDP gives you no connection to watch, so the quickest check that traffic is flowing is to
-          send a datagram yourself and look at your server's logs:
-        </p>
+        <h2 className="text-2xl font-bold text-ink mb-6">{t("Testing and idle tunnels")}</h2>
+        <p className="text-muted mb-4">{t("UDP gives you no connection to watch, so the quickest check that traffic is flowing is to send a datagram yourself and look at your server's logs:")}</p>
         <CodeBlock code="echo ping | nc -u net-proxy-2.portbuddy.dev 41207" />
-        <p className="text-muted mt-4">
-          A UDP tunnel that sees no traffic at all for five minutes is cleaned up, since there is no
-          connection close to detect. A busy game server never notices; a tunnel you opened and
-          forgot will quietly go away.
-        </p>
+        <p className="text-muted mt-4">{t("A UDP tunnel that sees no traffic at all for five minutes is cleaned up, since there is no connection close to detect. A busy game server never notices; a tunnel you opened and forgot will quietly go away.")}</p>
       </section>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-ink mb-6">Going further</h2>
+        <h2 className="text-2xl font-bold text-ink mb-6">{t("Going further")}</h2>
         <ul className="list-disc list-inside text-muted space-y-2">
           <li>
-            {'Minecraft Bedrock Edition runs on UDP 19132 — the '}
-            <Link to="/docs/guides/minecraft-server" className="text-brand hover:underline">Minecraft guide</Link>
-            {' covers both editions.'}
+            {t("Minecraft Bedrock Edition runs on UDP 19132 — the") + " "}
+            <Link to="/docs/guides/minecraft-server" className="text-brand hover:underline">{t("Minecraft guide")}</Link>
+            {" " + t("covers both editions.")}
           </li>
           <li>
-            {'The '}
-            <Link to="/docs/guides/hytale-server" className="text-brand hover:underline">Hytale guide</Link>
-            {' is a second worked example of exposing a game server.'}
+            {t("The") + " "}
+            <Link to="/docs/guides/hytale-server" className="text-brand hover:underline">{t("Hytale guide")}</Link>
+            {" " + t("is a second worked example of exposing a game server.")}
           </li>
           <li>
-            {'A game server should outlive your terminal session — install it as a '}
-            <Link to="/docs/run-as-a-service" className="text-brand hover:underline">background service</Link>.
+            {t("A game server should outlive your terminal session — install it as a") + " "}
+            <Link to="/docs/run-as-a-service" className="text-brand hover:underline">{t("background service")}</Link>.
           </li>
         </ul>
       </section>

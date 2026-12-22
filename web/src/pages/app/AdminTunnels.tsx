@@ -13,6 +13,7 @@
  *
  */
 
+import { t } from '../../i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EllipsisHorizontalIcon, GlobeAltIcon, ServerIcon, XCircleIcon, ClipboardIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline'
@@ -33,7 +34,7 @@ export type AdminTunnelRow = {
 }
 
 export default function AdminTunnels() {
-  usePageTitle('Admin • Active Tunnels')
+  usePageTitle(t("Admin • Active Tunnels"))
 
   const [rows, setRows] = useState<AdminTunnelRow[] | null>(null)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
@@ -82,19 +83,19 @@ export default function AdminTunnels() {
   return (
     <div className="flex flex-col max-w-6xl">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-semibold text-ink">Active Tunnels</h2>
-        <Link to="/app/admin" className="text-sm text-muted hover:text-ink">Back to Admin</Link>
+        <h2 className="text-xl font-semibold text-ink">{t("Active Tunnels")}</h2>
+        <Link to="/app/admin" className="text-sm text-muted hover:text-ink">{t("Back to Admin")}</Link>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-line bg-white shadow-panel">
         <div className="px-6 py-4 border-b border-line bg-canvas flex items-center justify-between gap-4">
-          <div className="font-semibold text-ink">Active Tunnels ({data.length})</div>
+          <div className="font-semibold text-ink">{t("Active Tunnels (")}{data.length})</div>
           <div className="ml-auto">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by user or public address..."
+              placeholder={t("Search by user or public address...")}
               className="w-72 rounded-lg bg-canvas border border-line px-3 py-2 text-sm text-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             />
           </div>
@@ -104,18 +105,18 @@ export default function AdminTunnels() {
           <table className="min-w-full text-sm text-left">
             <thead className="bg-canvas">
               <tr>
-                <th className="px-6 py-3 font-semibold text-body">Type</th>
-                <th className="px-6 py-3 font-semibold text-body">Local Address</th>
-                <th className="px-6 py-3 font-semibold text-body">Public Address</th>
-                <th className="px-6 py-3 font-semibold text-body">Last Activity</th>
-                <th className="px-6 py-3 font-semibold text-body">User Name</th>
-                <th className="px-6 py-3 text-right font-semibold text-body">Actions</th>
+                <th className="px-6 py-3 font-semibold text-body">{t("Type")}</th>
+                <th className="px-6 py-3 font-semibold text-body">{t("Local Address")}</th>
+                <th className="px-6 py-3 font-semibold text-body">{t("Public Address")}</th>
+                <th className="px-6 py-3 font-semibold text-body">{t("Last Activity")}</th>
+                <th className="px-6 py-3 font-semibold text-body">{t("User Name")}</th>
+                <th className="px-6 py-3 text-right font-semibold text-body">{t("Actions")}</th>
               </tr>
             </thead>
             <tbody>
               {data.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-6 py-10 text-center text-quiet">No active tunnels found</td>
+                  <td colSpan={6} className="px-6 py-10 text-center text-quiet">{t("No active tunnels found")}</td>
                 </tr>
               )}
               {data.map((r) => {
@@ -148,13 +149,13 @@ export default function AdminTunnels() {
                     <td className="px-6 py-3 text-muted text-xs">
                       {r.lastActivity ? formatDateTime(r.lastActivity) : '-'}
                     </td>
-                    <td className="px-6 py-3 text-ink">{r.userName || 'Unknown'}</td>
+                    <td className="px-6 py-3 text-ink">{r.userName || t("Unknown")}</td>
                     <td className="px-6 py-3 text-right">
                       <div className="relative inline-block text-left" data-menu-root>
                         <button
                           className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-line text-muted hover:text-ink hover:bg-canvas"
                           onClick={(e) => { e.stopPropagation(); setOpenMenuId((v) => v === r.id ? null : r.id) }}
-                          aria-label="Actions"
+                          aria-label={t("Actions")}
                         >
                           <EllipsisHorizontalIcon className="w-5 h-5" />
                         </button>
@@ -164,21 +165,18 @@ export default function AdminTunnels() {
                               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-body hover:text-ink hover:bg-canvas"
                               onClick={() => copyToClipboard(r.userId)}
                             >
-                              <ClipboardIcon className="w-4 h-4"/> Copy User ID
-                            </button>
+                              <ClipboardIcon className="w-4 h-4"/>{" " + t("Copy User ID")}</button>
                             <button
                               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-body hover:text-ink hover:bg-canvas"
                               onClick={() => copyToClipboard(r.accountId)}
                             >
-                              <ClipboardIcon className="w-4 h-4"/> Copy Account ID
-                            </button>
+                              <ClipboardIcon className="w-4 h-4"/>{" " + t("Copy Account ID")}</button>
                             <div className="my-1 border-t border-line" />
                             <button
                               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-red-700 hover:text-red-700 hover:bg-canvas"
                               onClick={() => setConfirmClose(r)}
                             >
-                              <XCircleIcon className="w-4 h-4"/> Close tunnel
-                            </button>
+                              <XCircleIcon className="w-4 h-4"/>{" " + t("Close tunnel")}</button>
                           </div>
                         )}
                       </div>
@@ -196,9 +194,9 @@ export default function AdminTunnels() {
           isOpen={!!confirmClose}
           onClose={() => setConfirmClose(null)}
           onConfirm={() => onCloseTunnel(confirmClose)}
-          title="Close tunnel?"
-          message={`Are you sure you want to close tunnel from \"${confirmClose.userName}\" exposing \"${confirmClose.localAddress}\"?`}
-          confirmText="Close tunnel"
+          title={t("Close tunnel?")}
+          message={t("Are you sure you want to close tunnel from \"{0}\" exposing \"{1}\"?", confirmClose.userName, confirmClose.localAddress)}
+          confirmText={t("Close tunnel")}
           isDangerous
         />
       )}

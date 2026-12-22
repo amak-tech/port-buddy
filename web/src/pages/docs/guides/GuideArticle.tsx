@@ -13,6 +13,7 @@
  *
  */
 
+import { t } from '../../../i18n'
 import { Link } from 'react-router-dom'
 import { Fragment } from 'react'
 import { BookOpenIcon } from '@heroicons/react/24/outline'
@@ -84,8 +85,8 @@ function RichText({ markup }: { markup: string }) {
 
 function guideTrail(guide: GuideDef) {
   return [
-    { name: 'Home', path: '/' },
-    { name: 'Documentation', path: '/docs' },
+    { name: t("Home"), path: '/' },
+    { name: t("Documentation"), path: '/docs' },
     { name: guide.title, path: guide.path }
   ]
 }
@@ -118,7 +119,7 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
       <header className="mb-12">
         <div className="inline-flex items-center gap-2 text-brand font-medium mb-4">
           <BookOpenIcon className="w-5 h-5" />
-          <span>How-to Guides</span>
+          <span>{t("How-to Guides")}</span>
         </div>
         <h1 className="text-4xl font-bold text-ink mb-4">{guide.title}</h1>
         <p className="text-muted text-lg leading-relaxed">
@@ -127,7 +128,7 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
       </header>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-ink mb-6">Prerequisites</h2>
+        <h2 className="text-2xl font-bold text-ink mb-6">{t("Prerequisites")}</h2>
         <ul className="list-disc list-inside text-muted space-y-2 mb-6">
           {guide.prerequisites.map((item) => (
             <li key={item}><RichText markup={item} /></li>
@@ -136,8 +137,8 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
       </section>
 
       <div className="flex flex-wrap gap-5 mb-10 text-brand">
-        <Link to="/install">Install the CLI →</Link>
-        <Link to="/pricing">Compare tunnel plans →</Link>
+        <Link to="/install">{t("Install the CLI →")}</Link>
+        <Link to="/pricing">{t("Compare tunnel plans →")}</Link>
       </div>
       {guide.sections.map((section) => (
         <section key={section.name} className="mb-16">
@@ -168,13 +169,13 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
           ))}
         </section>
       ))}
-      <nav aria-label="Game server resources" className="flex flex-wrap gap-5 text-brand">
-        <Link to="/compare/playit-gg">Port Buddy vs playit.gg</Link>
+      <nav aria-label={t("Game server resources")} className="flex flex-wrap gap-5 text-brand">
+        <Link to="/compare/playit-gg">{t("Port Buddy vs playit.gg")}</Link>
         {guide.path === '/docs/guides/hytale-server' && (
-          <a href="https://support.hytale.com/hc/en-us/articles/45326769420827-Hytale-Server-Manual">Hytale server manual</a>
+          <a href="https://support.hytale.com/hc/en-us/articles/45326769420827-Hytale-Server-Manual">{t("Hytale server manual")}</a>
         )}
-        <Link to="/docs/udp-tunnels">UDP and reserved ports</Link>
-        <Link to="/docs/run-as-a-service">Keep the tunnel running</Link>
+        <Link to="/docs/udp-tunnels">{t("UDP and reserved ports")}</Link>
+        <Link to="/docs/run-as-a-service">{t("Keep the tunnel running")}</Link>
       </nav>
     </>
   )
