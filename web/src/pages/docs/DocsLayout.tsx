@@ -34,9 +34,23 @@ function DocsNavigation({ current }: { current: string }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const search = useRef<HTMLInputElement>(null)
-  const results = DOCS_NAV.filter(entry =>
-    (entry.label + ' ' + entry.summary).toLowerCase().includes(query.toLowerCase().trim())
-  )
+  const topics = useRef<HTMLDivElement>(null)
+  const words = query.toLowerCase().trim().split(/\s+/)
+  const results = DOCS_NAV.filter(entry => {
+    const terms = [entry.label, entry.title, entry.summary, entry.path].join(' ').toLowerCase()
+    return words.every(word => terms.includes(word))
+  })
+
+  // Keep the current topic in view without scrolling the article or hiding search.
+  useEffect(() => {
+    const list = topics.current
+    const active = list?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (list && active && !query) {
+      list.scrollTop = active.offsetTop - list.clientHeight / 2
+    } else if (list) {
+      list.scrollTop = 0
+    }
+  }, [current, open, query])
 
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
@@ -53,7 +67,7 @@ function DocsNavigation({ current }: { current: string }) {
 
   return (
     <aside>
-      <nav className="md:sticky md:top-24 md:max-h-[calc(100vh-7rem)] overflow-y-auto md:pr-3" aria-label={t("Documentation")}>
+      <nav className="md:sticky md:top-24 md:pr-3" aria-label={t("Documentation")}>
         <div className="flex gap-2">
           <label className="flex flex-1 min-w-0 items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-muted focus-within:border-brand">
             <MagnifyingGlassIcon className="w-5 h-5 shrink-0" />
@@ -69,7 +83,7 @@ function DocsNavigation({ current }: { current: string }) {
             onClick={() => setOpen(!open)} className="md:hidden btn text-sm">{t("Topics") + " "}<ChevronDownIcon className="w-4 h-4" />
           </button>
         </div>
-        <div id="topics" className={`mt-6 space-y-6 ${open ? '' : 'hidden md:block'}`}>
+        <div id="topics" ref={topics} className={`relative mt-6 space-y-6 max-h-[55vh] md:max-h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain pr-1 ${open ? '' : 'hidden md:block'}`}>
           {!results.length && <p role="status" className="text-sm text-muted">{t("No matching topics.")}</p>}
           {DOCS_GROUPS.map(group => {
             const entries = results.filter(entry => entry.group === group.id)

@@ -1,4 +1,5 @@
 import { t } from '../../i18n'
+import { serviceGuide } from '../../config/serviceGuides'
 import { docsPage } from '../../config/docs'
 import { resources } from '../../config/resources'
 
@@ -36,5 +37,5 @@ const pages: Record<string, Metadata> = {
 }
 
 export function pageMetadata(path: string): Metadata | undefined {
-  return pages[path] ?? docsPage(path) ?? Object.values(resources).find(entry => entry.path === path)
+  return pages[path] ?? docsPage(path) ?? serviceGuide(path) ?? Object.values(resources).find(entry => entry.path === path)
 }

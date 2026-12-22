@@ -89,7 +89,7 @@ export function DocsBreadcrumbs({ trail }: { trail: readonly BreadcrumbEntry[] }
   )
 }
 
-function PrevNext({ path }: { path: string }) {
+export function PrevNext({ path }: { path: string }) {
   const { previous, next } = docsNeighbours(path)
   if (!previous && !next) {
     return null

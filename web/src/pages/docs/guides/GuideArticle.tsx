@@ -15,12 +15,12 @@
 
 import { t } from '../../../i18n'
 import { Link } from 'react-router-dom'
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { BookOpenIcon } from '@heroicons/react/24/outline'
 import CodeBlock from '../../../components/CodeBlock'
 import JsonLd from '../../../lib/seo/JsonLd'
 import { breadcrumbListSchema, howToSchema } from '../../../lib/seo/schemas'
-import { DocsBreadcrumbs } from '../DocsPage'
+import { DocsBreadcrumbs, PrevNext } from '../DocsPage'
 
 /**
  * Renders a how-to guide from data and derives its HowTo structured data from the very same steps,
@@ -72,7 +72,7 @@ function RichText({ markup }: { markup: string }) {
           serialize/reparse round trip of prerendering, which would break hydration. */}
       {markup.split(INLINE_MARKER).filter((part) => part !== '').map((part, index) => {
         if (part.startsWith('`') && part.endsWith('`') && part.length > 1) {
-          return <code key={index}>{part.slice(1, -1)}</code>
+          return <code key={index} className="[overflow-wrap:anywhere]">{part.slice(1, -1)}</code>
         }
         if (part.startsWith('**') && part.endsWith('**') && part.length > 3) {
           return <strong key={index}>{part.slice(2, -2)}</strong>
@@ -110,7 +110,7 @@ function guideSchemas(guide: GuideDef) {
   ]
 }
 
-export default function GuideArticle({ guide }: { guide: GuideDef }) {
+export default function GuideArticle({ guide, children }: { guide: GuideDef, children?: ReactNode }) {
   return (
     <>
       <JsonLd data={guideSchemas(guide)} />
@@ -121,7 +121,7 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
           <BookOpenIcon className="w-5 h-5" />
           <span>{t("How-to Guides")}</span>
         </div>
-        <h1 className="text-4xl font-bold text-ink mb-4">{guide.title}</h1>
+        <h1 className="text-3xl sm:text-4xl font-bold text-ink mb-4 [overflow-wrap:anywhere]">{guide.title}</h1>
         <p className="text-muted text-lg leading-relaxed">
           <RichText markup={guide.intro} />
         </p>
@@ -169,14 +169,17 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
           ))}
         </section>
       ))}
-      <nav aria-label={t("Game server resources")} className="flex flex-wrap gap-5 text-brand">
-        <Link to="/compare/playit-gg">{t("Port Buddy vs playit.gg")}</Link>
-        {guide.path === '/docs/guides/hytale-server' && (
-          <a href="https://support.hytale.com/hc/en-us/articles/45326769420827-Hytale-Server-Manual">{t("Hytale server manual")}</a>
-        )}
-        <Link to="/docs/udp-tunnels">{t("UDP and reserved ports")}</Link>
-        <Link to="/docs/run-as-a-service">{t("Keep the tunnel running")}</Link>
-      </nav>
+      {children ?? (
+        <nav aria-label={t("Game server resources")} className="flex flex-wrap gap-5 text-brand">
+          <Link to="/compare/playit-gg">{t("Port Buddy vs playit.gg")}</Link>
+          {guide.path === '/docs/guides/hytale-server' && (
+            <a href="https://support.hytale.com/hc/en-us/articles/45326769420827-Hytale-Server-Manual">{t("Hytale server manual")}</a>
+          )}
+          <Link to="/docs/udp-tunnels">{t("UDP and reserved ports")}</Link>
+          <Link to="/docs/run-as-a-service">{t("Keep the tunnel running")}</Link>
+        </nav>
+      )}
+      <PrevNext path={guide.path} />
     </>
   )
 }

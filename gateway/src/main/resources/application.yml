@@ -175,7 +175,7 @@ spring:
               uri: forward:/
               order: 2
               predicates:
-                - Path=/docs/guides/{page:minecraft-server|hytale-server}
+                - Path=/docs/guides/{page:minecraft-server|hytale-server|github-webhook|gitlab-webhook|bitbucket-webhook|n8n-webhook|notion-webhook|trello-webhook|bitrix24-webhook|amocrm-webhook|calendly-webhook|discord-interactions|slack-events|whatsapp-webhook|twilio-sms|zoom-webhook|vk-callback-api|shopify-webhook|paypal-webhook|yookassa-webhook|home-assistant|jellyfin}
               filters:
                 - SetPath=/docs/guides/{page}/index.html
 
@@ -231,7 +231,7 @@ spring:
               uri: forward:/
               order: 2
               predicates:
-                - Path=/ru/docs/guides/{page:minecraft-server|hytale-server}
+                - Path=/ru/docs/guides/{page:minecraft-server|hytale-server|github-webhook|gitlab-webhook|bitbucket-webhook|n8n-webhook|notion-webhook|trello-webhook|bitrix24-webhook|amocrm-webhook|calendly-webhook|discord-interactions|slack-events|whatsapp-webhook|twilio-sms|zoom-webhook|vk-callback-api|shopify-webhook|paypal-webhook|yookassa-webhook|home-assistant|jellyfin}
               filters:
                 - SetPath=/ru/docs/guides/{page}/index.html
 

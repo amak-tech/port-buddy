@@ -28,7 +28,9 @@
  */
 
 import { t } from '../i18n'
-export type DocsGroupId = 'getting-started' | 'tunnels' | 'advanced' | 'guides'
+import { SERVICE_GUIDES, SERVICE_GROUPS } from './serviceGuides'
+
+export type DocsGroupId = typeof SERVICE_GROUPS[number]['id'] | 'getting-started' | 'tunnels' | 'advanced' | 'guides'
 
 export type DocsGroup = {
   id: DocsGroupId
@@ -41,7 +43,8 @@ export const DOCS_GROUPS: readonly DocsGroup[] = [
   { id: 'getting-started', label: t("Getting Started") },
   { id: 'tunnels', label: t("Tunnels") },
   { id: 'advanced', label: t("Advanced") },
-  { id: 'guides', label: t("How-to Guides") }
+  { id: 'guides', label: t('Game servers') },
+  ...SERVICE_GROUPS
 ]
 
 export type DocsPage = {
@@ -165,6 +168,7 @@ export type DocsNavEntry = {
   path: string
   label: string
   group: DocsGroupId
+  title?: string
   /** One sentence for the card grid on the docs index. */
   summary: string
   /**
@@ -178,7 +182,7 @@ export type DocsNavEntry = {
  * The how-to guides. They predate the split and render from their own data-driven component, so
  * they appear in the navigation without being {@link DocsPage} entries.
  */
-export const DOCS_GUIDES: readonly { path: string, label: string, summary: string }[] = [
+const GAME_GUIDES: readonly { path: string, label: string, summary: string }[] = [
   {
     path: '/docs/guides/minecraft-server',
     label: t("Minecraft Server"),
@@ -189,6 +193,11 @@ export const DOCS_GUIDES: readonly { path: string, label: string, summary: strin
     label: t("Hytale Server"),
     summary: t("Expose a local Hytale server without touching your router.")
   }
+]
+
+export const DOCS_GUIDES = [
+  ...GAME_GUIDES.map(guide => ({ ...guide, title: guide.label, group: 'guides' as const })),
+  ...SERVICE_GUIDES.map(({ path, group, label, title, description }) => ({ path, group, label, title, summary: description }))
 ]
 
 /**
@@ -215,15 +224,13 @@ export const DOCS_NAV: readonly DocsNavEntry[] = [
   ...DOCS_PAGES.map((page): DocsNavEntry => ({
     path: page.path,
     label: page.navLabel,
+    title: page.title,
     group: page.group,
     summary: page.summary,
     external: false
   })),
   ...DOCS_GUIDES.map((guide): DocsNavEntry => ({
-    path: guide.path,
-    label: guide.label,
-    group: 'guides',
-    summary: guide.summary,
+    ...guide,
     external: false
   }))
 ]

@@ -23,7 +23,7 @@
 
 import { languagePath } from '../i18n/paths'
 import { resources } from './resources'
-import { DOCS_PAGES } from './docs'
+import { DOCS_GUIDES, DOCS_PAGES } from './docs'
 
 /** Used when VITE_CANONICAL is not set (local builds, dev server). */
 export const DEFAULT_SITE_ORIGIN = 'https://portbuddy.dev'
@@ -59,8 +59,9 @@ const BASE_ROUTES: readonly SiteRoute[] = [
     changefreq: 'monthly',
     priority: 0.7
   })),
-  { path: '/docs/guides/minecraft-server', prerender: true, sitemap: true, changefreq: 'monthly', priority: 0.8 },
-  { path: '/docs/guides/hytale-server', prerender: true, sitemap: true, changefreq: 'monthly', priority: 0.8 },
+  ...DOCS_GUIDES.map(({ path }): SiteRoute => ({
+    path, prerender: true, sitemap: true, changefreq: 'monthly', priority: 0.8
+  })),
   { path: '/contacts', prerender: true, sitemap: true, changefreq: 'monthly', priority: 0.3 },
   { path: '/terms', prerender: true, sitemap: true, changefreq: 'monthly', priority: 0.3 },
   { path: '/privacy', prerender: true, sitemap: true, changefreq: 'monthly', priority: 0.3 }

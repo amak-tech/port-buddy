@@ -164,7 +164,8 @@ try {
     assert.ok(html.includes('data-prerendered-route="' + path + '"'), path)
     assert.ok(html.includes('<html lang="' + (path.startsWith('/ru/') ? 'ru' : 'en') + '"'), path)
   }
-  for (const path of ['/ru/login', '/ru/app', '/ru/docs/unknown', '/ru/use-cases/unknown']) {
+  for (const path of ['/ru/login', '/ru/app', '/ru/docs/unknown', '/ru/use-cases/unknown',
+    '/docs/guides/unknown', '/ru/docs/guides/unknown']) {
     assert.equal((await fetch(origin + path)).status, 404, path)
   }
 
@@ -211,6 +212,27 @@ try {
   await visit('/register')
   await page.waitForSelector('select[aria-label="Язык"]')
   await switchLanguage('en')
+
+  // Try the mobile topic finder, in-app code splitting and direct guide hydration.
+  for (const [prefix, query] of [['', 'github webhook'], ['/ru', 'github вебхук']]) {
+    await visit(prefix + '/docs')
+    await page.type('input[type="search"]', query)
+    const target = prefix + '/docs/guides/github-webhook'
+    await page.click('#topics a[href="' + target + '"]')
+    await page.waitForFunction(() => document.querySelector('main h1')?.textContent.includes('GitHub'))
+    assert.equal(new URL(page.url()).pathname, target)
+    await fits()
+    await page.click('a[rel="next"]')
+    await page.waitForFunction(() => document.querySelector('main h1')?.textContent.includes('GitLab'))
+    assert.equal(await page.$eval('link[rel="canonical"]', link => new URL(link.href).pathname),
+      prefix + '/docs/guides/gitlab-webhook')
+    await visit(prefix + '/docs/guides/n8n-webhook')
+    await page.type('input[type="search"]', 'n8n')
+    await page.waitForSelector('#topics a[aria-current="page"]', { visible: true })
+    assert.equal(await page.$$eval('#topics a', items => items.length), 1)
+    assert.ok(await page.evaluate(() => document.body.innerText.includes('portbuddy --no-request-log 8787')))
+    await fits()
+  }
 
   // Manual selection wins even in a Russian browser.
   await setBrowserLanguages(['ru-RU', 'en'])

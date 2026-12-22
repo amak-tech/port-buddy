@@ -22,6 +22,8 @@ import CustomDomains from './pages/docs/pages/CustomDomains'
 import PrivateTunnels from './pages/docs/pages/PrivateTunnels'
 import CliReference from './pages/docs/pages/CliReference'
 import MinecraftGuide from './pages/docs/guides/MinecraftGuide'
+import { SERVICE_GUIDES } from './config/serviceGuides'
+import ServiceArticle from './pages/docs/guides/ServiceArticle'
 import HytaleGuide from './pages/docs/guides/HytaleGuide'
 import AcceptInvite from './pages/AcceptInvite'
 import Login from './pages/Login'
@@ -277,6 +279,9 @@ export default function App() {
             <Route path="custom-domains" element={<CustomDomains/>} />
             <Route path="private-tunnels" element={<PrivateTunnels/>} />
             <Route path="cli-reference" element={<CliReference/>} />
+            {SERVICE_GUIDES.map(guide => (
+              <Route key={guide.slug} path={guide.path} element={<ServiceArticle key={guide.slug} guide={guide} />} />
+            ))}
             <Route path="guides/minecraft-server" element={<MinecraftGuide/>} />
             <Route path="guides/hytale-server" element={<HytaleGuide/>} />
           </Route>
