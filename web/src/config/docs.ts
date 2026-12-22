@@ -23,7 +23,7 @@
  * the route that replaced it. It lives here, next to the routes themselves, so a route rename can
  * not silently orphan an old link.
  *
- * Imported by both the app and `vite.config.ts` (which generates the head templates and the
+ * Imported by both the app and `vite.config.ts` (which generates the sitemap and the
  * client-side anchor shim from it), so it must stay free of JSX, browser APIs and env access.
  */
 
@@ -93,7 +93,7 @@ export const DOCS_PAGES: readonly DocsPage[] = [
     path: '/docs/http-tunnels',
     group: 'tunnels',
     navLabel: t("HTTP Tunnels"),
-    heading: t("HTTP Tunnels"),
+    heading: t("Expose a local web server over HTTPS"),
     title: t("HTTP Tunnels — Expose a Local Web Server"),
     description: t("Expose a local web app or API to the internet over HTTPS with one command. Get a public portbuddy.dev URL, with WebSocket support and optional static subdomains."),
     summary: t("Share a local web app or API over HTTPS with one command."),
@@ -103,7 +103,7 @@ export const DOCS_PAGES: readonly DocsPage[] = [
     path: '/docs/tcp-tunnels',
     group: 'tunnels',
     navLabel: t("TCP Tunnels"),
-    heading: t("TCP Tunnels"),
+    heading: t("TCP tunnels without a public IP"),
     title: t("TCP Tunnels — Expose Postgres, SSH & RDP"),
     description: t("Expose a local PostgreSQL, MySQL, SSH or RDP service through a raw TCP tunnel, and see the plan requirement that unlocks TCP mode before you start."),
     summary: t("Reach a local database, SSH or any raw TCP service remotely."),

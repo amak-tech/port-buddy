@@ -1,6 +1,7 @@
 import LanguagePicker from './LanguagePicker'
 import { t } from '../i18n'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import Link from './SiteLink'
+import { NavLink, Outlet } from 'react-router-dom'
 import { ComponentType, SVGProps, useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { PageHeaderProvider, usePageHeader } from './PageHeader'

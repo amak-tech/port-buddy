@@ -152,8 +152,23 @@ try {
     if (offer === 'developer') assert.match(text, /\+5 \(\$5\/mo\)/)
     else assert.match(text, /You selected Team/)
   }
-  const switchLanguage = async language => {
-    const before = page.url()
+  // Check the actual HTML delivered by the gateway before running any client code.
+  const sitemap = await (await fetch(origin + '/sitemap.xml')).text()
+  const publicPaths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => new URL(m[1]).pathname)
+  assert.ok(publicPaths.includes('/ru/'))
+  for (const path of publicPaths) {
+    const res = await fetch(origin + path, { redirect: 'manual' })
+    assert.equal(res.status, 200, path)
+    assert.equal(res.headers.get('x-robots-tag'), null, path)
+    const html = await res.text()
+    assert.ok(html.includes('data-prerendered-route="' + path + '"'), path)
+    assert.ok(html.includes('<html lang="' + (path.startsWith('/ru/') ? 'ru' : 'en') + '"'), path)
+  }
+  for (const path of ['/ru/login', '/ru/app', '/ru/docs/unknown', '/ru/use-cases/unknown']) {
+    assert.equal((await fetch(origin + path)).status, 404, path)
+  }
+
+  const switchLanguage = async (language, expectedUrl = page.url()) => {
     const selector = '.language-picker select'
     await page.waitForSelector(selector)
     await Promise.all([
@@ -162,18 +177,31 @@ try {
     ])
     await page.waitForFunction(lang => document.documentElement.lang === lang &&
       document.querySelector('.language-picker select')?.value === lang, {}, language)
-    assert.equal(page.url(), before)
+    assert.equal(page.url(), expectedUrl)
   }
   await switchLanguage('ru')
   await page.waitForFunction(() => document.body.innerText.includes('Итого в месяц'))
   await fits()
   await page.evaluate(() => localStorage.removeItem('pb_token'))
   await visit('/')
+  await page.waitForSelector('aside[lang="ru"] a')
+  assert.equal(page.url(), origin + '/')
+  await Promise.all([page.waitForNavigation(), page.click('aside[lang="ru"] a')])
+  assert.equal(page.url(), origin + '/ru/')
   await page.waitForSelector('select[aria-label="Язык"]')
   await page.click('.demo-tabs button:last-child')
   await page.waitForFunction(() => document.querySelector('.hero')?.innerText.includes('portbuddy tcp 5432'))
-  await visit('/docs')
+  await page.click('footer a[href="/ru/docs"]')
   await page.waitForSelector('input[aria-label="Поиск по темам"]')
+  assert.equal(await page.$eval('link[rel="canonical"]', el => new URL(el.href).pathname), '/ru/docs')
+  assert.equal(await page.$eval('link[hreflang="en"]', el => new URL(el.href).pathname), '/docs')
+  await visit('/ru/pricing?source=test#pricing')
+  await switchLanguage('en', origin + '/pricing?source=test#pricing')
+  await switchLanguage('ru', origin + '/ru/pricing?source=test#pricing')
+  await page.click('a[href^="/register?from="]')
+  await page.waitForSelector('a[href^="/login?from="]')
+  assert.equal(new URL(page.url()).pathname, '/register')
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'ru')
   await visit('/login?from=%2Fapp%2Fbilling')
   await page.waitForFunction(() => document.body.innerText.includes('С возвращением!'))
   await switchLanguage('en')
@@ -212,6 +240,9 @@ try {
     })
   })
   await visit('/')
+  await page.waitForSelector('aside[lang="ru"] a[href="/ru/"]')
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en')
+  await visit('/ru/')
   await page.waitForSelector('select[aria-label="Язык"]')
   await visit('/login?lang=en')
   await page.waitForSelector('button[aria-label="Sign in with Google"]')

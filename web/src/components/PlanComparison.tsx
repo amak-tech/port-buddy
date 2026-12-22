@@ -4,7 +4,7 @@
 
 import { t } from '../i18n'
 import { CheckIcon } from '@heroicons/react/24/outline'
-import { Link } from 'react-router-dom'
+import Link from './SiteLink'
 import { EXTRA_TUNNEL_NOTE, OFFERS, PLAN_COMPARISON, priceLabel } from '../config/plans'
 import { track } from '../lib/analytics'
 

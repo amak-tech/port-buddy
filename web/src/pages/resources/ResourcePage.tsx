@@ -1,9 +1,8 @@
 import { t } from '../../i18n'
-import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import Link from '../../components/SiteLink'
 import { ArrowRightIcon } from '@heroicons/react/24/outline'
 import { comparisons, resources, useCases, type ResourceId } from '../../config/resources'
-import { GITHUB_URL, canonicalUrl } from '../../config/site'
+import { GITHUB_URL } from '../../config/site'
 import { breadcrumbListSchema, softwareApplicationSchema } from '../../lib/seo/schemas'
 import JsonLd from '../../lib/seo/JsonLd'
 import CodeBlock from '../../components/CodeBlock'
@@ -36,34 +35,6 @@ export function ResourceLinks({ ids }: { ids: ResourceId[] }) {
   )
 }
 
-// Vite supplies the static head. Keep it in sync when React handles the navigation.
-function usePageHead(id: ResourceId) {
-  useEffect(() => {
-    const { title, description, path } = resources[id]
-    const previous = document.title
-    document.title = title
-    const restore = Object.entries({
-      'name="description"': description,
-      'property="og:description"': description,
-      'name="twitter:description"': description,
-      'property="og:title"': title,
-      'name="twitter:title"': title,
-      'property="og:url"': canonicalUrl(path),
-      'property="og:type"': id === 'pricing' ? 'website' : 'article'
-    }).map(([selector, value]) => {
-      const meta = document.head.querySelector<HTMLMetaElement>(`meta[${selector}]`)
-      if (!meta) return
-      const original = meta.content
-      meta.content = value
-      return () => { meta.content = original }
-    })
-    return () => {
-      document.title = previous
-      restore.forEach(reset => reset?.())
-    }
-  }, [id])
-}
-
 function Comparison({ table }: { table: NonNullable<Article['table']> }) {
   return (
     <div className="my-10 overflow-hidden border border-line rounded-2xl">
@@ -87,7 +58,6 @@ function Comparison({ table }: { table: NonNullable<Article['table']> }) {
 }
 
 export default function ResourcePage({ id }: { id: ResourceId }) {
-  usePageHead(id)
   const page = resources[id]
   const article = articles[id]
   const pricing = id === 'pricing'

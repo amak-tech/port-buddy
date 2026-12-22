@@ -175,9 +175,9 @@ spring:
               uri: forward:/
               order: 2
               predicates:
-                - Path=/docs/guides/{guide}
+                - Path=/docs/guides/{page:minecraft-server|hytale-server}
               filters:
-                - SetPath=/docs/guides/{guide}/index.html
+                - SetPath=/docs/guides/{page}/index.html
 
             # Documentation pages. Enumerated rather than /docs/{page} so an unknown docs URL still
             # falls through to the SPA 404 instead of forwarding to a file that does not exist.
@@ -224,6 +224,59 @@ spring:
               order: 3
               predicates:
                 - Path=/
+
+            # Localized public pages. Both lists are checked against sitemap.xml.
+            - id: ru_static_guides_route
+              enabled: ${app.spa-fallback-enabled}
+              uri: forward:/
+              order: 2
+              predicates:
+                - Path=/ru/docs/guides/{page:minecraft-server|hytale-server}
+              filters:
+                - SetPath=/ru/docs/guides/{page}/index.html
+
+            - id: ru_static_docs_route
+              enabled: ${app.spa-fallback-enabled}
+              uri: forward:/
+              order: 2
+              predicates:
+                - Path=/ru/docs/{page:authentication|http-tunnels|tcp-tunnels|udp-tunnels|run-as-a-service|custom-domains|private-tunnels|cli-reference}
+              filters:
+                - SetPath=/ru/docs/{page}/index.html
+
+            - id: ru_use_case_route
+              enabled: ${app.spa-fallback-enabled}
+              uri: forward:/
+              order: 2
+              predicates:
+                - Path=/ru/use-cases/{page:custom-domain|webhook-testing|stripe-webhooks|telegram-webhooks|mobile-testing}
+              filters:
+                - SetPath=/ru/use-cases/{page}/index.html
+
+            - id: ru_comparison_route
+              enabled: ${app.spa-fallback-enabled}
+              uri: forward:/
+              order: 2
+              predicates:
+                - Path=/ru/compare/{page:cloudflare-tunnel|playit-gg}
+              filters:
+                - SetPath=/ru/compare/{page}/index.html
+
+            - id: ru_static_route
+              enabled: ${app.spa-fallback-enabled}
+              uri: forward:/
+              order: 2
+              predicates:
+                - Path=/ru/{page:docs|install|terms|privacy|contacts|pricing|ngrok-alternative|self-hosting}
+              filters:
+                - SetPath=/ru/{page}/index.html
+
+            - id: ru_homepage_route
+              enabled: ${app.spa-fallback-enabled}
+              uri: forward:/ru/index.html
+              order: 3
+              predicates:
+                - Path=/ru
 
             - id: spa_fallback_route
               enabled: ${app.spa-fallback-enabled}

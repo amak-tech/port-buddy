@@ -3,7 +3,7 @@
  */
 
 import { t } from '../i18n'
-import { Link } from 'react-router-dom'
+import Link from '../components/SiteLink'
 import {
   ArrowRightIcon,
   HomeIcon,

@@ -2,29 +2,6 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <script>
-      // Pick the language before the browser paints the English prerender.
-      (() => {
-        const root = document.documentElement
-        const supported = code => code === 'en' || code === 'ru'
-        let lang = new URLSearchParams(location.search).get('lang')
-        try {
-          if (supported(lang)) localStorage.setItem('pb_language', lang)
-          else lang = localStorage.getItem('pb_language')
-        } catch { /* URL selection works without storage. */ }
-        // Only explicit choices are saved. Otherwise follow the browser's preference order.
-        if (!supported(lang)) {
-          const locales = navigator.languages?.length ? navigator.languages : [navigator.language]
-          lang = locales.map(locale => (locale || '').toLowerCase().split('-')[0]).find(supported) || 'en'
-        }
-        if (lang === 'ru') {
-          root.lang = lang
-          root.dataset.translating = ''
-          // Still show the static site if the app fails to start.
-          setTimeout(() => delete root.dataset.translating, 4000)
-        }
-      })()
-    </script>
     <title>Port Buddy</title>
 
     <meta name="description" content="Securely expose your local web server, database, or TCP/UDP service to the internet. The best free ngrok alternative for developers. Supports HTTP, TCP & UDP tunneling." />

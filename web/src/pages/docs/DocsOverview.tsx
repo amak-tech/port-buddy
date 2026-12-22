@@ -82,7 +82,7 @@ export default function DocsOverview() {
         </div>
         <p className="text-muted mt-6">
           {t("How many tunnels you can run at once, and which modes your account unlocks, depends on your plan — the") + " "}
-          <a href="/pricing" className="text-brand hover:underline">{t("pricing page")}</a>
+          <Link to="/pricing" className="text-brand hover:underline">{t("pricing page")}</Link>
           {" " + t("has the current plans and limits.")}
         </p>
       </section>

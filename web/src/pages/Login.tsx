@@ -1,6 +1,6 @@
 import { requestError, t } from '../i18n'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import Link from '../components/SiteLink'
 import { useAuthDestination } from '../auth/useAuthDestination'
 import { useAuth } from '../auth/AuthContext'
 import { ArrowLeftIcon, ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/outline'

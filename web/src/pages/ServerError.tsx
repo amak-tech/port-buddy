@@ -3,7 +3,8 @@
  */
 
 import { t } from '../i18n'
-import { Link, useSearchParams } from 'react-router-dom'
+import Link from '../components/SiteLink'
+import { useSearchParams } from 'react-router-dom'
 import { ArrowPathIcon, HomeIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline'
 import React, { useEffect, useState } from 'react'
 

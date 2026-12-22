@@ -21,6 +21,7 @@
  * sitemap.xml and robots.txt from it), so it must stay free of JSX, browser APIs and env access.
  */
 
+import { languagePath } from '../i18n/paths'
 import { resources } from './resources'
 import { DOCS_PAGES } from './docs'
 
@@ -30,7 +31,7 @@ export const DEFAULT_SITE_ORIGIN = 'https://portbuddy.dev'
 export type ChangeFreq = 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never'
 
 export type SiteRoute = {
-  /** Path as served. No trailing slash — that is the site's canonical convention. */
+  /** Canonical path. Only language roots have a trailing slash. */
   path: string
   /** Prerendered to static HTML at build time. */
   prerender: boolean
@@ -40,7 +41,7 @@ export type SiteRoute = {
   priority?: number
 }
 
-export const SITE_ROUTES: readonly SiteRoute[] = [
+const BASE_ROUTES: readonly SiteRoute[] = [
   // '/index' is a legacy alias that redirects to '/'; it is not prerendered (it would only rewrite
   // dist/index.html) and normalizePath() folds it onto '/' so it never gets its own canonical.
   { path: '/', prerender: true, sitemap: true, changefreq: 'daily', priority: 1.0 },
@@ -65,19 +66,9 @@ export const SITE_ROUTES: readonly SiteRoute[] = [
   { path: '/privacy', prerender: true, sitemap: true, changefreq: 'monthly', priority: 0.3 }
 ]
 
-/**
- * Path prefixes that must never be indexed: the authenticated dashboard plus the account flows
- * that lead into it. Allow crawlers to read noindex on public login and registration pages.
- */
-export const PRIVATE_PATH_PREFIXES: readonly string[] = [
-  '/app',
-  '/login',
-  '/register',
-  '/forgot-password',
-  '/reset-password',
-  '/auth',
-  '/accept-invite',
-  '/passcode'
+export const SITE_ROUTES: readonly SiteRoute[] = [
+  ...BASE_ROUTES,
+  ...BASE_ROUTES.map(route => ({ ...route, path: languagePath(route.path, 'ru') }))
 ]
 
 /** Routes handed to the prerenderer. */
@@ -93,12 +84,13 @@ export function sitemapRoutes(): SiteRoute[] {
 /** Collapses trailing slashes and the legacy `/index` alias onto the canonical path. */
 export function normalizePath(pathname: string): string {
   const stripped = pathname.replace(/\/+$/, '')
+  if (stripped === '/ru') return '/ru/'
   return stripped === '' || stripped === '/index' ? '/' : stripped
 }
 
 /**
  * Builds the absolute URL for a path. Every canonical, og:url and sitemap entry goes through this
- * function so they match byte for byte: no trailing slash, not even on the homepage.
+ * function so they match byte for byte, including the /ru/ language root.
  */
 export function absoluteUrl(origin: string, pathname: string): string {
   const base = origin.replace(/\/+$/, '')
@@ -110,10 +102,4 @@ export function absoluteUrl(origin: string, pathname: string): string {
 export function isIndexablePath(pathname: string): boolean {
   const path = normalizePath(pathname)
   return SITE_ROUTES.some((route) => route.sitemap && route.path === path)
-}
-
-/** True for the authenticated area and the account flows around it. */
-export function isPrivatePath(pathname: string): boolean {
-  const path = normalizePath(pathname)
-  return PRIVATE_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
 }

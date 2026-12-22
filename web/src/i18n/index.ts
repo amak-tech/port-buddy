@@ -1,37 +1,81 @@
+import { isPrivatePath, languagePath, pathLanguage, type Language } from './paths'
+export { languages, type Language } from './paths'
+
 type Catalog = typeof import('./ru.json')
 type Message = keyof Catalog
-export const languages = { en: 'English', ru: 'Русский' } as const
-export type Language = keyof typeof languages
 const preference = 'pb_language'
 
-// Vite also imports the content manifests in Node. The prerendered site is English.
+// Vite imports the route manifest in Node. Only the browser loads a catalog.
 export let language: Language = 'en'
 let messages: Catalog | undefined
 
-// The manifests and JSON-LD are constructed at module initialization.
-// Load the catalog before importing them, without shipping it to English readers.
+export function rememberLanguage(next: Language) {
+  try {
+    localStorage.setItem(preference, next)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function preferredLanguage(): Language {
+  try {
+    const stored = localStorage.getItem(preference)
+    if (stored === 'ru' || stored === 'en') return stored
+  } catch { /* Storage may be blocked. */ }
+  const locales = navigator.languages?.length ? navigator.languages : [navigator.language]
+  for (const locale of locales) {
+    const code = locale?.toLowerCase().split('-')[0]
+    if (code === 'en' || code === 'ru') return code
+  }
+  return 'en'
+}
+
+// Public HTML always matches its URL. Private pages share one route per screen.
 export async function loadLanguage() {
-  if (document.documentElement.lang === 'ru') {
+  const url = new URL(location.href)
+  const requested = url.searchParams.get('lang')
+  const account = isPrivatePath(url.pathname)
+  let selected = pathLanguage(url.pathname)
+  if (account) {
+    if (requested === 'ru' || requested === 'en') {
+      selected = requested
+      rememberLanguage(selected)
+    } else {
+      selected = preferredLanguage()
+    }
+  } else if (selected === 'en') {
+    // Preserve explicit language links shared before /ru/ URLs existed.
+    if (requested === 'ru') {
+      chooseLanguage('ru')
+      return false
+    }
+    if (requested === 'en') rememberLanguage('en')
+  }
+  if (selected === 'ru') {
     try {
       messages = (await import('./ru.json')).default
       language = 'ru'
     } catch (error) {
       console.error('Could not load language pack', error)
+      // Keep the static Russian document usable if the translation chunk fails.
+      if (!account && document.getElementById('root')?.hasChildNodes()) return false
     }
   }
   document.documentElement.lang = language
+  return true
 }
 
 export function chooseLanguage(next: Language) {
-  if (next === language) return
   const url = new URL(location.href)
-  try {
-    localStorage.setItem(preference, next)
-    url.searchParams.delete('lang')
-  } catch {
-    // Storage can be blocked in private browsing.
-    url.searchParams.set('lang', next)
+  const saved = rememberLanguage(next)
+  url.searchParams.delete('lang')
+  if (!isPrivatePath(url.pathname)) {
+    url.pathname = languagePath(url.pathname, next)
+    location.replace(url)
+    return
   }
+  if (!saved) url.searchParams.set('lang', next)
   history.replaceState(history.state, '', url)
   location.reload()
 }

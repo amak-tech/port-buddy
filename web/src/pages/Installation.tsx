@@ -1,6 +1,6 @@
 import { t } from '../i18n'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import Link from '../components/SiteLink'
 import { CommandLineIcon } from '@heroicons/react/24/outline'
 import CodeBlock from '../components/CodeBlock'
 import { track } from '../lib/analytics'

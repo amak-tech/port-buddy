@@ -1,4 +1,4 @@
-import { t } from '../i18n'
+import { language, t } from '../i18n'
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { track } from '../lib/analytics'
 import { jwtDecode } from 'jwt-decode'
@@ -185,7 +185,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         setUser(null)
         // Redirect to landing page after logout
-        window.location.assign('/')
+        window.location.assign(language === 'ru' ? '/ru/' : '/')
     }, [])
 
     const switchAccount = useCallback(async (accountId: string) => {

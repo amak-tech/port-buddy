@@ -1,7 +1,7 @@
 import { t } from '../i18n'
 import { TCP_MIN_PRICE } from './plans'
 
-// Shared by React, Vite's head templates, prerendering and the sitemap.
+// Shared by page content, metadata, prerendering and the sitemap.
 export const resources = {
   ngrok: {
     path: '/ngrok-alternative', label: t("ngrok alternative"),

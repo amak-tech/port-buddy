@@ -18,7 +18,6 @@
 @layer base {
   :root { color-scheme: light; scroll-padding-top: 5rem; }
   html, body, #root { height: 100%; }
-  html[data-translating] #root[data-prerendered-route] { visibility: hidden; }
   body { @apply bg-white text-ink antialiased; }
   h1, h2 { letter-spacing: -.045em; }
   h3 { letter-spacing: -.022em; }

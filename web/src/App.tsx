@@ -1,7 +1,10 @@
 import LanguagePicker from './components/LanguagePicker'
-import { t, language } from './i18n'
-import { docsPage, DOCS_GUIDES } from './config/docs'
-import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { t, language, languages, rememberLanguage } from './i18n'
+import LanguageSuggestion from './components/LanguageSuggestion'
+import { languagePath } from './i18n/paths'
+import PageHead from './lib/seo/PageHead'
+import Link from './components/SiteLink'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { ArrowRightIcon, Bars3Icon, ChevronDownIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import ResourcePage from './pages/resources/ResourcePage'
@@ -38,7 +41,6 @@ import NotFound from './pages/NotFound'
 import ServerError from './pages/ServerError'
 import Passcode from './pages/Passcode'
 import { isIndexablePath } from './config/routes'
-import { canonicalUrl } from './config/site'
 
 const Billing = lazy(() => import('./pages/app/Billing'))
 const BillingSuccess = lazy(() => import('./pages/app/BillingSuccess'))
@@ -54,68 +56,6 @@ const AdminPanel = lazy(() => import('./pages/app/AdminPanel'))
 const AdminAccounts = lazy(() => import('./pages/app/AdminAccounts'))
 const AdminUsers = lazy(() => import('./pages/app/AdminUsers'))
 const AdminTunnels = lazy(() => import('./pages/app/AdminTunnels'))
-
-function headElement<T extends HTMLElement>(selector: string, create: () => T): T {
-  const existing = document.head.querySelector<T>(selector)
-  if (existing) {
-    return existing
-  }
-  const created = create()
-  document.head.appendChild(created)
-  return created
-}
-
-/**
- * Keeps the robots directive and the canonical URL right on client-rendered routes.
- *
- * Prerendered pages already ship both in their static HTML and this recomputes the same values, so
- * the two stay byte-identical. Everything not in the sitemap — the dashboard, the account flows,
- * 404s — is marked noindex,nofollow here.
- */
-function RobotsAndCanonical() {
-  const { pathname } = useLocation()
-
-  useEffect(() => {
-    const robots = headElement<HTMLMetaElement>('meta[name="robots"]', () => {
-      const meta = document.createElement('meta')
-      meta.setAttribute('name', 'robots')
-      return meta
-    })
-    robots.setAttribute('content', isIndexablePath(pathname) ? 'index,follow' : 'noindex,nofollow')
-
-    const canonical = headElement<HTMLLinkElement>('link[rel="canonical"]', () => {
-      const link = document.createElement('link')
-      link.setAttribute('rel', 'canonical')
-      return link
-    })
-    canonical.setAttribute('href', canonicalUrl(pathname))
-
-    // The static templates supply English metadata. Keep translated browser
-    // titles and descriptions in sync across document loads and SPA navigation.
-    if (language !== 'en' && !pathname.startsWith('/app')) {
-      const path = pathname.replace(/\/+$/, '') || '/'
-      const page = docsPage(path) ?? Object.values(resources).find(item => item.path === path)
-      const guide = DOCS_GUIDES.find(item => item.path === path)
-      const heading = document.querySelector('main h1')?.textContent
-      const title = path === '/' ? t('Your local server online | Port Buddy')
-        : page?.title ?? (heading ? heading + ' | Port Buddy' : 'Port Buddy')
-      const description = page?.description ?? guide?.summary ??
-        document.querySelector('main .hero-description, main h1 + p, main section p')?.textContent ?? title
-      document.title = title
-      const metadata: Record<string, string> = {
-        description, 'og:title': title, 'twitter:title': title,
-        'og:description': description, 'twitter:description': description,
-        'og:locale': 'ru_RU', 'og:url': canonicalUrl(path)
-      }
-      for (const [key, value] of Object.entries(metadata)) {
-        const attr = key.startsWith('og:') ? 'property' : 'name'
-        document.head.querySelector(`meta[${attr}="${key}"]`)?.setAttribute('content', value)
-      }
-    }
-  }, [pathname])
-
-  return null
-}
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -167,6 +107,7 @@ export default function App() {
     setCommunityOpen(false)
   }, [location.pathname])
 
+  const alternate = language === 'ru' ? 'en' : 'ru'
   const isApp = location.pathname.startsWith('/app')
   const showHeader = !isApp && !['/login', '/register', '/forgot-password', '/reset-password'].includes(location.pathname)
 
@@ -374,7 +315,8 @@ export default function App() {
           <Route path="/500" element={<ServerError/>} />
           <Route path="*" element={<NotFound/>} />
         </Routes>
-        <RobotsAndCanonical />
+        <PageHead />
+        <LanguageSuggestion />
         <ScrollToTop />
         <ScrollToHash />
         <Outlet />
@@ -387,13 +329,20 @@ export default function App() {
             <Link to="/" className="brand-logo">
               <img width="38" height="38" src="/favicon.svg" alt="" />Port Buddy
             </Link>
+            {isIndexablePath(location.pathname) && (
+              <a className="mt-3 block hover:text-brand" lang={alternate} hrefLang={alternate}
+                href={languagePath(location.pathname, alternate)}
+                onClick={() => rememberLanguage(alternate)}>
+                {languages[alternate]}
+              </a>
+            )}
             <p className="mt-3">{t("© 2026 Port Buddy. All rights reserved.")}</p>
           </div>
           <div className="footer-links">
             <h2>{t("Product")}</h2>
             <Link to="/install">{t("Installation")}</Link>
             <Link to="/pricing">{t("Pricing")}</Link>
-            <a href="/#use-cases">{t("Use cases")}</a>
+            <Link to="/#use-cases">{t("Use cases")}</Link>
             <Link to="/self-hosting">{t("Self-hosting")}</Link>
           </div>
           <div className="footer-links">

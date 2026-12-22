@@ -198,7 +198,9 @@ function checkComparisonTable(html) {
   return { applicable: true, problems }
 }
 
-function checkJsonLd(html, pathname) {
+function checkJsonLd(html, route) {
+  const rus = route.startsWith('/ru/')
+  const pathname = rus ? route.slice(3) : route
   const problems = []
   const blocks = jsonLdBlocks(html)
   const expected = pathname === '/'
@@ -239,6 +241,14 @@ function checkJsonLd(html, pathname) {
   const pageText = textOf(html)
   const flat = parsed.flat()
   for (const data of flat) {
+    if (data.inLanguage && data.inLanguage !== (rus ? 'ru' : 'en')) problems.push('wrong JSON-LD language')
+    const urls = [data.url, ...(data.offers ?? []).map(offer => offer.url)]
+    if (data['@type'] === 'BreadcrumbList') urls.push(...data.itemListElement.map(entry => entry.item))
+    if (data['@type'] !== 'Organization') {
+      for (const url of urls.filter(Boolean)) {
+        if (pathnameOf(url).startsWith('/ru/') !== rus) problems.push('wrong JSON-LD language URL: ' + url)
+      }
+    }
     if (data['@type'] === 'FAQPage') {
       for (const entry of data.mainEntity ?? []) {
         if (!pageText.includes(entry.name)) problems.push(`FAQ question not rendered on the page: "${entry.name}"`)
@@ -277,7 +287,7 @@ function checkJsonLd(html, pathname) {
   return { applicable: true, problems }
 }
 
-function checkCanonical(html, expectedUrl) {
+function checkCanonical(html, expectedUrl, sitemapUrls) {
   const problems = []
   const found = canonicals(head(html))
   if (found.length === 0) problems.push('no rel=canonical')
@@ -290,6 +300,27 @@ function checkCanonical(html, expectedUrl) {
   if (ogUrls.length !== 1) problems.push(`${ogUrls.length} og:url tags`)
   else if (ogUrls[0] !== expectedUrl) problems.push(`og:url "${ogUrls[0]}" != canonical "${expectedUrl}"`)
 
+  const { origin, pathname } = new URL(expectedUrl)
+  const ru = pathname.startsWith('/ru/')
+  const path = ru ? pathname.slice(3) : pathname
+  const english = origin + (path === '/' ? '' : path)
+  const russian = origin + '/ru' + path
+  if (!html.includes('<html lang="' + (ru ? 'ru' : 'en') + '"')) problems.push('wrong html lang')
+  if (metaContents(head(html), 'property', 'og:locale').join() !== (ru ? 'ru_RU' : 'en_US')) problems.push('wrong og:locale')
+  if (ru && ![...titles(head(html)), ...metaContents(head(html), 'name', 'description')].every(text => /[а-яё]/i.test(text))) {
+    problems.push('missing Russian metadata')
+  }
+  const alternates = head(html).match(/<link\b[^>]*\brel="alternate"[^>]*>/g) ?? []
+  if (alternates.length !== 3) problems.push('expected exactly three hreflang tags')
+  for (const [lang, url] of Object.entries({ en: english, ru: russian, 'x-default': english })) {
+    if (!sitemapUrls.has(url)) problems.push('alternate missing from sitemap: ' + url)
+    if (!alternates.some(tag => tag.includes(`hreflang="${lang}"`) && tag.includes(`href="${url}"`))) {
+      problems.push(`missing hreflang ${lang} for ${url}`)
+    }
+  }
+  const other = ru ? path : '/ru' + path
+  if (!internalHrefs(html).includes(other)) problems.push('no language link to ' + other)
+  if (html.includes('Остаться на английском')) problems.push('personalized prompt in prerender')
   return { problems }
 }
 
@@ -417,25 +448,19 @@ function anchorRedirectMap(html) {
 
 function checkAnchorRedirects(resolves) {
   const problems = []
-  const docsIndex = path.join(DIST, 'docs', 'index.html')
-  if (!fs.existsSync(docsIndex)) {
-    return ['dist/docs/index.html is missing, so the anchor shim could not be checked']
-  }
+  const indexes = ['', '/ru'].map(prefix => path.join(DIST, prefix, 'docs', 'index.html'))
+  const english = anchorRedirectMap(readDist('docs/index.html'))
+  const russian = anchorRedirectMap(readDist('ru/docs/index.html'))
+  if (!english || !russian) return ['a docs anchor redirect shim is missing or unparseable']
 
-  const html = fs.readFileSync(docsIndex, 'utf8')
-  const map = anchorRedirectMap(html)
-  if (!map) {
-    return ['the /docs anchor redirect shim is missing or unparseable']
-  }
-
-  for (const [hash, target] of Object.entries(map)) {
+  for (const [hash, target] of Object.entries(english)) {
     if (!hash.startsWith('#')) problems.push(`anchor "${hash}" is not a fragment`)
     if (!resolves(target)) problems.push(`anchor ${hash} redirects to ${target}, which does not resolve`)
+    if (russian[hash] !== '/ru' + target || !resolves(russian[hash])) problems.push('incorrect Russian target for ' + hash)
   }
 
-  // The shim must exist on /docs and nowhere else, or an old link could bounce forever.
   for (const file of distHtmlFiles()) {
-    if (file === docsIndex) continue
+    if (indexes.includes(file)) continue
     if (anchorRedirectMap(fs.readFileSync(file, 'utf8'))) {
       problems.push(`the anchor shim also ships on ${path.relative(DIST, file)} (redirect loop risk)`)
     }
@@ -575,12 +600,13 @@ function checkGatewayRoutes(sitemapPaths) {
   const config = path.join(REPO, 'gateway', 'src', 'main', 'resources', 'application.yml')
   const yaml = fs.readFileSync(config, 'utf8')
   const served = new Set()
-  for (const match of yaml.matchAll(/Path=(\/(?:[a-z-]+\/)?)\{page:([^}]+)\}/g)) {
+  for (const root of yaml.matchAll(/^\s*- Path=(\/|\/ru)\s*$/gm)) served.add(root[1])
+  for (const match of yaml.matchAll(/- Path=(\/(?:[a-z-]+\/)*)\{page:([^}]+)\}/g)) {
     for (const slug of match[2].split('|')) served.add(match[1] + slug.trim())
   }
   const problems = []
   for (const route of sitemapPaths) {
-    if (route !== '/' && !route.startsWith('/docs/guides/') && !served.has(route)) {
+    if (!served.has(route)) {
       problems.push(`the gateway does not serve ${route}`)
     }
   }
@@ -591,7 +617,7 @@ function checkGatewayRoutes(sitemapPaths) {
 }
 
 function checkReachability(pages) {
-  const links = new Map(pages.map(({ pathname, html }) => [pathname, internalHrefs(html)]))
+  const links = new Map(pages.map(({ pathname, html }) => [pathname.replace(/\/$/, '') || '/', internalHrefs(html)]))
   const reached = new Set(['/'])
   for (const route of reached) {
     for (const href of links.get(route) ?? []) {
@@ -708,6 +734,7 @@ async function main() {
     }
   }
 
+  const sitemapSet = new Set(urls)
   const sitemapPaths = new Set(urls.map((url) => pathnameOf(url).replace(/\/+$/, '') || '/'))
   const privatePrefixes = ['/app', '/login', '/register', '/auth', '/forgot-password', '/reset-password', '/passcode', '/accept-invite']
   const shell = readDist('spa.html')
@@ -757,7 +784,7 @@ async function main() {
     results['json-ld'] = jsonLd.applicable ? (jsonLd.problems.length === 0 ? 'pass' : 'FAIL') : '-'
     routeFailures.push(...jsonLd.problems)
 
-    const canonical = checkCanonical(html, url)
+    const canonical = checkCanonical(html, url, sitemapSet)
     results.canonical = canonical.problems.length === 0 ? 'pass' : 'FAIL'
     routeFailures.push(...canonical.problems)
 

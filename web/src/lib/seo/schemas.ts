@@ -34,7 +34,7 @@ import {
 export type JsonLdObject = Record<string, unknown>
 
 const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`
-const WEBSITE_ID = `${SITE_ORIGIN}/#website`
+const WEBSITE_ID = `${canonicalUrl('/')}#website`
 const SOFTWARE_ID = `${SITE_ORIGIN}/#software`
 
 function planOffer(plan: Offer): JsonLdObject {
@@ -61,6 +61,7 @@ export function softwareApplicationSchema(description: string): JsonLdObject {
   return {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
+    inLanguage: language,
     '@id': SOFTWARE_ID,
     name: SITE_NAME,
     applicationCategory: 'DeveloperApplication',
@@ -90,7 +91,7 @@ export function webSiteSchema(): JsonLdObject {
     '@type': 'WebSite',
     '@id': WEBSITE_ID,
     name: SITE_NAME,
-    url: SITE_ORIGIN,
+    url: canonicalUrl('/'),
     inLanguage: language,
     publisher: { '@id': ORGANIZATION_ID }
   }
@@ -103,6 +104,7 @@ export function faqPageSchema(faqs: readonly FaqEntry[]): JsonLdObject {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
+    inLanguage: language,
     mainEntity: faqs.map(({ question, answer }) => ({
       '@type': 'Question',
       name: question,
@@ -193,6 +195,7 @@ export function howToSchema(input: {
   return {
     '@context': 'https://schema.org',
     '@type': 'HowTo',
+    inLanguage: language,
     name,
     description,
     url: canonicalUrl(path),

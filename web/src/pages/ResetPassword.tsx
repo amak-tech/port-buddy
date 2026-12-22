@@ -4,7 +4,8 @@
 
 import { requestError, t } from '../i18n'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import Link from '../components/SiteLink'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeftIcon } from '@heroicons/react/24/outline'
 import { apiJson } from '../lib/api'
 
