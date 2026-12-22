@@ -4,7 +4,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { usePageTitle } from '../../components/PageHeader'
 import { CheckIcon, ArrowLeftIcon, PlusIcon, MinusIcon } from '@heroicons/react/24/outline'
 import { apiJson } from '../../lib/api'
-import PlanComparison from '../../components/PlanComparison'
+import { track } from '../../lib/analytics'
 import { ConfirmModal } from '../../components/Modal'
 import {
   EXTRA_TUNNEL_BLOCK,
@@ -13,6 +13,8 @@ import {
   PLAN_LIST,
   PRICE_CURRENCY_SYMBOL,
   TCP_ENTITLEMENT_DETAIL,
+  TCP_MIN_EXTRA_TUNNELS,
+  billingOffer,
   priceLabel,
   type PlanId
 } from '../../config/plans'
@@ -24,7 +26,11 @@ export default function Billing() {
   const [updating, setUpdating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
-  const [pendingExtra, setPendingExtra] = useState<number | null>(null)
+  const offer = billingOffer(searchParams.get('offer'))
+  const [pendingExtra, setPendingExtra] = useState<number | null>(() =>
+    offer?.id === 'developer' && user?.plan === 'pro' && !user.tcpEnabled && !user.extraTunnels
+      ? TCP_MIN_EXTRA_TUNNELS : null
+  )
   const [loading, setLoading] = useState(false)
   const [confirmConfig, setConfirmConfig] = useState<{
     isOpen: boolean,
@@ -117,6 +123,7 @@ export default function Billing() {
       })
       
       if (response.checkoutUrl) {
+        track('checkout_started', { offer: 'extra_tunnels' })
         window.location.href = response.checkoutUrl
         return
       }
@@ -199,6 +206,7 @@ export default function Billing() {
         method: 'POST',
         body: JSON.stringify({ plan: planKey.toUpperCase() })
       })
+      track('checkout_started', { offer: 'team' })
       window.location.href = url
     } catch (e: any) {
       setError(e.message || 'Failed to initiate checkout')
@@ -242,6 +250,15 @@ export default function Billing() {
         )}
       </div>
 
+      {offer && (
+        <p className="mb-8 rounded-xl bg-indigo-500/10 p-4 text-indigo-200">
+          {offer.id === 'developer'
+            ? user?.tcpEnabled ? 'TCP is already enabled on your account.'
+              : `Developer uses Pro with ${TCP_MIN_EXTRA_TUNNELS} extra tunnels. Review the total below before updating your subscription.`
+            : user?.plan === 'team' ? 'You already have Team.' : 'You selected Team. Review the Team card below to upgrade.'}
+        </p>
+      )}
+
       {success && (
         <div className="mb-8 p-4 bg-green-900/30 border border-green-500/50 rounded-xl text-green-400 text-center">
           Success! Your subscription has been updated.
@@ -251,25 +268,25 @@ export default function Billing() {
       <div className="grid lg:grid-cols-2 gap-8 max-w-4xl mx-auto lg:mx-0">
         {plans.map((p) => {
            const isCurrent = p.key === currentPlanKey
-           const isPopular = p.key === 'team'
+           const isSelected = offer?.id === 'team' ? p.key === 'team' : offer?.id === 'developer' && isCurrent
 
            return (
             <div 
               key={p.key} 
               className={`relative flex flex-col p-8 rounded-2xl border transition-all duration-300 ${
-                isPopular 
+                isSelected
                   ? 'bg-slate-900/80 border-indigo-500 shadow-2xl shadow-indigo-500/10' 
                   : 'bg-slate-900/40 border-slate-800 hover:border-slate-700'
               }`}
             >
-              {isPopular && (
+              {isSelected && (
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-4 py-1 bg-indigo-600 text-white text-xs font-bold uppercase tracking-wide rounded-full shadow-lg shadow-indigo-500/20">
-                  Most Popular
+                  Selected
                 </div>
               )}
 
               <div className="mb-6">
-                <h3 className={`text-lg font-bold ${isPopular ? 'text-white' : 'text-slate-200'}`}>{p.name}</h3>
+                <h3 className={`text-lg font-bold ${isSelected ? 'text-white' : 'text-slate-200'}`}>{p.name}</h3>
                 <div className="mt-2 flex items-baseline gap-1">
                   <span className="text-4xl font-bold text-white">{p.price}</span>
                   {p.period && <span className="text-slate-500">{p.period}</span>}
@@ -280,7 +297,7 @@ export default function Billing() {
               <ul className="space-y-4 mb-8 flex-1">
                 {p.features.map((f, i) => (
                   <li key={i} className="flex items-start gap-3 text-sm text-slate-300">
-                    <CheckIcon className={`w-5 h-5 flex-shrink-0 ${isPopular ? 'text-indigo-400' : 'text-slate-500'}`} />
+                    <CheckIcon className={`w-5 h-5 flex-shrink-0 ${isSelected ? 'text-indigo-400' : 'text-slate-500'}`} />
                     <span>{f}</span>
                   </li>
                 ))}
@@ -306,6 +323,7 @@ export default function Billing() {
                   
                   <div className="flex items-center gap-4 mb-4">
                     <button
+                      aria-label="Remove one block of tunnels"
                       onClick={() => changePending(effectiveExtra - increment)}
                       disabled={updating || effectiveExtra <= 0}
                       className="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -313,9 +331,10 @@ export default function Billing() {
                       <MinusIcon className="w-5 h-5" />
                     </button>
                     <div className="flex-1 text-center font-mono text-white">
-                      {effectiveExtra < extraTunnels ? `Remove ${increment}` : `Add ${increment}`}
+                      {`Blocks of ${increment}`}
                     </div>
                     <button
+                      aria-label="Add one block of tunnels"
                       onClick={() => changePending(effectiveExtra + increment)}
                       disabled={updating}
                       className="p-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -361,7 +380,7 @@ export default function Billing() {
                 className={`w-full py-3 rounded-lg font-semibold transition-all ${
                   isCurrent
                     ? 'bg-slate-800 text-slate-400 cursor-default border border-slate-700'
-                    : isPopular
+                    : isSelected
                     ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/25'
                     : 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700'
                 } disabled:opacity-50`}

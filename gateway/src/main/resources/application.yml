@@ -191,21 +191,46 @@ spring:
               filters:
                 - SetPath=/docs/{page}/index.html
 
+            - id: use_case_route
+              enabled: ${app.spa-fallback-enabled}
+              uri: forward:/
+              order: 2
+              predicates:
+                - Path=/use-cases/{page:custom-domain|webhook-testing|stripe-webhooks|telegram-webhooks|mobile-testing}
+              filters:
+                - SetPath=/use-cases/{page}/index.html
+
+            - id: comparison_route
+              enabled: ${app.spa-fallback-enabled}
+              uri: forward:/
+              order: 2
+              predicates:
+                - Path=/compare/{page:cloudflare-tunnel|playit-gg}
+              filters:
+                - SetPath=/compare/{page}/index.html
+
             - id: static_route
               enabled: ${app.spa-fallback-enabled}
               uri: forward:/
               order: 2
               predicates:
-                - Path=/{page:docs|install|terms|privacy|contacts}
+                - Path=/{page:docs|install|terms|privacy|contacts|pricing|ngrok-alternative|self-hosting}
               filters:
                 - SetPath=/{page}/index.html
 
-            - id: spa_fallback_route
+            - id: homepage_route
               enabled: ${app.spa-fallback-enabled}
               uri: forward:/index.html
               order: 3
               predicates:
-                - Path=/, /register, /passcode, /app/**, /login/**, /auth/callback, /forgot-password**, /reset-password**, /404, /500
+                - Path=/
+
+            - id: spa_fallback_route
+              enabled: ${app.spa-fallback-enabled}
+              uri: forward:/spa.html
+              order: 3
+              predicates:
+                - Path=/register, /passcode, /app/**, /login/**, /auth/callback, /accept-invite, /forgot-password**, /reset-password**, /404, /500
 
             # Dev: Proxy SPA paths to the Vite dev server
             - id: spa_frontend_route

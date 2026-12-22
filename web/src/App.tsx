@@ -1,6 +1,8 @@
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Bars3Icon, ChevronDownIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import ResourcePage from './pages/resources/ResourcePage'
+import { resourceIds, resources } from './config/resources'
 import Landing from './pages/Landing'
 import Installation from './pages/Installation'
 import DocsLayout from './pages/docs/DocsLayout'
@@ -20,26 +22,12 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
-import Billing from './pages/app/Billing'
-import BillingSuccess from './pages/app/BillingSuccess'
-import BillingCancel from './pages/app/BillingCancel'
 import ProtectedRoute from './components/ProtectedRoute'
 import { useAuth } from './auth/AuthContext'
 import AppLayout from './components/AppLayout'
 import { useLoading } from './components/LoadingContext'
 import ProgressBar from './components/ProgressBar'
 import { setLoadingCallbacks } from './lib/api'
-import Tunnels from './pages/app/Tunnels'
-import Tokens from './pages/app/Tokens'
-import Domains from './pages/app/Domains'
-import Settings from './pages/app/Settings'
-import Team from './pages/app/Team'
-import Ports from './pages/app/Ports'
-import Profile from './pages/app/Profile'
-import AdminPanel from './pages/app/AdminPanel'
-import AdminAccounts from './pages/app/AdminAccounts'
-import AdminUsers from './pages/app/AdminUsers'
-import AdminTunnels from './pages/app/AdminTunnels'
 import Terms from './pages/Terms'
 import Privacy from './pages/Privacy'
 import Contacts from './pages/Contacts'
@@ -48,6 +36,21 @@ import ServerError from './pages/ServerError'
 import Passcode from './pages/Passcode'
 import { isIndexablePath } from './config/routes'
 import { canonicalUrl } from './config/site'
+
+const Billing = lazy(() => import('./pages/app/Billing'))
+const BillingSuccess = lazy(() => import('./pages/app/BillingSuccess'))
+const BillingCancel = lazy(() => import('./pages/app/BillingCancel'))
+const Tunnels = lazy(() => import('./pages/app/Tunnels'))
+const Tokens = lazy(() => import('./pages/app/Tokens'))
+const Domains = lazy(() => import('./pages/app/Domains'))
+const Settings = lazy(() => import('./pages/app/Settings'))
+const Team = lazy(() => import('./pages/app/Team'))
+const Ports = lazy(() => import('./pages/app/Ports'))
+const Profile = lazy(() => import('./pages/app/Profile'))
+const AdminPanel = lazy(() => import('./pages/app/AdminPanel'))
+const AdminAccounts = lazy(() => import('./pages/app/AdminAccounts'))
+const AdminUsers = lazy(() => import('./pages/app/AdminUsers'))
+const AdminTunnels = lazy(() => import('./pages/app/AdminTunnels'))
 
 function headElement<T extends HTMLElement>(selector: string, create: () => T): T {
   const existing = document.head.querySelector<T>(selector)
@@ -64,7 +67,7 @@ function headElement<T extends HTMLElement>(selector: string, create: () => T): 
  *
  * Prerendered pages already ship both in their static HTML and this recomputes the same values, so
  * the two stay byte-identical. Everything not in the sitemap — the dashboard, the account flows,
- * 404s — is marked noindex,nofollow here (robots.txt disallows those paths as well).
+ * 404s — is marked noindex,nofollow here.
  */
 function RobotsAndCanonical() {
   const { pathname } = useLocation()
@@ -215,7 +218,7 @@ export default function App() {
                 )}
               </div>
 
-              <Link to="/#pricing" className="text-slate-400 hover:text-white transition-colors" aria-label="View pricing">Pricing</Link>
+              <Link to="/pricing" className="text-slate-400 hover:text-white transition-colors" aria-label="View pricing">Pricing</Link>
             </div>
             
             <div className="relative">
@@ -270,7 +273,7 @@ export default function App() {
                       Telegram
                     </a>
                     <div className="h-px bg-slate-800 my-1 mx-2"></div>
-                    <Link to="/#pricing" className="block px-4 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors" onClick={() => setMenuOpen(false)}>Pricing</Link>
+                    <Link to="/pricing" className="block px-4 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors" onClick={() => setMenuOpen(false)}>Pricing</Link>
                     <div className="h-px bg-slate-800 my-2 mx-2"></div>
                   </div>
                   
@@ -295,6 +298,9 @@ export default function App() {
 
       <main className={`flex-1 w-full ${showHeader ? 'pt-[73px]' : ''}`}>
         <Routes>
+          {resourceIds.map(id => (
+            <Route key={id} path={resources[id].path} element={<ResourcePage id={id} />} />
+          ))}
           <Route path="/" element={<Landing/>} />
           <Route path="/index" element={<Navigate to="/" replace />} />
           <Route path="/install" element={<Installation/>} />
@@ -322,7 +328,7 @@ export default function App() {
           <Route path="/privacy" element={<Privacy/>} />
           <Route path="/contacts" element={<Contacts/>} />
           {/* App area with sidebar layout */}
-          <Route path="/app" element={<ProtectedRoute><AppLayout/></ProtectedRoute>}>
+          <Route path="/app" element={<ProtectedRoute><Suspense fallback={<p role="status" className="container py-12">Loading…</p>}><AppLayout/></Suspense></ProtectedRoute>}>
             <Route index element={<Tunnels/>} />
             <Route path="tokens" element={<Tokens/>} />
             <Route path="domains" element={<Domains/>} />
@@ -370,7 +376,7 @@ export default function App() {
               </svg>
               GitHub
             </a>
-            <a href="/#pricing" className="text-slate-400 hover:text-indigo-400 transition-colors">Pricing</a>
+            <a href="/pricing" className="text-slate-400 hover:text-indigo-400 transition-colors">Pricing</a>
             <div className="flex items-center gap-4">
               <a 
                 href="https://discord.gg/PaEzzjmvSH" 
@@ -395,6 +401,8 @@ export default function App() {
                 </svg>
               </a>
             </div>
+            <Link to="/ngrok-alternative" className="text-slate-400 hover:text-indigo-400">ngrok alternative</Link>
+            <Link to="/self-hosting" className="text-slate-400 hover:text-indigo-400">Self-hosting</Link>
             <a href="/#use-cases" className="text-slate-400 hover:text-indigo-400 transition-colors">Use Cases</a>
             <Link to="/docs" className="text-slate-400 hover:text-indigo-400 transition-colors">Documentation</Link>
             <Link to="/contacts" className="text-slate-400 hover:text-indigo-400 transition-colors">Contacts</Link>

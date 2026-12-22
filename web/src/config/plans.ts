@@ -54,26 +54,14 @@ export type Plan = {
   priceMonthly: number
   /** Concurrent tunnels included at no extra cost. */
   freeTunnels: number
-  /** Long-form positioning line used on the pricing cards. */
+  /** Description shown in the billing dashboard. */
   tagline: string
-  /** Condensed positioning line used where space is tight (/install). */
-  shortTagline: string
   /** Everything the plan includes, in display order. */
   features: readonly string[]
-  cta: { label: string, to: string }
 }
 
-function pluralize(count: number, singular: string): string {
-  return `${count} ${singular}${count === 1 ? '' : 's'}`
-}
-
-export function priceLabel(plan: Plan): string {
+export function priceLabel(plan: Pick<Plan, 'priceMonthly'>): string {
   return `${PRICE_CURRENCY_SYMBOL}${plan.priceMonthly}`
-}
-
-/** e.g. "1 free tunnel", "10 free tunnels". */
-export function freeTunnelsLabel(plan: Plan): string {
-  return `${plan.freeTunnels} free ${plan.freeTunnels === 1 ? 'tunnel' : 'tunnels'}`
 }
 
 export const EXTRA_TUNNEL_PRICE_LABEL = `${PRICE_CURRENCY_SYMBOL}${EXTRA_TUNNEL_PRICE}/mo`
@@ -138,43 +126,12 @@ export const BANDWIDTH_POLICY = 'Transfer is unmetered on every plan: no bandwid
 /** Short form of {@link BANDWIDTH_POLICY} for the comparison table. */
 export const BANDWIDTH_SHORT = 'Unmetered'
 
-/**
- * A neutral price comparison, kept as data so the figure and its provenance travel together.
- *
- * TODO(2026-11-12): re-verify against {@link NGROK_COMPARISON.sourceUrl} and bump `verifiedOn`.
- * This needs re-checking every quarter — a stale competitor price is the kind of claim that draws
- * complaints, and the rendered date qualifier is only honest if someone actually re-reads the page.
- */
-export const NGROK_COMPARISON = {
-  /** Cheapest ngrok plan that includes a reserved (static) TCP address. */
-  planName: 'Hobbyist',
-  /** Monthly price on annual billing. */
-  priceAnnualMonthly: 8,
-  /** Monthly price month-to-month. */
-  priceMonthly: 10,
-  sourceUrl: 'https://ngrok.com/pricing',
-  /** Date the figures above were last read off the source page. */
-  verifiedOn: '2026-08-12',
-  /** Rendered qualifier, so the claim is never read as evergreen. */
-  verifiedLabel: 'August 2026'
-} as const
-
-/**
- * Scoped deliberately to *reserved* TCP addresses: ngrok's free plan does offer randomly assigned
- * TCP addresses after card verification, so an unqualified "ngrok charges for TCP" would be wrong.
- */
-export const NGROK_COMPARISON_LINE = `For comparison, ngrok's cheapest plan with a reserved TCP address is `
-  + `${NGROK_COMPARISON.planName} at ${money(NGROK_COMPARISON.priceAnnualMonthly)}/month billed annually `
-  + `(${money(NGROK_COMPARISON.priceMonthly)}/month month-to-month). ngrok pricing as of `
-  + `${NGROK_COMPARISON.verifiedLabel}.`
-
 const PRO: Plan = {
   id: 'pro',
   name: 'Pro',
   priceMonthly: PRO_PRICE,
   freeTunnels: 1,
   tagline: 'Perfect for hobbyists and individual developers working on side projects.',
-  shortTagline: 'Perfect for individual developers.',
   features: [
     '1 free HTTP or UDP tunnel, no credit card',
     'Unlimited custom domains',
@@ -182,26 +139,23 @@ const PRO: Plan = {
     BANDWIDTH_SHORT + ' transfer',
     TCP_SHORT,
     `${EXTRA_TUNNEL_PRICE_LABEL} per extra tunnel, in blocks of ${EXTRA_TUNNEL_BLOCK}`
-  ],
-  cta: { label: 'Get Started', to: '/login' }
+  ]
 }
 
 const TEAM: Plan = {
   id: 'team',
   name: 'Team',
-  priceMonthly: 10,
+  priceMonthly: TEAM_PRICE,
   freeTunnels: 10,
   tagline: 'For growing teams that need more resources and collaboration features.',
-  shortTagline: 'Built for teams and power users.',
   features: [
-    '10 free tunnels included',
+    '10 concurrent tunnels',
     'TCP tunnels included',
     BANDWIDTH_SHORT + ' transfer',
     'Team member management',
     'Priority email support',
     `${EXTRA_TUNNEL_PRICE_LABEL} per extra tunnel, in blocks of ${EXTRA_TUNNEL_BLOCK}`
-  ],
-  cta: { label: 'Upgrade to Team', to: '/login' }
+  ]
 }
 
 export const PLANS: Record<PlanId, Plan> = { pro: PRO, team: TEAM }
@@ -209,40 +163,42 @@ export const PLANS: Record<PlanId, Plan> = { pro: PRO, team: TEAM }
 /** Plans in display order: cheapest first, which is also the order of the pricing cards. */
 export const PLAN_LIST: readonly Plan[] = [PRO, TEAM]
 
-/**
- * A feature's availability on a plan: `true`/`false` for a plain yes/no, or a string when the
- * answer needs a qualifier ("From $5/mo", "Coming soon"). A qualifier that states a threshold
- * without the price beside it is the bug this module exists to prevent — quote the money.
- */
-export type FeatureAvailability = boolean | string
+// Public packages mirror existing billing operations. Developer is Pro plus one block.
+export const OFFERS = [
+  {
+    id: 'free', name: 'Free', priceMonthly: PRO.priceMonthly, tunnels: PRO.freeTunnels,
+    tagline: 'Test webhooks and share local apps.',
+    features: ['HTTP or UDP', 'Custom domains and automatic HTTPS', 'No credit card required'],
+    action: 'Start for free', to: '/install'
+  },
+  {
+    id: 'developer', name: 'Developer', priceMonthly: PRO_TCP_PRICE, tunnels: TCP_TOTAL_TUNNELS,
+    tagline: 'Connect databases, SSH and game servers.',
+    features: ['HTTP, UDP and TCP', 'Reserved TCP and UDP ports', `Pro with ${TCP_MIN_EXTRA_TUNNELS} extra tunnels`],
+    action: 'Enable TCP', to: '/register?from=' + encodeURIComponent('/app/billing?offer=developer')
+  },
+  {
+    id: 'team', name: TEAM.name, priceMonthly: TEAM.priceMonthly, tunnels: TEAM.freeTunnels,
+    tagline: 'Manage tunnels with your teammates.',
+    features: ['HTTP, UDP and TCP', 'Team member management', 'Priority email support'],
+    action: 'Start Team', to: '/register?from=' + encodeURIComponent('/app/billing?offer=team')
+  }
+] as const
 
-export type ComparisonRow = {
-  feature: string
-  pro: FeatureAvailability
-  team: FeatureAvailability
+export type Offer = typeof OFFERS[number]
+
+export function billingOffer(id: string | null) {
+  return OFFERS.find(offer => offer.id !== 'free' && offer.id === id)
 }
 
-export const PLAN_COMPARISON: readonly ComparisonRow[] = [
-  { feature: 'HTTP Tunnels', pro: true, team: true },
-  { feature: 'UDP Tunnels', pro: true, team: true },
-  { feature: 'TCP Tunnels', pro: `From ${money(TCP_MIN_PRICE)}/mo`, team: true },
-  { feature: 'SSL for HTTP', pro: true, team: true },
-  { feature: 'Static Subdomains', pro: true, team: true },
-  { feature: 'Custom Domains', pro: true, team: true },
-  { feature: 'Private Tunnels', pro: true, team: true },
-  { feature: 'Web Socket Support', pro: true, team: true },
-  { feature: 'Free Tunnels', pro: pluralize(PRO.freeTunnels, 'tunnel'), team: pluralize(TEAM.freeTunnels, 'tunnel') },
-  {
-    feature: 'Extra Tunnels',
-    pro: `${EXTRA_TUNNEL_PRICE_LABEL} each`,
-    team: `${EXTRA_TUNNEL_PRICE_LABEL} each`
-  },
-  { feature: 'Transfer', pro: BANDWIDTH_SHORT, team: BANDWIDTH_SHORT },
-  { feature: 'Team Members', pro: false, team: true },
-  { feature: 'SSO', pro: false, team: 'Coming soon' },
-  { feature: 'Support', pro: 'Community', team: 'Priority' }
+export const PLAN_COMPARISON = [
+  { feature: 'Concurrent tunnels', values: OFFERS.map(offer => String(offer.tunnels)) },
+  { feature: 'HTTP and UDP', values: ['Yes', 'Yes', 'Yes'] },
+  { feature: 'TCP', values: ['No', 'Yes', 'Yes'] },
+  { feature: 'Custom domains', values: ['Yes', 'Yes', 'Yes'] },
+  { feature: 'Static subdomains', values: ['Yes', 'Yes', 'Yes'] },
+  { feature: 'Passcode for HTTP', values: ['Yes', 'Yes', 'Yes'] },
+  { feature: 'WebSockets', values: ['Yes', 'Yes', 'Yes'] },
+  { feature: 'Team members', values: ['No', 'No', 'Yes'] },
+  { feature: 'Support', values: ['Community', 'Community', 'Priority'] }
 ]
-
-/** Text alternatives for the check/cross icons in the comparison table. */
-export const INCLUDED_LABEL = 'Included'
-export const NOT_INCLUDED_LABEL = 'Not included'

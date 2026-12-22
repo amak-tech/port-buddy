@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { track } from '../lib/analytics'
 import { jwtDecode } from 'jwt-decode'
 import { API_BASE, apiJson, getToken } from '../lib/api'
 
@@ -172,6 +173,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             throw new Error(res.message || 'Registration failed')
         }
 
+        track('sign_up', { method: 'email' })
         await loginWithEmail(email, pass)
     }, [loginWithEmail])
 

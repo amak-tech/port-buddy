@@ -285,7 +285,7 @@ export function docsNeighbours(path: string): DocsNeighbours {
  * client, on /docs only, by the shim generated from this map. Unknown hashes are left alone.
  *
  * Two entries deliberately leave the docs tree. `#installation` was only ever a link to /install,
- * and `#pricing-limits` duplicated the homepage pricing section, which owns the pricing markup.
+ * and `#pricing-limits` duplicated the dedicated pricing page.
  */
 export const ANCHOR_REDIRECTS: Readonly<Record<string, string>> = {
   '#introduction': '/docs',
@@ -297,7 +297,7 @@ export const ANCHOR_REDIRECTS: Readonly<Record<string, string>> = {
   '#run-as-service': '/docs/run-as-a-service',
   '#custom-domains': '/docs/custom-domains',
   '#private-tunnels': '/docs/private-tunnels',
-  '#pricing-limits': '/#pricing'
+  '#pricing-limits': '/pricing'
 }
 
 /** The one page the anchor shim runs on. Destination pages must never carry it. */

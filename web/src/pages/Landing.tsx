@@ -18,7 +18,6 @@ import React, { useState } from 'react'
 import {
   ArrowRightIcon,
   BoltIcon,
-  CheckIcon,
   CloudIcon,
   CommandLineIcon,
   ComputerDesktopIcon,
@@ -30,6 +29,10 @@ import {
   ShieldCheckIcon,
   UserIcon
 } from '@heroicons/react/24/outline'
+import { ResourceLinks } from './resources/ResourcePage'
+import { useCases, comparisons } from '../config/resources'
+import TunnelExample from '../components/TunnelExample'
+import { GITHUB_URL } from '../config/site'
 import PlanComparison from '../components/PlanComparison'
 import JsonLd from '../lib/seo/JsonLd'
 import {
@@ -46,7 +49,6 @@ import {
   FREE_TIER_LINE,
   PLANS,
   PRICE_CURRENCY_SYMBOL,
-  TCP_ENTITLEMENT_DETAIL,
   TCP_LONG,
   TCP_SHORT,
   TCP_USE_CASES,
@@ -58,9 +60,8 @@ import {
 const { pro, team } = PLANS
 
 /** Rendered as the hero paragraph and reused as the SoftwareApplication description. */
-const HERO_DESCRIPTION = 'Port Buddy gives any port on your machine a public HTTPS URL. Test webhooks, '
-  + 'demo work in progress, debug on a real phone, or share a local database — without deploying, '
-  + 'opening firewall ports or setting up a VPN.'
+const HERO_DESCRIPTION = 'Share a local app or test webhooks over HTTPS. Connect your own domain for free and get unmetered traffic. '
+  + 'Get one HTTP or UDP tunnel for free. No credit card required.'
 
 const problems: { icon: React.ReactNode, problem: string, solution: string, command: string }[] = [
   {
@@ -100,52 +101,57 @@ const steps: { title: string, description: string, command: string }[] = [
     command: 'brew install amak-tech/tap/portbuddy'
   },
   {
-    title: 'Link your account',
-    description: 'Create an API token in the dashboard and pass it to the CLI once.',
-    command: 'portbuddy init YOUR_API_TOKEN'
+    title: 'Start a tunnel',
+    description: 'Run this alongside your app. On the first run, register in the terminal or enter an existing API token.',
+    command: 'portbuddy 3000'
   },
   {
-    title: 'Expose a port',
-    description: 'You get a public HTTPS URL immediately. Use tcp or udp for non-HTTP services.',
-    command: 'portbuddy 3000'
+    title: 'Open your URL',
+    description: 'Copy the HTTPS address your terminal prints and open it in a browser. Yours will look like this.',
+    command: 'https://demo.portbuddy.dev'
   }
 ]
 
-const features: { icon: React.ReactNode, title: string, description: string }[] = [
+const features = [
   {
     icon: <ShieldCheckIcon className="w-6 h-6 text-green-400" />,
     title: 'HTTPS out of the box',
+    href: '/docs/http-tunnels',
     description: 'Every HTTP tunnel is served over TLS with a valid certificate. Traffic between the edge '
       + 'and your machine runs inside an encrypted tunnel.'
   },
   {
     icon: <CommandLineIcon className="w-6 h-6 text-purple-400" />,
     title: 'Static subdomains',
+    href: '/docs/http-tunnels',
     description: 'Reserve a subdomain so your URL survives restarts. Webhook endpoints you register once '
       + 'keep working tomorrow.'
   },
   {
     icon: <GlobeAltIcon className="w-6 h-6 text-jb-blue" />,
     title: 'Custom domains',
+    href: '/docs/custom-domains',
     description: 'Point tunnel.yourcompany.com at Port Buddy. Certificates are issued and renewed '
       + 'automatically via Let’s Encrypt.'
   },
   {
     icon: <ServerIcon className="w-6 h-6 text-cyan-400" />,
     title: 'TCP and UDP tunnels',
+    href: '/docs/tcp-tunnels',
     description: `Not just HTTP. ${FREE_TIER_LINE} ${TCP_SHORT}, and they carry ${TCP_USE_CASES}.`
   },
   {
     icon: <BoltIcon className="w-6 h-6 text-yellow-400" />,
     title: 'WebSockets supported',
+    href: '/docs/http-tunnels',
     description: 'Long-lived connections pass through untouched, so live reload, chat and multiplayer '
       + 'backends behave like they do locally.'
   },
   {
     icon: <LockClosedIcon className="w-6 h-6 text-red-400" />,
     title: 'Private tunnels',
-    description: 'Put basic auth or an IP allowlist in front of a tunnel when a public URL should not '
-      + 'actually be public.'
+    href: '/docs/private-tunnels',
+    description: 'Protect an HTTP tunnel with a shared passcode before sending a demo link.'
   }
 ]
 
@@ -164,7 +170,7 @@ const faqs: FaqEntry[] = [
   },
   {
     question: 'Is there a free plan?',
-    answer: `Yes. The ${pro.name} plan starts at ${priceLabel(pro)}/month with one free HTTP or UDP tunnel `
+    answer: `Yes. Free (Pro in the dashboard) starts at ${priceLabel(pro)}/month with one free HTTP or UDP tunnel `
       + `and no credit card. Extra tunnels cost ${PRICE_CURRENCY_SYMBOL}${EXTRA_TUNNEL_PRICE}/month each in `
       + `blocks of ${EXTRA_TUNNEL_BLOCK}, and the ${team.name} plan is ${priceLabel(team)}/month with `
       + `${team.freeTunnels} tunnels included plus team member management. ${BANDWIDTH_POLICY}`
@@ -172,13 +178,13 @@ const faqs: FaqEntry[] = [
   {
     question: 'Is my traffic secure?',
     answer: 'HTTP tunnels are served over HTTPS with automatic certificates, and the connection between the '
-      + 'CLI on your machine and the Port Buddy edge is encrypted. For tunnels that should not be open to '
-      + 'everyone you can require basic auth or restrict access to an IP allowlist.'
+      + 'CLI on your machine and the Port Buddy edge is encrypted. Use a passcode to restrict access to an HTTP tunnel. '
+      + 'For raw TCP and UDP, configure authentication and encryption in the service you expose.'
   },
   {
     question: 'Can I expose a database, SSH or a game server?',
     answer: 'Yes. Use portbuddy tcp 5432 for Postgres, or portbuddy udp 19132 for UDP services such as '
-      + `Minecraft Bedrock. ${TCP_LONG} ${TCP_ENTITLEMENT_DETAIL}`
+      + `Minecraft Bedrock. ${TCP_LONG}`
   },
   {
     question: 'Can I use my own domain name?',
@@ -236,15 +242,15 @@ function ProblemCard({ icon, problem, solution, command }: { icon: React.ReactNo
   )
 }
 
-function FeatureCard({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) {
+function FeatureCard({ icon, title, description, href }: typeof features[number]) {
   return (
-    <div className="p-8 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 hover:bg-white/[0.07] transition-all duration-300 group">
+    <Link to={href} className="p-8 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 hover:bg-white/[0.07] transition-all duration-300 group">
       <div className="mb-6 p-3 bg-slate-900 rounded-lg w-fit group-hover:scale-110 transition-transform duration-300 border border-white/5">
         {icon}
       </div>
       <h3 className="text-xl font-bold text-white mb-3 group-hover:text-indigo-300 transition-colors">{title}</h3>
       <p className="text-slate-400 leading-relaxed text-sm">{description}</p>
-    </div>
+    </Link>
   )
 }
 
@@ -287,56 +293,35 @@ export default function Landing() {
       <JsonLd data={landingSchemas} />
 
       {/* Hero */}
-      <section className="relative pt-20 md:pt-28 overflow-hidden">
+      <section className="relative pt-12 md:pt-20 overflow-hidden">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[600px] bg-mesh-gradient opacity-40 pointer-events-none" />
         <div className="absolute top-[10%] left-1/2 -translate-x-1/2 w-[600px] h-80 bg-jb-blue/10 rounded-full blur-[120px] pointer-events-none" />
 
         <div className="container relative z-10">
-          <div className="max-w-4xl mx-auto text-center">
-            <p className="badge inline-block mb-8">Open source · HTTP · TCP · UDP</p>
-
-            <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white mb-8 leading-[1.05]">
-              Expose localhost to the internet in one command
-            </h1>
-
-            <p className="text-lg md:text-xl text-slate-400 mb-10 leading-relaxed font-light max-w-2xl mx-auto">
-              {HERO_DESCRIPTION}
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-4 mb-10">
-              <Link
-                to="/install"
-                className="btn btn-primary justify-center text-base py-3.5 px-8 shadow-[0_0_40px_-10px_rgba(99,102,241,0.5)]"
-              >
-                <CommandLineIcon className="w-5 h-5" />
-                Install the CLI
-              </Link>
-              <Link
-                to="/register"
-                className="btn justify-center text-base py-3.5 px-8 glass hover:bg-white/5 border border-white/10"
-              >
-                Start for free
-                <ArrowRightIcon className="w-4 h-4" />
-              </Link>
+          <div className="grid lg:grid-cols-2 items-center gap-10 xl:gap-16">
+            <div>
+              <p className="badge inline-block mb-6">Open source · HTTP · TCP · UDP</p>
+              <h1 className="text-4xl sm:text-5xl xl:text-6xl font-black tracking-tight text-white mb-6 leading-[1.08]">
+                Expose localhost on <span className="text-indigo-400">your own domain</span>
+              </h1>
+              <p className="text-lg text-slate-300 leading-relaxed max-w-xl">{HERO_DESCRIPTION}</p>
+              <div className="flex flex-wrap gap-3 mt-8">
+                <Link to="/install" className="btn btn-primary justify-center py-3 px-6">
+                  <CommandLineIcon className="w-5 h-5" /> Get started for free
+                </Link>
+                <a href={GITHUB_URL} className="btn glass justify-center py-3 px-6 hover:bg-white/5">
+                  View on GitHub <ArrowRightIcon className="w-4 h-4" />
+                </a>
+              </div>
+              <p className="mt-5 text-sm text-slate-400">macOS · Linux · Windows · Docker</p>
             </div>
-
-            <ul className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-slate-400">
-              <li className="flex items-center gap-2">
-                <CheckIcon className="w-4 h-4 text-green-400" /> {FREE_TIER_LINE}
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckIcon className="w-4 h-4 text-green-400" /> macOS, Linux, Windows, Docker
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckIcon className="w-4 h-4 text-green-400" /> Single static binary
-              </li>
-            </ul>
+            <TunnelExample />
           </div>
         </div>
       </section>
 
       {/* Problems / Use cases */}
-      <section id="use-cases" className="container" aria-labelledby="use-cases-heading">
+      <section id="use-cases" className="container scroll-mt-24" aria-labelledby="use-cases-heading">
         <div className="text-center mb-16">
           <h2 id="use-cases-heading" className="text-3xl md:text-5xl font-black text-white mb-6">
             Your machine is invisible <span className="text-indigo-400">to everything else</span>
@@ -354,10 +339,15 @@ export default function Landing() {
           ))}
         </div>
 
+        <div className="mt-8">
+          <h3 className="text-xl font-bold text-white mb-4">Try a step-by-step guide</h3>
+          <ResourceLinks ids={useCases} />
+        </div>
+
         {/* Keep text and links on one line: splitting them across lines (or with {' '}) creates adjacent
             text nodes that the HTML parser merges, which breaks hydration of the prerendered page. */}
         <p className="text-slate-500 text-sm mt-8">
-          Running a game server? See the guides for a <Link to="/docs/guides/minecraft-server" className="text-indigo-400 hover:text-indigo-300">public Minecraft server</Link> or a <Link to="/docs/guides/hytale-server" className="text-indigo-400 hover:text-indigo-300">Hytale server</Link>.
+          Running a game server? Explore <Link to="/docs/udp-tunnels" className="text-indigo-400 hover:text-indigo-300">UDP tunnels</Link> or follow the guides for a <Link to="/docs/guides/minecraft-server" className="text-indigo-400 hover:text-indigo-300">public Minecraft server</Link> or a <Link to="/docs/guides/hytale-server" className="text-indigo-400 hover:text-indigo-300">Hytale server</Link>.
         </p>
       </section>
 
@@ -365,10 +355,10 @@ export default function Landing() {
       <section id="quickstart" className="container" aria-labelledby="quickstart-heading">
         <div className="text-center mb-16">
           <h2 id="quickstart-heading" className="text-3xl md:text-5xl font-black text-white mb-6">
-            Public URL in three commands
+            Your first public URL in three steps
           </h2>
           <p className="text-slate-400 text-lg">
-            No account setup wizard, no config file, no agent running in the background.
+            For a local web app running on port 3000, start with these steps on macOS.
           </p>
         </div>
 
@@ -382,7 +372,7 @@ export default function Landing() {
               </div>
               <h3 className="text-lg font-bold text-white">{step.title}</h3>
               <p className="text-slate-400 text-sm leading-relaxed flex-1">{step.description}</p>
-              <div><Command>{step.command}</Command></div>
+              <div>{index === 2 ? <code className="break-all text-sm text-indigo-300">{step.command}</code> : <Command>{step.command}</Command>}</div>
             </li>
           ))}
         </ol>
@@ -481,20 +471,26 @@ export default function Landing() {
       </section>
 
       {/* Pricing */}
-      <section id="pricing" className="container" aria-labelledby="pricing-heading">
+      <section id="pricing" className="container scroll-mt-24" aria-labelledby="pricing-heading">
         <div className="text-center mb-16">
           <h2 id="pricing-heading" className="text-3xl md:text-5xl font-black text-white mb-6">
-            Simple, transparent pricing
+            Choose your tunnel plan
           </h2>
           <p className="text-slate-400 text-lg">
-            {`${FREE_TIER_LINE} Add tunnels for ${PRICE_CURRENCY_SYMBOL}${EXTRA_TUNNEL_PRICE}/month in blocks `
-              + `of ${EXTRA_TUNNEL_BLOCK} when you need them, and ${TCP_SHORT.toLowerCase()}.`}
+            {`${FREE_TIER_LINE} ${TCP_SHORT}. All plans include custom domains and automatic HTTPS for web apps.`}
           </p>
           <p className="text-slate-400 text-lg mt-3">
             {BANDWIDTH_POLICY}
           </p>
         </div>
         <PlanComparison />
+        <div className="text-center mt-6">
+          <Link className="text-indigo-300 hover:underline" to="/pricing">See pricing examples and extra tunnel costs →</Link>
+        </div>
+        <div className="mt-12">
+          <h3 className="text-xl font-bold text-white mb-4">Compare tunneling services</h3>
+          <ResourceLinks ids={comparisons} />
+        </div>
       </section>
 
       {/* FAQ */}

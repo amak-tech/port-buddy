@@ -23,6 +23,8 @@ import {
   ArrowRightIcon,
   InformationCircleIcon
 } from '@heroicons/react/24/outline'
+import { useCases } from '../../config/resources'
+import { ResourceLinks } from '../resources/ResourcePage'
 import DocsPage from './DocsPage'
 import {
   ANCHOR_REDIRECT_SOURCE,
@@ -87,9 +89,14 @@ export default function DocsOverview() {
         <p className="text-slate-400 mt-6">
           {'How many tunnels you can run at once, and which modes your account unlocks, depends on '}
           {'your plan — the '}
-          <a href="/#pricing" className="text-indigo-400 hover:underline">pricing section</a>
-          {' on the homepage has the current plans and limits.'}
+          <a href="/pricing" className="text-indigo-400 hover:underline">pricing page</a>
+          {' has the current plans and limits.'}
         </p>
+      </section>
+
+      <section className="mb-12">
+        <h2 className="text-2xl font-bold text-white mb-4">Practical guides</h2>
+        <ResourceLinks ids={[...useCases, 'hosting']} />
       </section>
 
       {DOCS_GROUPS.map((group) => {

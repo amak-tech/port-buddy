@@ -14,27 +14,63 @@
 
 package tech.amak.portbuddy.server.tunnel;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.web.socket.WebSocketSession;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import tech.amak.portbuddy.common.tunnel.HttpTunnelMessage;
 import tech.amak.portbuddy.server.db.entity.DomainEntity;
 import tech.amak.portbuddy.server.db.entity.TunnelEntity;
 
 class TunnelRegistryLeakTest {
 
     @Test
+    void recordsOnlyTheFirstSuccessfulMatchedResponse() {
+        final var activation = mock(TunnelActivation.class);
+        final var registry = new TunnelRegistry(new ObjectMapper(), activation);
+        final var entity = new TunnelEntity();
+        entity.setId(UUID.randomUUID());
+        final var domain = new DomainEntity();
+        domain.setSubdomain("demo");
+        entity.setDomain(domain);
+        registry.register(entity, mock(WebSocketSession.class));
+        final var pending = registry.getByTunnelId(entity.getId()).pending();
+        final var message = new HttpTunnelMessage();
+        message.setId("unmatched");
+        message.setStatus(200);
+        registry.onResponse(entity.getId(), message);
+        message.setId("failure");
+        pending.put(message.getId(), new CompletableFuture<>());
+        message.setStatus(502);
+        registry.onResponse(entity.getId(), message);
+        verifyNoInteractions(activation);
+
+        message.setStatus(200);
+        for (int index = 0; index < 2; index++) {
+            message.setId("success-" + index);
+            pending.put(message.getId(), new CompletableFuture<>());
+            registry.onResponse(entity.getId(), message);
+        }
+        verify(activation).recordSuccess(eq(entity.getId()), any());
+    }
+
+
+    @Test
     void shouldCloseBrowserSessionsWhenTunnelIsClosed() throws Exception {
         // Given
         final var mapper = new ObjectMapper();
-        final var registry = new TunnelRegistry(mapper);
+        final var registry = new TunnelRegistry(mapper, mock(TunnelActivation.class));
 
         final var tunnelId = UUID.randomUUID();
         final var accountId = UUID.randomUUID();
@@ -73,7 +109,7 @@ class TunnelRegistryLeakTest {
     void shouldCleanupPendingRequestsOnTimeout() throws Exception {
         // Given
         final var mapper = new ObjectMapper();
-        final var registry = new TunnelRegistry(mapper);
+        final var registry = new TunnelRegistry(mapper, mock(TunnelActivation.class));
 
         final var tunnelId = UUID.randomUUID();
         final var accountId = UUID.randomUUID();
@@ -109,7 +145,7 @@ class TunnelRegistryLeakTest {
     void shouldCleanupBrowserReverseMapWhenUnregistered() {
         // Given
         final var mapper = new ObjectMapper();
-        final var registry = new TunnelRegistry(mapper);
+        final var registry = new TunnelRegistry(mapper, mock(TunnelActivation.class));
 
         final var tunnelId = UUID.randomUUID();
         final var accountId = UUID.randomUUID();

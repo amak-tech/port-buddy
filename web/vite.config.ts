@@ -4,13 +4,14 @@ import Prerender from '@prerenderer/rollup-plugin'
 import Renderer from '@prerenderer/renderer-puppeteer'
 import path from 'path'
 import fs from 'fs'
+import { gzipSync } from 'node:zlib'
 import {
   DEFAULT_SITE_ORIGIN,
-  PRIVATE_PATH_PREFIXES,
   absoluteUrl,
   prerenderRoutes,
   sitemapRoutes
 } from './src/config/routes'
+import { resources } from './src/config/resources'
 import { ANCHOR_REDIRECTS, ANCHOR_REDIRECT_SOURCE, docsPage } from './src/config/docs'
 
 const OUT_DIR = 'dist'
@@ -98,7 +99,7 @@ function templatePathFor(route: string): string | null {
   }
   if (route === '/' || route === '/index') return 'public/pages/index.html'
   if (route === '/install') return 'public/pages/install.html'
-  // /docs and its child pages are generated from the docs manifest by docsTemplate().
+  // /docs and its child pages are generated from the docs manifest by pageTemplate().
   if (route === '/privacy') return 'public/pages/privacy.html'
   if (route === '/terms') return 'public/pages/terms.html'
   if (route === '/contacts') return 'public/pages/contacts.html'
@@ -109,16 +110,9 @@ function escapeAttribute(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-/**
- * Builds the head template for a documentation page out of its manifest entry, so a page's title,
- * description, canonical and social tags all come from the same record the sidebar and the sitemap
- * read. Nine near-identical HTML files would only be nine chances to let one drift.
- *
- * og:type is `article` to match the guides: every docs page below the index is prose about one
- * topic, not a site landing page.
- */
-function docsTemplate(route: string, origin: string): string | null {
-  const page = docsPage(route)
+/** Generate canonical and social metadata from the documentation and resource manifests. */
+function pageTemplate(route: string, origin: string): string | null {
+  const page = docsPage(route) ?? Object.values(resources).find(entry => entry.path === route)
   if (!page) {
     return null
   }
@@ -132,7 +126,7 @@ function docsTemplate(route: string, origin: string): string | null {
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${url}" />`,
-    ...(page.path === '/docs' ? [] : ['<meta property="og:type" content="article" />']),
+    ...(['/docs', '/pricing'].includes(page.path) ? [] : ['<meta property="og:type" content="article" />']),
     `<meta name="twitter:title" content="${title}" />`,
     `<meta name="twitter:description" content="${description}" />`,
     `<link rel="canonical" href="${url}" />`
@@ -180,14 +174,13 @@ function buildSitemap(origin: string): string {
 }
 
 function buildRobots(origin: string): string {
-  const disallow = PRIVATE_PATH_PREFIXES.flatMap((prefix) => [`Disallow: ${prefix}$`, `Disallow: ${prefix}/`])
-
   return [
     '# Generated at build time from src/config/routes.ts — do not edit by hand.',
     'User-agent: *',
     'Allow: /',
-    ...disallow,
-    '# Head templates for the prerenderer, not pages.',
+    // Leave account pages crawlable so bots can read their noindex directive.
+    'Disallow: /app$',
+    'Disallow: /app/',    '# Head templates for the prerenderer, not pages.',
     'Disallow: /pages/',
     '',
     `Sitemap: ${origin}/sitemap.xml`,
@@ -235,6 +228,28 @@ function seoAssets(env: Record<string, string>): Plugin {
       }
       return tags
     },
+    generateBundle: {
+      order: 'post',
+      handler(_, bundle) {
+        // Capture the empty app shell before Puppeteer fills index.html with the homepage.
+        const index = bundle['index.html']
+        if (index.type !== 'asset') throw new Error('Missing HTML entry')
+        const shell = index.source.toString()
+          .replace('content="index,follow"', 'content="noindex,nofollow"')
+          .replace(/<link rel="canonical"[^>]*>/g, '')
+          .replace(/<meta (?:name="(?:description|twitter:[^"]+)"|property="og:[^"]+")[^>]*>/g, '')
+        this.emitFile({ type: 'asset', fileName: 'spa.html', source: shell })
+      }
+    },
+    writeBundle(_, bundle) {
+      const outDir = path.join(__dirname, OUT_DIR)
+      // Spring's EncodedResourceResolver negotiates gzip only for these static resources.
+      for (const file of Object.keys(bundle)) {
+        if (!/\.(js|css)$/.test(file)) continue
+        const asset = path.join(outDir, file)
+        fs.writeFileSync(asset + '.gz', gzipSync(fs.readFileSync(asset)))
+      }
+    },
     closeBundle() {
       const outDir = path.join(__dirname, OUT_DIR)
       if (!fs.existsSync(outDir)) {
@@ -257,11 +272,9 @@ export default defineConfig(({ mode }) => {
   const origin = (env.VITE_CANONICAL || '').trim().replace(/\/+$/, '') || DEFAULT_SITE_ORIGIN;
 
   return {
-    define: {
-      'process.env.NODE_ENV': JSON.stringify('development')
-    },
     plugins: [
       react(),
+      seoAssets(env),
       Prerender({
         routes: prerenderRoutes(),
         renderer: new Renderer({
@@ -275,7 +288,7 @@ export default defineConfig(({ mode }) => {
             `<div id="root" data-prerendered-route="${route}">`
           );
 
-          let template = docsTemplate(route, origin);
+          let template = pageTemplate(route, origin);
 
           if (!template) {
             const templatePath = templatePathFor(route);
@@ -304,11 +317,10 @@ export default defineConfig(({ mode }) => {
           return renderedRoute;
         }
       }),
-      seoAssets(env),
     ],
   build: {
-    minify: false,
-    sourcemap: true,
+    minify: true,
+    sourcemap: false,
   },
 };
 });

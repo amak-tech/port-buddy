@@ -25,6 +25,11 @@ export default function Authentication() {
     <DocsPage path="/docs/authentication" lead={LEAD}>
       <section className="mb-16">
         <h2 className="text-2xl font-bold text-white mb-6">Link the CLI to your account</h2>
+        <p className="text-slate-400 mb-6">
+          Run <code>portbuddy 3000</code> in an interactive terminal. On first launch, choose to register
+          with your email and verification code or paste an existing token. To configure a token manually,
+          follow these steps.
+        </p>
         <ol className="space-y-4 text-slate-400 list-decimal list-inside mb-6">
           <li>Log in to your account at <Link to="/login" className="text-indigo-400 hover:underline">portbuddy.dev</Link>.</li>
           <li>Go to the <Link to="/app/tokens" className="text-indigo-400 hover:underline">Tokens</Link> page and generate a new API token.</li>

@@ -21,6 +21,7 @@
  * sitemap.xml and robots.txt from it), so it must stay free of JSX, browser APIs and env access.
  */
 
+import { resources } from './resources'
 import { DOCS_PAGES } from './docs'
 
 /** Used when VITE_CANONICAL is not set (local builds, dev server). */
@@ -45,6 +46,9 @@ export const SITE_ROUTES: readonly SiteRoute[] = [
   { path: '/', prerender: true, sitemap: true, changefreq: 'daily', priority: 1.0 },
   { path: '/install', prerender: true, sitemap: true, changefreq: 'monthly', priority: 0.8 },
   { path: '/docs', prerender: true, sitemap: true, changefreq: 'monthly', priority: 0.8 },
+  ...Object.values(resources).map(({ path }): SiteRoute => ({
+    path, prerender: true, sitemap: true, changefreq: 'monthly', priority: 0.8
+  })),
   // One route per documentation page, derived from the docs manifest so a new page cannot be
   // prerendered without also reaching the sitemap (or the other way round).
   ...DOCS_PAGES.map((page): SiteRoute => ({
@@ -63,7 +67,7 @@ export const SITE_ROUTES: readonly SiteRoute[] = [
 
 /**
  * Path prefixes that must never be indexed: the authenticated dashboard plus the account flows
- * that lead into it. Used for both the `noindex,nofollow` meta tag and robots.txt.
+ * that lead into it. Allow crawlers to read noindex on public login and registration pages.
  */
 export const PRIVATE_PATH_PREFIXES: readonly string[] = [
   '/app',

@@ -1,279 +1,109 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CommandLineIcon, ComputerDesktopIcon } from '@heroicons/react/24/outline'
+import { CommandLineIcon } from '@heroicons/react/24/outline'
 import CodeBlock from '../components/CodeBlock'
-import {
-  BANDWIDTH_POLICY,
-  EXTRA_TUNNEL_NOTE,
-  FREE_TIER_LINE,
-  PLAN_LIST,
-  TCP_SHORT,
-  freeTunnelsLabel,
-  type Plan
-} from '../config/plans'
+import { track } from '../lib/analytics'
+import { BANDWIDTH_POLICY, FREE_TIER_LINE, TCP_SHORT } from '../config/plans'
 import JsonLd from '../lib/seo/JsonLd'
 import { breadcrumbListSchema } from '../lib/seo/schemas'
 
-// Breadcrumbs only: the install steps live behind per-OS tabs, so only the active tab is rendered
-// and a HowTo would describe steps that are not on the page.
 const installSchema = breadcrumbListSchema([
   { name: 'Home', path: '/' },
   { name: 'Installation', path: '/install' }
 ])
 
+const platforms = [
+  { name: 'macOS', method: 'Homebrew', install: 'brew install amak-tech/tap/portbuddy' },
+  { name: 'Linux', method: 'Installation script', install: 'curl -fsSL https://portbuddy.dev/install.sh | sudo bash' },
+  { name: 'Windows', method: 'PowerShell', install: 'iwr https://portbuddy.dev/install.ps1 -useb | iex' },
+  { name: 'Docker', method: 'Docker Hub', install: 'docker pull portbuddy/portbuddy' }
+]
+
 export default function Installation() {
-  const [activeTab, setActiveTab] = useState<'macos' | 'linux' | 'windows' | 'docker'>('macos')
+  const [active, setActive] = useState('macOS')
+  useEffect(() => {
+    const platform = /Windows/i.test(navigator.userAgent) ? 'Windows'
+      : /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent) ? 'Linux' : 'macOS'
+    setActive(platform)
+    track('install_page_view', { platform })
+  }, [])
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="container max-w-4xl py-12 md:py-20">
       <JsonLd data={installSchema} />
-      <div className="flex-1 relative pt-12 pb-12 md:pb-20">
-        {/* Background gradients */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-900/20 via-slate-900/0 to-slate-900/0 pointer-events-none" />
-        
-        <div className="container max-w-4xl relative z-10">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 mb-6">
-              <CommandLineIcon className="w-8 h-8" />
-            </div>
-            <h1 className="text-4xl font-bold text-white mb-4">Install Port Buddy CLI</h1>
-            <p className="text-slate-400 text-lg max-w-2xl mx-auto">
-              Get up and running in seconds. Our CLI is a single static binary with zero dependencies.
-            </p>
-          </div>
-
-          <div className="bg-slate-900/50 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
-            {/* Tab Navigation */}
-            <div className="flex border-b border-slate-800 overflow-x-auto">
-              <TabButton 
-                isActive={activeTab === 'macos'} 
-                onClick={() => setActiveTab('macos')} 
-                label="macOS"
-              />
-              <TabButton 
-                isActive={activeTab === 'linux'} 
-                onClick={() => setActiveTab('linux')} 
-                label="Linux"
-              />
-              <TabButton 
-                isActive={activeTab === 'windows'} 
-                onClick={() => setActiveTab('windows')} 
-                label="Windows"
-              />
-              <TabButton 
-                isActive={activeTab === 'docker'} 
-                onClick={() => setActiveTab('docker')} 
-                label="Docker"
-              />
-            </div>
-
-            {/* Content Area */}
-            <div className="p-4 md:p-8 min-h-[400px]">
-              {activeTab === 'macos' && (
-                <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                  <Step 
-                    title="Install via Homebrew"
-                    description="The easiest way to install on macOS."
-                  >
-                    <CodeBlock code={`brew install amak-tech/tap/portbuddy`} />
-                  </Step>
-                  <Step 
-                    title="Expose your local node.js app"
-                    description="This command will create a secured HTTP tunnel for localhost:3000"
-                  >
-                    <CodeBlock code="portbuddy 3000" />
-                  </Step>
-                </div>
-              )}
-
-              {activeTab === 'linux' && (
-                <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                  <Step
-                      title="Install via Script"
-                      description="The fastest way to install Port Buddy on Linux. Automatically detects your architecture."
-                  >
-                    <CodeBlock code={`curl -sSL https://portbuddy.dev/install.sh | sudo bash`} />
-                  </Step>
-                  <Step 
-                    title="Install via Homebrew"
-                    description="Recommended for Linux users who use Homebrew."
-                  >
-                    <CodeBlock code={`brew install amak-tech/tap/portbuddy`} />
-                  </Step>
-                  <Step
-                    title="Share access to your local PostgreSQL DB"
-                    description="This command will create a TCP tunnel for localhost:5432"
-                  >
-                    <CodeBlock code="portbuddy tcp 5432" />
-                  </Step>
-                  <div className="pt-2">
-                    <p className="text-slate-400">
-                      Need to run in background? <Link to="/docs/run-as-a-service" className="text-indigo-400 hover:text-indigo-300 transition-colors">Run as a Service guide &rarr;</Link>
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {activeTab === 'windows' && (
-                <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                  <Step 
-                    title="Install via PowerShell"
-                    description="The fastest way to install Port Buddy on Windows. This script will download the executable and add it to your PATH."
-                  >
-                    <CodeBlock code={`iwr https://portbuddy.dev/install.ps1 -useb | iex`} />
-                  </Step>
-                  <Step 
-                    title="Direct Download"
-                    description="Download the executable manually and add it to your PATH."
-                  >
-                    <div className="flex flex-col gap-4">
-                      <a 
-                        href="https://github.com/amak-tech/port-buddy/releases/latest" 
-                        className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition-colors w-full md:w-auto"
-                      >
-                        Download latest version
-                      </a>
-                    </div>
-                  </Step>
-                  <Step 
-                    title="Quick Start"
-                    description="Link the CLI to your account and expose your first port."
-                  >
-                    <CodeBlock code="portbuddy init YOUR_API_TOKEN" />
-                  </Step>
-                  <div className="pt-2">
-                    <p className="text-slate-400">
-                      Need to run in background? <Link to="/docs/run-as-a-service" className="text-indigo-400 hover:text-indigo-300 transition-colors">Run as a Service guide &rarr;</Link>
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {activeTab === 'docker' && (
-                <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                  <Step 
-                    title="Pull Docker Image"
-                    description="Get the official Port Buddy image from Docker Hub."
-                  >
-                    <CodeBlock code="docker pull portbuddy/portbuddy" />
-                  </Step>
-                  <Step 
-                    title="Authentication with Docker"
-                    description="To use Port Buddy in Docker, mount your token file. The CLI expects it at /root/.port-buddy/token."
-                  >
-                    <div className="space-y-4">
-                      <p className="text-slate-400 text-sm">First, authenticate on your host machine:</p>
-                      <CodeBlock code="portbuddy init YOUR_API_TOKEN" />
-                      <p className="text-slate-400 text-sm">Then, run with the token mounted:</p>
-                      <CodeBlock code={`docker run -it --rm \\
-  -v ~/.port-buddy/token:/root/.port-buddy/token \\
-  --network host \\
-  portbuddy/portbuddy 3000`} />
-                    </div>
-                  </Step>
-                  <Step 
-                    title="Mounting a Token File Directly"
-                    description="If you have your API token in a file, you can mount it directly."
-                  >
-                    <CodeBlock code={`docker run -it --rm \\
-  -v $(pwd)/my_token.txt:/root/.port-buddy/token \\
-  --network host \\
-  portbuddy/portbuddy 3000`} />
-                  </Step>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="mt-12 grid md:grid-cols-2 gap-6">
-            {PLAN_LIST.map((plan) => (
-              <PlanLimitCard key={plan.id} plan={plan} isPro={plan.id === 'pro'} />
+      <div className="text-center mb-10">
+        <CommandLineIcon className="mx-auto w-10 h-10 text-indigo-400 mb-4" />
+        <h1 className="text-4xl font-bold text-white mb-4">Install Port Buddy CLI</h1>
+        <p className="text-slate-300">Open a free HTTPS tunnel to a local web app. No credit card required.</p>
+      </div>
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/40">
+        <div className="grid grid-cols-2 sm:grid-cols-4 border-b border-slate-800" role="group" aria-label="Platform">
+          {platforms.map(({ name }) => (
+            <button key={name} type="button" aria-pressed={active === name} onClick={() => setActive(name)}
+              className="p-4 text-sm text-slate-400 hover:text-white aria-pressed:bg-indigo-500/15 aria-pressed:text-indigo-200">
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="p-5 md:p-8 space-y-8 text-slate-300 leading-relaxed">
+          <div>
+            {platforms.map(({ name, method, install }) => (
+              <section key={name} hidden={active !== name} className="space-y-3">
+                <h2 className="text-white text-xl font-semibold">{`1. Install for ${name} via ${method}`}</h2>
+                <CodeBlock code={install} onCopy={() => track('install_command_copy', { platform: name })} />
+                {name === 'Linux' && <>
+                  <p>Alternatively, install with Homebrew.</p>
+                  <CodeBlock code={platforms[0].install} onCopy={() => track('install_command_copy', { platform: name })} />
+                </>}
+                {name !== 'Docker' && (
+                  <a className="inline-block text-indigo-300 hover:underline" href="https://github.com/amak-tech/port-buddy/releases/latest"
+                    onClick={() => track('cli_download_click', { platform: name })}>
+                    Download a binary from GitHub instead →
+                  </a>
+                )}
+              </section>
             ))}
           </div>
-
-          {/* Someone who installed the CLI to expose a database hits `portbuddy tcp` next, so the
-              price belongs here rather than only on the pricing page. */}
-          <p className="mt-6 text-sm text-slate-400">
-            {`${FREE_TIER_LINE} ${TCP_SHORT}. ${BANDWIDTH_POLICY}`}
-          </p>
-
-          <div className="mt-12 grid md:grid-cols-3 gap-6">
-            <InfoCard 
-              title="Auto-Updates" 
-              description="The CLI automatically checks for updates and notifies you when a new version is available."
-            />
-            <InfoCard 
-              title="Cross-Platform" 
-              description="Native binaries for macOS (Intel/Apple Silicon), Linux (x64/ARM), and Windows."
-            />
-            <InfoCard 
-              title="Zero Config" 
-              description="Smart defaults mean you rarely need to touch a config file. It just works."
-            />
-          </div>
-
+          <section className="space-y-3">
+            <h2 className="text-white text-xl font-semibold">2. Start a free HTTP tunnel</h2>
+            <p>Keep your app running on port 3000. In a second terminal, run the command below, replacing 3000 with your port.</p>
+            <details className="text-sm">
+              <summary className="cursor-pointer text-indigo-300">Need a sample app?</summary>
+              <p className="my-3">With Python 3 installed, run this in a new, empty directory. Files in that directory will be public. On Windows use <code>py</code> in place of <code>python3</code>.</p>
+              <CodeBlock code="python3 -m http.server 3000 --bind 127.0.0.1" />
+            </details>
+            <div hidden={active === 'Docker'}><CodeBlock code="portbuddy 3000" /></div>
+            <div hidden={active !== 'Docker'} className="space-y-3">
+              <p>On Linux, use host networking. The named volume keeps your credentials across restarts.</p>
+              <CodeBlock code="docker run -it --rm --network host -v portbuddy-config:/root/.port-buddy portbuddy/portbuddy 3000" />
+              <p>For Docker Desktop, use the host alias. Your app must accept connections from Docker.</p>
+              <CodeBlock code="docker run -it --rm -v portbuddy-config:/root/.port-buddy portbuddy/portbuddy host.docker.internal:3000" />
+              <details>
+                <summary className="cursor-pointer text-indigo-300">Already have a token file on Linux?</summary>
+                <CodeBlock code="docker run -it --rm --network host -v ~/.port-buddy/token:/root/.port-buddy/token:ro portbuddy/portbuddy 3000" />
+              </details>
+            </div>
+          </section>
+          <section className="space-y-3">
+            <h2 className="text-white text-xl font-semibold">3. Sign in once</h2>
+            <p>On first launch, choose <strong>Register a new account</strong> in the terminal. Enter your email, verification code and a password. Already registered? Choose the token option and paste a key from <Link className="text-indigo-300" to="/app/tokens">Tokens</Link>.</p>
+            <Link className="text-indigo-300 hover:underline" to="/docs/authentication">Manual setup with portbuddy init →</Link>
+          </section>
+          <section className="space-y-3">
+            <h2 className="text-white text-xl font-semibold">4. Open your public URL</h2>
+            <p>Open the HTTPS address printed by the CLI in your browser. You should see your local app. Keep the terminal open while sharing and press Ctrl+C to stop.</p>
+            <p className="text-sm text-slate-400">Anyone with the URL can reach your app. For private demos, <Link className="text-indigo-300" to="/docs/private-tunnels">set a passcode</Link>.</p>
+          </section>
         </div>
       </div>
-    </div>
-  )
-}
-
-function TabButton({ isActive, onClick, label }: { isActive: boolean, onClick: () => void, label: string }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex-1 px-6 py-4 text-sm font-medium transition-all relative ${
-        isActive 
-          ? 'text-white bg-slate-800/50' 
-          : 'text-slate-400 hover:text-white hover:bg-slate-800/30'
-      }`}
-    >
-      {label}
-      {isActive && (
-        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500"></div>
-      )}
-    </button>
-  )
-}
-
-function Step({ title, description, children }: { title: string, description: string, children: React.ReactNode }) {
-  return (
-    <div>
-      <h3 className="text-lg font-semibold text-white mb-1">{title}</h3>
-      <p className="text-slate-400 text-sm mb-4">{description}</p>
-      {children}
-    </div>
-  )
-}
-
-function InfoCard({ title, description }: { title: string, description: string }) {
-  return (
-    <div className="bg-slate-900/30 border border-slate-800 rounded-xl p-6">
-      <h4 className="text-white font-medium mb-2 flex items-center gap-2">
-        <ComputerDesktopIcon className="w-5 h-5 text-indigo-500" />
-        {title}
-      </h4>
-      <p className="text-slate-400 text-sm leading-relaxed">
-        {description}
-      </p>
-    </div>
-  )
-}
-
-function PlanLimitCard({ plan, isPro }: { plan: Plan, isPro?: boolean }) {
-  return (
-    <div className={`relative p-6 rounded-2xl border ${isPro ? 'border-indigo-500/30 bg-indigo-500/5' : 'border-slate-800 bg-slate-900/30'}`}>
-      <div className="flex justify-between items-start mb-4">
-        <div>
-          <h4 className="text-lg font-bold text-white mb-1">{`${plan.name} Plan`}</h4>
-          <div className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-            {freeTunnelsLabel(plan)}
-          </div>
+      <div className="mt-8 text-sm text-slate-400 space-y-3">
+        <p>{`${FREE_TIER_LINE} ${TCP_SHORT}. ${BANDWIDTH_POLICY}`}</p>
+        <div className="flex flex-wrap gap-5 text-indigo-300">
+          <Link to="/pricing">Compare plans →</Link>
+          <Link to="/docs/run-as-a-service">Run as a service →</Link>
+          <Link to="/docs/http-tunnels">HTTP tunnel options →</Link>
         </div>
       </div>
-      <p className="text-slate-400 text-sm leading-relaxed">
-        {`${plan.shortTagline} ${EXTRA_TUNNEL_NOTE}`}
-      </p>
     </div>
   )
 }

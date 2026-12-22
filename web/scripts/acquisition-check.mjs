@@ -1,0 +1,129 @@
+// Run against a local gateway serving the production build. No live auth or payments.
+import assert from 'node:assert/strict'
+import puppeteer from 'puppeteer'
+
+const origin = process.argv[2] || 'http://127.0.0.1:19454'
+assert.equal(new URL(origin).hostname, '127.0.0.1')
+const browser = await puppeteer.launch({ headless: true })
+try {
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror', error => errors.push(page.url() + " " + error.message))
+  await page.setRequestInterception(true)
+  page.on('request', request => {
+    const url = new URL(request.url())
+    if (url.origin !== origin) return request.abort()
+    if (url.pathname === '/api/users/me/accounts') {
+      return request.respond({ contentType: 'application/json', body: '[]' })
+    }
+    if (url.pathname === '/oauth2/authorization/google') {
+      return request.respond({ status: 302, headers: { location: origin + '/auth/callback#token=local.eyJ1aWQiOiJ0ZXN0In0.test' } })
+    }
+    if (url.pathname === '/api/users/me/details') {
+      return request.respond({ contentType: 'application/json', body: JSON.stringify({
+        user: { id: 'test', roles: ['ACCOUNT_ADMIN'], email: 'test@example.org' },
+        account: { plan: 'PRO', baseTunnels: 1, extraTunnels: 0, tcpEnabled: false }
+      }) })
+    }
+    if (request.method() !== 'GET' || url.pathname.startsWith('/api/')) {
+      errors.push('Unexpected request ' + url.pathname)
+      return request.abort()
+    }
+    return request.continue()
+  })
+  const visit = async path => {
+    const response = await page.goto(origin + path, { waitUntil: 'load' })
+    assert.equal(response.status(), 200)
+    return response
+  }
+  const hasEvent = name => page.evaluate(event => window.dataLayer.some(args =>
+    args[0] === 'event' && args[1] === event), name)
+  const fits = async () => assert.equal(await page.evaluate(() =>
+    document.documentElement.scrollWidth <= innerWidth), true, page.url())
+
+  for (const path of ['/login', '/register', '/forgot-password', '/reset-password']) {
+    const response = await visit(path)
+    assert.equal(response.headers()['x-robots-tag'], 'noindex')
+    assert.doesNotMatch(await response.text(), /data-prerendered-route/)
+  }
+
+  for (const width of [360, 1366]) {
+    await page.setViewport({ width, height: 850 })
+    const response = await visit('/')
+    assert.equal(response.headers()['x-robots-tag'], undefined)
+    const asset = await page.$eval('script[type="module"]', script => script.src)
+    assert.equal(new URL(asset).origin, origin)
+    const compressed = await fetch(asset, { headers: { 'Accept-Encoding': 'gzip' } })
+    assert.equal(compressed.headers.get('content-encoding'), 'gzip')
+    assert.match(compressed.headers.get('cache-control'), /immutable/)
+    assert.equal((await compressed.text()).length > 0, true)
+    await page.click('[aria-label="Tunnel examples"] button:last-child')
+    await page.waitForSelector('[aria-label="Tunnel examples"] button:last-child[aria-pressed="true"]')
+    assert.ok(await hasEvent('select_example'))
+    await page.click('#pricing summary')
+    await fits()
+    await visit('/install')
+    await page.waitForFunction(() => window.dataLayer.some(args => args[1] === 'install_page_view'))
+    for (const button of await page.$$('[aria-label="Platform"] button')) {
+      await button.click()
+      await fits()
+      const content = await page.evaluate(() => document.body.innerText)
+      assert.doesNotMatch(content, /tcp 5432/)
+      assert.match(content, /portbuddy 3000/)
+    }
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {value: {writeText: async () => {}}}))
+    await page.click('section:not([hidden]) button[aria-label="Copy to clipboard"]')
+    assert.ok(await hasEvent('install_command_copy'))
+  }
+
+  // Every resource should be discoverable without JS and independently served by the gateway.
+  const home = await visit('/')
+  const links = [...new Set([...((await home.text()).matchAll(/href="(\/(?:pricing|self-hosting|ngrok-alternative|use-cases\/[^"]+|compare\/[^"]+))"/g))].map(match => match[1]))]
+  assert.ok(links.length >= 10, 'Missing homepage links to resources')
+  const paths = [...links, '/docs/guides/minecraft-server', '/docs/guides/hytale-server']
+  await page.setViewport({ width: 360, height: 800 })
+  for (const path of paths) {
+    const response = await visit(path)
+    const html = await response.text()
+    assert.ok(html.includes('data-prerendered-route="' + path + '"'), path)
+    assert.equal(response.headers()['x-robots-tag'], undefined)
+    await page.waitForSelector('h1')
+    await fits()
+    assert.equal(await page.$$eval('h1', items => items.length), 1)
+    assert.equal(await page.$eval('link[rel="canonical"]', link => new URL(link.href).pathname), path)
+  }
+  for (const prefix of ['/compare/', '/use-cases/']) {
+    assert.equal((await fetch(origin + prefix + 'unknown')).status, 404)
+  }
+  await visit('/use-cases/webhook-testing')
+  await page.click('a[href="/use-cases/stripe-webhooks"]')
+  await page.waitForFunction(() => document.title.includes('Stripe'))
+  assert.equal(await page.$eval('meta[property="og:url"]', meta => new URL(meta.content).pathname), '/use-cases/stripe-webhooks')
+
+  for (const offer of ['developer', 'team']) {
+    await page.evaluate(() => localStorage.clear())
+    await visit('/')
+    await page.click('#pricing a[href*="' + offer + '"]')
+    await page.waitForSelector('a[href^="/login?from="]')
+    assert.ok(await hasEvent('select_plan'))
+    assert.match(await page.evaluate(() => document.body.innerText), /Review the plan before paying/)
+    await page.click('a[href^="/login?from="]')
+    await page.waitForFunction(() => location.pathname === '/login')
+    assert.equal(new URL(page.url()).searchParams.get('from'), '/app/billing?offer=' + offer)
+    if (offer === 'team') {
+      await page.click('button[aria-label="Sign in with Google"]')
+    } else {
+      await page.evaluate(() => localStorage.setItem('pb_token', 'local.' + btoa('{"uid":"test"}') + '.test'))
+      await page.reload()
+    }
+    await page.waitForFunction(() => document.body.innerText.includes('Total Monthly'))
+    assert.equal(page.url(), origin + '/app/billing?offer=' + offer)
+    const text = await page.evaluate(() => document.body.innerText)
+    if (offer === 'developer') assert.match(text, /\+5 \(\$5\/mo\)/)
+    else assert.match(text, /You selected Team/)
+  }
+  assert.deepEqual(errors, [])
+  console.log('Acquisition checks passed')
+} finally {
+  await browser.close()
+}

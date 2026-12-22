@@ -20,8 +20,8 @@
  *   node scripts/seo-check.mjs            # full audit, renders the private routes in Chromium
  *   node scripts/seo-check.mjs --no-browser
  *
- * Public routes are read from dist/sitemap.xml and private ones from the Disallow rules in
- * dist/robots.txt, so the script has no route list of its own to fall out of date.
+ * Public routes come from dist/sitemap.xml. Publicly reachable account routes need noindex
+ * even though they are deliberately crawlable.
  *
  * Exits non-zero on any failure, which is what makes it useful in CI.
  */
@@ -205,9 +205,9 @@ function checkJsonLd(html, pathname) {
     ? ['SoftwareApplication', 'Organization', 'WebSite', 'FAQPage']
     : pathname.startsWith('/docs/guides/')
       ? ['BreadcrumbList', 'HowTo']
-      : pathname === '/install' || pathname === '/docs' || pathname.startsWith('/docs/')
-        ? ['BreadcrumbList']
-        : []
+      : pathname === '/pricing'
+        ? ['BreadcrumbList', 'SoftwareApplication']
+        : ['/contacts', '/terms', '/privacy'].includes(pathname) ? [] : ['BreadcrumbList']
 
   if (blocks.length === 0) {
     // Legal/contact pages carry no structured data by design; only flag the pages that need it.
@@ -378,7 +378,7 @@ function internalHrefs(html) {
 
 /**
  * A link resolves when it is a page in the sitemap, a static file in dist/, or one of the
- * client-only routes robots.txt disallows (the dashboard and the account flows).
+ * client-only routes excluded from the sitemap (the dashboard and the account flows).
  */
 function makeLinkResolver(sitemapPaths, privatePrefixes) {
   return (href) => {
@@ -569,30 +569,38 @@ function checkTcpPricing(pages) {
   return problems
 }
 
-/**
- * The gateway serves the prerendered HTML from an enumerated route, so a docs page that is in the
- * sitemap but not in that list would 404 in production however well it builds.
- */
-function checkGatewayRoutes(docsPaths) {
+// Match enumerated gateway routes against the sitemap in both directions.
+// The homepage and game guides have their own non-enumerated route predicates.
+function checkGatewayRoutes(sitemapPaths) {
   const config = path.join(REPO, 'gateway', 'src', 'main', 'resources', 'application.yml')
-  if (!fs.existsSync(config)) {
-    return ['gateway/src/main/resources/application.yml not found; docs routes were not verified']
+  const yaml = fs.readFileSync(config, 'utf8')
+  const served = new Set()
+  for (const match of yaml.matchAll(/Path=(\/(?:[a-z-]+\/)?)\{page:([^}]+)\}/g)) {
+    for (const slug of match[2].split('|')) served.add(match[1] + slug.trim())
   }
-
-  const match = fs.readFileSync(config, 'utf8').match(/Path=\/docs\/\{page:([^}]+)\}/)
-  if (!match) {
-    return ['the gateway has no /docs/{page:…} route; the new docs pages would 404 in production']
-  }
-
-  const served = new Set(match[1].split('|').map((name) => `/docs/${name.trim()}`))
   const problems = []
-  for (const docsPath of docsPaths) {
-    if (!served.has(docsPath)) problems.push(`the gateway does not serve ${docsPath} (add it to static_docs_route)`)
+  for (const route of sitemapPaths) {
+    if (route !== '/' && !route.startsWith('/docs/guides/') && !served.has(route)) {
+      problems.push(`the gateway does not serve ${route}`)
+    }
   }
-  for (const servedPath of served) {
-    if (!docsPaths.includes(servedPath)) problems.push(`the gateway serves ${servedPath}, which is not in the sitemap`)
+  for (const route of served) {
+    if (!sitemapPaths.has(route)) problems.push(`gateway route missing from sitemap: ${route}`)
   }
   return problems
+}
+
+function checkReachability(pages) {
+  const links = new Map(pages.map(({ pathname, html }) => [pathname, internalHrefs(html)]))
+  const reached = new Set(['/'])
+  for (const route of reached) {
+    for (const href of links.get(route) ?? []) {
+      const target = href.split(/[?#]/)[0].replace(/\/+$/, '') || '/'
+      if (links.has(target)) reached.add(target)
+    }
+  }
+  return [...links.keys()].filter(route => !reached.has(route))
+    .map(route => `no path of internal links from homepage to ${route}`)
 }
 
 // --- private routes: rendered in Chromium, since they are client-side only ---
@@ -618,7 +626,7 @@ function serveDist() {
     const pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname)
     let file = path.join(DIST, pathname)
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html')
-    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(DIST, 'index.html')
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(DIST, 'spa.html')
     response.writeHead(200, { 'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream' })
     fs.createReadStream(file).pipe(response)
   })
@@ -701,8 +709,13 @@ async function main() {
   }
 
   const sitemapPaths = new Set(urls.map((url) => pathnameOf(url).replace(/\/+$/, '') || '/'))
-  const privatePrefixes = [...new Set(disallowed.map((rule) => rule.replace(/[$/]+$/, '')))]
-    .filter((prefix) => prefix.startsWith('/') && prefix !== '/')
+  const privatePrefixes = ['/app', '/login', '/register', '/auth', '/forgot-password', '/reset-password', '/passcode', '/accept-invite']
+  const shell = readDist('spa.html')
+  failures.push(...checkRobotsMeta(shell, 'noindex,nofollow').problems.map(problem => 'spa.html: ' + problem))
+  if (shell.includes('data-prerendered-route') || shell.includes('rel="canonical"')) failures.push('spa.html includes homepage markup')
+  for (const prefix of privatePrefixes.slice(1)) {
+    if (disallowed.some(rule => rule.replace(/[$/]+$/, '') === prefix)) failures.push(prefix + ' blocks noindex discovery')
+  }
   const resolves = makeLinkResolver(sitemapPaths, privatePrefixes)
 
   const seenTitles = new Map()
@@ -768,20 +781,17 @@ async function main() {
 
   // Sitewide checks: the anchor shim, the links left in the repository, and the gateway's route
   // list. None of them belong to a single page, so they are reported outside the table.
-  const docsPaths = [...sitemapPaths].filter((pathname) => pathname.startsWith('/docs/') && !pathname.startsWith('/docs/guides/'))
   const sitewide = [
     ...checkAnchorRedirects(resolves),
     ...checkNoDocsAnchors(),
-    ...checkGatewayRoutes(docsPaths),
+    ...checkGatewayRoutes(sitemapPaths),
+    ...checkReachability(rendered),
     ...checkTcpPricing(rendered)
   ]
   failures.push(...sitewide)
 
   if (USE_BROWSER) {
-    const privatePaths = [...new Set(disallowed
-      .filter((rule) => rule.endsWith('$'))
-      .map((rule) => rule.slice(0, -1)))]
-    for (const result of await checkPrivateRoutes(privatePaths)) {
+    for (const result of await checkPrivateRoutes(privatePrefixes)) {
       rows.push({
         route: result.route,
         results: { robots: result.problems.length === 0 ? 'pass' : 'FAIL' }
@@ -795,7 +805,7 @@ async function main() {
   printTable(rows)
 
   console.log(`\nrobots.txt: ${robots.split('\n').filter(Boolean).length} directives, sitemap.xml: ${urls.length} URLs`)
-  console.log(`sitewide: anchor shim, ${docsPaths.length} docs routes, repo-wide anchor grep — ${sitewide.length === 0 ? 'pass' : `${sitewide.length} problem(s)`}`)
+  console.log(`sitewide: anchor shim, gateway routes, internal reachability, repo-wide anchor grep — ${sitewide.length === 0 ? 'pass' : `${sitewide.length} problem(s)`}`)
 
   if (thin.length > 0) {
     // Advisory, not a failure: a short page is an editorial call, and failing the build on one

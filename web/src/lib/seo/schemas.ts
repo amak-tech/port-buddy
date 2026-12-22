@@ -13,7 +13,7 @@
  *
  */
 
-import { PLAN_LIST, PRICE_CURRENCY, type Plan } from '../../config/plans'
+import { OFFERS, PRICE_CURRENCY, type Offer } from '../../config/plans'
 import {
   DISCORD_URL,
   GITHUB_URL,
@@ -36,14 +36,14 @@ const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`
 const WEBSITE_ID = `${SITE_ORIGIN}/#website`
 const SOFTWARE_ID = `${SITE_ORIGIN}/#software`
 
-function planOffer(plan: Plan): JsonLdObject {
+function planOffer(plan: Offer): JsonLdObject {
   const price = String(plan.priceMonthly)
   return {
     '@type': 'Offer',
     name: plan.name,
     price,
     priceCurrency: PRICE_CURRENCY,
-    url: `${canonicalUrl('/')}/#pricing`,
+    url: canonicalUrl('/pricing'),
     availability: 'https://schema.org/InStock',
     priceSpecification: {
       '@type': 'UnitPriceSpecification',
@@ -66,7 +66,7 @@ export function softwareApplicationSchema(description: string): JsonLdObject {
     operatingSystem: 'macOS, Linux, Windows',
     description,
     url: canonicalUrl('/'),
-    offers: PLAN_LIST.map(planOffer),
+    offers: OFFERS.map(planOffer),
     publisher: { '@id': ORGANIZATION_ID }
   }
 }

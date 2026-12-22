@@ -70,8 +70,8 @@ Same mechanism as `robots.txt` and `sitemap.xml`, which are generated into `dist
 - [ ] Submit the sitemap: **Sitemaps** → `https://portbuddy.dev/sitemap.xml`.
 - [ ] Run **URL Inspection** on `https://portbuddy.dev` and check the "Live URL" tab renders the
       pricing table.
-- [ ] **Robots.txt Tester**: confirm Bing reads the generated file and that the account paths are
-      blocked.
+- [ ] **Robots.txt Tester**: confirm that /app/ is blocked and /login and /register can be
+      crawled to read their noindex directives.
 - [ ] Turn on **IndexNow** if you want pushes on deploy (optional; needs an API key in the repo).
 
 ## After both are verified

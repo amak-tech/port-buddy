@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuthDestination } from '../auth/useAuthDestination'
 import { useAuth } from '../auth/AuthContext'
 import { ArrowLeftIcon, ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/outline'
 
 export default function Login() {
-  const { user, loading, loginWithGoogle, loginWithGithub, loginWithEmail } = useAuth()
-  const navigate = useNavigate()
-  const location = useLocation() as any
+  const { loginWithGoogle, loginWithGithub, loginWithEmail } = useAuth()
+  const { returnQuery, rememberDestination, offerMessage } = useAuthDestination()
   
   const [showEmail, setShowEmail] = useState(false)
   const [email, setEmail] = useState('')
@@ -14,38 +14,13 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    // After refresh completes and user exists, redirect to intended page or /app.
-    if (!loading && user) {
-      const params = new URLSearchParams(location?.search || '')
-      const fromQuery = params.get('from')
-      const fromState = location?.state?.from?.pathname
-      const fromStorage = localStorage.getItem('pb_login_from')
-      
-      const to = (fromQuery && typeof fromQuery === 'string') ? fromQuery : (fromState || fromStorage || '/app')
-      
-      // Clean up storage
-      localStorage.removeItem('pb_login_from')
-      
-      navigate(to, { replace: true })
-    }
-  }, [user, loading, navigate, location])
-
   const handleGoogleLogin = () => {
-    // Save current 'from' to localStorage because OAuth redirect will lose React state
-    const from = location?.state?.from?.pathname
-    if (from) {
-      localStorage.setItem('pb_login_from', from)
-    }
+    rememberDestination()
     loginWithGoogle()
   }
   
   const handleGithubLogin = () => {
-    // Save current 'from' to localStorage because OAuth redirect will lose React state
-    const from = location?.state?.from?.pathname
-    if (from) {
-      localStorage.setItem('pb_login_from', from)
-    }
+    rememberDestination()
     loginWithGithub()
   }
 
@@ -84,7 +59,7 @@ export default function Login() {
             </Link>
             <h1 className="text-3xl font-black text-white mb-3 tracking-tight">Welcome back</h1>
             <p className="text-slate-400 text-sm font-medium">
-              Manage your tunnels and domains.
+              {offerMessage || 'Manage your tunnels and domains.'}
             </p>
           </div>
 
@@ -185,7 +160,7 @@ export default function Login() {
                   </Link>
                   <p className="text-sm text-slate-400">
                     Don't have an account?{' '}
-                    <Link to="/register" className="text-jb-blue hover:text-jb-blue/80 font-bold transition-colors">
+                    <Link to={'/register' + returnQuery} className="text-jb-blue hover:text-jb-blue/80 font-bold transition-colors">
                       Sign up
                     </Link>
                   </p>

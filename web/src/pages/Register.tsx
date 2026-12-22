@@ -2,15 +2,15 @@
  * Copyright (c) 2026 AMAK Inc. All rights reserved.
  */
 
-import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuthDestination } from '../auth/useAuthDestination'
 import { useAuth } from '../auth/AuthContext'
 import { ArrowLeftIcon } from '@heroicons/react/24/outline'
 
 export default function Register() {
-  const { loading, user, loginWithGoogle, loginWithGithub, requestRegisterOtp, register } = useAuth()
-  const navigate = useNavigate()
-  const location = useLocation() as any
+  const { loginWithGoogle, loginWithGithub, requestRegisterOtp, register } = useAuth()
+  const { returnQuery, rememberDestination, offerMessage } = useAuthDestination()
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -19,17 +19,6 @@ export default function Register() {
   const [step, setStep] = useState<'details' | 'verify'>('details')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!loading && user) {
-      const params = new URLSearchParams(location?.search || '')
-      const fromQuery = params.get('from')
-      const fromState = location?.state?.from?.pathname
-      
-      const to = (fromQuery && typeof fromQuery === 'string') ? fromQuery : (fromState || '/app')
-      navigate(to, { replace: true })
-    }
-  }, [user, loading, navigate, location])
 
   const handleSendCode = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -59,10 +48,12 @@ export default function Register() {
   }
 
   const handleGoogleLogin = () => {
+    rememberDestination()
     loginWithGoogle()
   }
 
   const handleGithubLogin = () => {
+    rememberDestination()
     loginWithGithub()
   }
 
@@ -87,7 +78,7 @@ export default function Register() {
             <h1 className="text-2xl font-bold text-white mb-2">Create an account</h1>
             <p className="text-slate-400 text-sm">
               {step === 'details'
-                ? 'Start sharing your local ports securely.'
+                ? offerMessage || 'Start sharing your local ports securely.'
                 : `Enter the 4-digit code we sent to ${email}.`}
             </p>
           </div>
@@ -242,7 +233,7 @@ export default function Register() {
           <div className="mt-6 text-center">
             <p className="text-sm text-slate-400">
               Already have an account?{' '}
-              <Link to="/login" className="text-indigo-400 hover:text-indigo-300 font-medium">
+              <Link to={'/login' + returnQuery} className="text-indigo-400 hover:text-indigo-300 font-medium">
                 Log in
               </Link>
             </p>

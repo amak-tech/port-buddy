@@ -16,12 +16,15 @@ package tech.amak.portbuddy.server.tunnel;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -51,6 +54,7 @@ public class TunnelRegistry {
     public static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(30);
 
     private final ObjectMapper mapper;
+    private final TunnelActivation activation;
 
     /**
      * Registers a WebSocket session for a given tunnel entity by associating it with a newly created
@@ -154,8 +158,15 @@ public class TunnelRegistry {
         }
         final var future = tunnel.pending()
             .get(response.getId());
-        if (future != null) {
-            future.complete(response);
+        final var status = response.getStatus();
+        if (future != null && future.complete(response) && status != null && status >= 200 && status < 400
+            && tunnel.successReported.compareAndSet(false, true)) {
+            try {
+                activation.recordSuccess(tunnelId, OffsetDateTime.now());
+            } catch (final TaskRejectedException e) {
+                tunnel.successReported.set(false);
+                log.warn("Could not schedule HTTP tunnel activation", e);
+            }
         }
     }
 
@@ -313,6 +324,7 @@ public class TunnelRegistry {
     @RequiredArgsConstructor
     public static class Tunnel {
 
+        private final AtomicBoolean successReported = new AtomicBoolean();
         private final String subdomain;
         private final UUID tunnelId;
         private final UUID accountId;

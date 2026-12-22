@@ -40,12 +40,20 @@
     <meta name="twitter:image" content="%VITE_CANONICAL%/og-image.png" />
 
     <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-DX4T53QL62"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
-      gtag('config', 'G-DX4T53QL62');
+      if (location.hostname === 'portbuddy.dev') {
+        const tag = document.createElement('script');
+        tag.async = true;
+        tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-DX4T53QL62';
+        document.head.appendChild(tag);
+        gtag('config', 'G-DX4T53QL62', {
+          page_location: location.origin + location.pathname,
+          page_referrer: document.referrer.split(/[?#]/)[0]
+        });
+      }
     </script>
 
     <!--

@@ -167,6 +167,7 @@ public class TunnelService {
 
     private void checkTcpAllowed(final AccountEntity account) {
         if (!isTcpEnabled(account)) {
+            log.info("event=tcp_upgrade_required");
             throw new SubscriptionException(tcpUpgradeMessage());
         }
     }

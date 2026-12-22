@@ -18,7 +18,6 @@ import CodeBlock from '../../../components/CodeBlock'
 import DocsPage from '../DocsPage'
 import {
   BANDWIDTH_POLICY,
-  NGROK_COMPARISON_LINE,
   TCP_ENTITLEMENT_DETAIL,
   TCP_LONG
 } from '../../../config/plans'
@@ -44,7 +43,7 @@ export default function TcpTunnels() {
         <h2 className="text-2xl font-bold text-white mb-6">What it costs</h2>
         <p className="text-slate-400 mb-4">{TCP_ENTITLEMENT_DETAIL}</p>
         <p className="text-slate-400 mb-4">{BANDWIDTH_POLICY}</p>
-        <p className="text-slate-500 text-sm">{NGROK_COMPARISON_LINE}</p>
+        <Link to="/ngrok-alternative" className="text-indigo-300 hover:underline">Compare TCP addresses with ngrok →</Link>
       </section>
 
       <section className="mb-16">

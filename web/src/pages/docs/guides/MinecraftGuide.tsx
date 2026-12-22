@@ -13,16 +13,19 @@
  *
  */
 
+import { TCP_MIN_PRICE_LABEL } from '../../../config/plans'
 import GuideArticle, { type GuideDef } from './GuideArticle'
 
 const guide: GuideDef = {
   path: '/docs/guides/minecraft-server',
-  title: 'Hosting a Minecraft Server',
+  title: 'Host Minecraft without port forwarding',
   intro: 'Learn how to expose your local Minecraft server to the internet using Port Buddy, allowing your '
-    + 'friends to join without port forwarding or configuring your router.',
+    + 'friends to join without port forwarding or configuring your router. '
+    + `Bedrock uses UDP and fits the free plan. Java uses TCP, starting at ${TCP_MIN_PRICE_LABEL}.`,
   prerequisites: [
     'A running Minecraft Server (Java or Bedrock Edition) on your local machine.',
-    'Port Buddy CLI installed and authenticated.'
+    'Port Buddy CLI installed and authenticated on the server computer.',
+    'A matching game client for testing. Choose the section for your edition and skip the other one.'
   ],
   sections: [
     {
@@ -31,7 +34,7 @@ const guide: GuideDef = {
       steps: [
         {
           name: 'Start your Minecraft Server',
-          text: 'Ensure your server is running and accessible locally (usually at `localhost:25565`).'
+          text: 'Open server.properties and check `server-port`. Join from a Java client on the same computer first. If you changed the default, use the configured port in the next command.'
         },
         {
           name: 'Expose the port',
@@ -53,7 +56,7 @@ const guide: GuideDef = {
       steps: [
         {
           name: 'Start your Bedrock Server',
-          text: 'Ensure your server is running locally.'
+          text: 'Start the dedicated Bedrock server. Check its configured IPv4 port and join locally before testing the public address. Use a client that supports adding external servers.'
         },
         {
           name: 'Expose the port',
@@ -62,7 +65,20 @@ const guide: GuideDef = {
         },
         {
           name: 'Connect',
-          text: 'Share the generated address and port with your friends. They can add it to their server list.'
+          text: 'In Add Server, enter the hostname and public port in separate fields. For an address like `net-proxy-1.portbuddy.dev:42123`, the port to give players is `42123`. The local port stays at 19132.'
+        }
+      ]
+    },
+    {
+      name: 'Verify the connection',
+      steps: [
+        {
+          name: 'Test from another network',
+          text: 'Have a friend join while you watch the server console. Keep both the CLI and game process running. Behind CGNAT, give friends the public relay address printed by Port Buddy. Your router address will not reach the tunnel.'
+        },
+        {
+          name: 'If the client times out',
+          text: 'Check the edition, protocol and public port in that order. If the server logs a join attempt but rejects it, check client versions, mods and the player allowlist. A voice chat plugin may require a separate UDP port and another tunnel slot.'
         }
       ]
     }

@@ -13,6 +13,7 @@
  *
  */
 
+import { Link } from 'react-router-dom'
 import { Fragment } from 'react'
 import { BookOpenIcon } from '@heroicons/react/24/outline'
 import CodeBlock from '../../../components/CodeBlock'
@@ -134,6 +135,10 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
         </ul>
       </section>
 
+      <div className="flex flex-wrap gap-5 mb-10 text-indigo-300">
+        <Link to="/install">Install the CLI →</Link>
+        <Link to="/pricing">Compare tunnel plans →</Link>
+      </div>
       {guide.sections.map((section) => (
         <section key={section.name} className="mb-16">
           <h2 className="text-2xl font-bold text-white mb-6">{section.name}</h2>
@@ -155,7 +160,7 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
               )}
               {step.resultText && <p className="text-slate-400 mb-4">{step.resultText}</p>}
               {step.resultOutput && (
-                <div className="bg-slate-950 border border-slate-800 rounded-lg p-4 font-mono text-sm text-slate-300 mb-6">
+                <div className="bg-slate-950 border border-slate-800 rounded-lg p-4 font-mono text-sm break-all text-slate-300 mb-6">
                   {step.resultOutput}
                 </div>
               )}
@@ -163,6 +168,14 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
           ))}
         </section>
       ))}
+      <nav aria-label="Game server resources" className="flex flex-wrap gap-5 text-indigo-300">
+        <Link to="/compare/playit-gg">Port Buddy vs playit.gg</Link>
+        {guide.path === '/docs/guides/hytale-server' && (
+          <a href="https://support.hytale.com/hc/en-us/articles/45326769420827-Hytale-Server-Manual">Hytale server manual</a>
+        )}
+        <Link to="/docs/udp-tunnels">UDP and reserved ports</Link>
+        <Link to="/docs/run-as-a-service">Keep the tunnel running</Link>
+      </nav>
     </>
   )
 }
