@@ -16,6 +16,7 @@
 import { t } from '../../../i18n'
 import Link from '../../../components/SiteLink'
 import CodeBlock from '../../../components/CodeBlock'
+import { SERVICE_GUIDES, TCP_GROUPS } from '../../../config/serviceGuides'
 import DocsPage from '../DocsPage'
 import {
   BANDWIDTH_POLICY,
@@ -30,12 +31,31 @@ export default function TcpTunnels() {
     <DocsPage path="/docs/tcp-tunnels" lead={LEAD}>
       <section className="mb-16">
         <h2 className="text-2xl font-bold text-ink mb-6">{t("Usage")}</h2>
-        <CodeBlock code="portbuddy tcp 5432" />
-        <p className="text-muted mt-4">
-          {t("This command exposes your local PostgreSQL database on port 5432. You will get an address like") + " "}
-          <code className="text-brand">net-proxy-3.portbuddy.dev:43452</code>
-          {" " + t("— a host and a port, not a URL. There is no TLS and no hostname routing at this layer: whatever your local service speaks is what arrives, byte for byte.")}
+        <p className="text-muted mb-4">
+          {t("For a first connection use a dedicated SSH server with key-only access and administrator logins disabled. Run the CLI there. The public port accepts traffic from the internet. TCP tunnels add no TLS or access control to the service.")}
         </p>
+        <CodeBlock code="portbuddy tcp 22" />
+        <p className="text-muted my-4">
+          {t("On your laptop, replace the example hostname and port with the pair from the CLI. Use your SSH username and verify the server fingerprint before connecting.")}
+        </p>
+        <CodeBlock code="ssh -p 43452 demo@tcp.example.net" />
+      </section>
+
+      <section id="tcp-guides" className="mb-16">
+        <h2 className="text-2xl font-bold text-ink mb-6">{t("What do you want to connect to?")}</h2>
+        {TCP_GROUPS.map(group => (
+          <div key={group.id} className="mb-6">
+            <h3 className="font-semibold text-ink mb-3">{group.label}</h3>
+            <div className="flex flex-wrap gap-2">
+              {SERVICE_GUIDES.filter(guide => guide.group === group.id).map(guide => (
+                <Link key={guide.slug} to={guide.path} title={guide.title}
+                  className="rounded-lg border border-line px-3 py-2 text-sm font-medium text-brand hover:border-brand hover:bg-canvas">
+                  {guide.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        ))}
       </section>
 
       <section className="mb-16">
@@ -43,17 +63,6 @@ export default function TcpTunnels() {
         <p className="text-muted mb-4">{TCP_ENTITLEMENT_DETAIL}</p>
         <p className="text-muted mb-4">{BANDWIDTH_POLICY}</p>
         <Link to="/ngrok-alternative" className="text-brand hover:underline">{t("Compare TCP addresses with ngrok →")}</Link>
-      </section>
-
-      <section className="mb-16">
-        <h2 className="text-2xl font-bold text-ink mb-6">{t("Connecting to it")}</h2>
-        <p className="text-muted mb-4">{t("Point any ordinary client at the host and port you were given:")}</p>
-        <CodeBlock code={`psql -h net-proxy-3.portbuddy.dev -p 43452 -U postgres
-ssh -p 43452 user@net-proxy-3.portbuddy.dev
-mysql -h net-proxy-3.portbuddy.dev -P 43452 -u root -p`} />
-        <p className="text-muted mt-4">
-          {t("The service on the other end is unchanged, so its own authentication still applies — and now applies to the whole internet. Give a database you expose this way a real password, and prefer key-based authentication for SSH.")}
-        </p>
       </section>
 
       <section className="mb-16">
@@ -66,9 +75,9 @@ mysql -h net-proxy-3.portbuddy.dev -P 43452 -u root -p`} />
           <Link to="/app/ports" className="text-brand hover:underline">{t("Ports")}</Link>
           {t(" page, where a reservation can also be given a name. To pin a tunnel to a specific one, pass the name, the port, or the full host and port:")}
         </p>
-        <CodeBlock code={`portbuddy tcp 5432 -pr staging-db
-portbuddy tcp 5432 -pr 43452
-portbuddy tcp 5432 -pr net-proxy-3.portbuddy.dev:43452`} />
+        <CodeBlock code={`portbuddy tcp 22 -pr staging-ssh
+portbuddy tcp 22 -pr 43452
+portbuddy tcp 22 -pr tcp.example.net:43452`} />
         <p className="text-muted mt-4">
           {t("A reservation already in use by a running tunnel is refused rather than shared, so two services never end up behind one address.")}
         </p>

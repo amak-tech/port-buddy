@@ -175,7 +175,7 @@ spring:
               uri: forward:/
               order: 2
               predicates:
-                - Path=/docs/guides/{page:minecraft-server|hytale-server|github-webhook|gitlab-webhook|bitbucket-webhook|n8n-webhook|notion-webhook|trello-webhook|bitrix24-webhook|amocrm-webhook|calendly-webhook|discord-interactions|slack-events|whatsapp-webhook|twilio-sms|zoom-webhook|vk-callback-api|shopify-webhook|paypal-webhook|yookassa-webhook|home-assistant|jellyfin}
+                - Path=/docs/guides/{page:minecraft-server|hytale-server|github-webhook|gitlab-webhook|bitbucket-webhook|n8n-webhook|notion-webhook|trello-webhook|bitrix24-webhook|amocrm-webhook|calendly-webhook|discord-interactions|slack-events|whatsapp-webhook|twilio-sms|zoom-webhook|vk-callback-api|shopify-webhook|paypal-webhook|yookassa-webhook|home-assistant|jellyfin|ssh-behind-nat|sftp|git-ssh|windows-rdp|vnc-ssh|postgresql-ssh|mysql-workbench|mongodb-ssh|redis-ssh|sql-server-ssh|dbeaver-ssh|pgadmin-ssh|raspberry-pi-ssh|synology-sftp|mqtt-ssh|rtsp-camera|serial-console}
               filters:
                 - SetPath=/docs/guides/{page}/index.html
 
@@ -231,7 +231,7 @@ spring:
               uri: forward:/
               order: 2
               predicates:
-                - Path=/ru/docs/guides/{page:minecraft-server|hytale-server|github-webhook|gitlab-webhook|bitbucket-webhook|n8n-webhook|notion-webhook|trello-webhook|bitrix24-webhook|amocrm-webhook|calendly-webhook|discord-interactions|slack-events|whatsapp-webhook|twilio-sms|zoom-webhook|vk-callback-api|shopify-webhook|paypal-webhook|yookassa-webhook|home-assistant|jellyfin}
+                - Path=/ru/docs/guides/{page:minecraft-server|hytale-server|github-webhook|gitlab-webhook|bitbucket-webhook|n8n-webhook|notion-webhook|trello-webhook|bitrix24-webhook|amocrm-webhook|calendly-webhook|discord-interactions|slack-events|whatsapp-webhook|twilio-sms|zoom-webhook|vk-callback-api|shopify-webhook|paypal-webhook|yookassa-webhook|home-assistant|jellyfin|ssh-behind-nat|sftp|git-ssh|windows-rdp|vnc-ssh|postgresql-ssh|mysql-workbench|mongodb-ssh|redis-ssh|sql-server-ssh|dbeaver-ssh|pgadmin-ssh|raspberry-pi-ssh|synology-sftp|mqtt-ssh|rtsp-camera|serial-console}
               filters:
                 - SetPath=/ru/docs/guides/{page}/index.html
 

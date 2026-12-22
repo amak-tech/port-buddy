@@ -232,6 +232,21 @@ try {
     assert.equal(await page.$$eval('#topics a', items => items.length), 1)
     assert.ok(await page.evaluate(() => document.body.innerText.includes('portbuddy --no-request-log 8787')))
     await fits()
+
+    await visit(prefix + '/docs/tcp-tunnels')
+    const postgres = prefix + '/docs/guides/postgresql-ssh'
+    const links = await page.$$eval('#tcp-guides a', items => items.map(item => item.pathname))
+    assert.ok(links.length >= 17 && links.every(path => path.startsWith(prefix + '/docs/guides/')))
+    assert.equal(new Set(links).size, links.length)
+    await page.click('#tcp-guides a[href="' + postgres + '"]')
+    await page.waitForFunction(() => document.querySelector('main h1')?.textContent.includes('PostgreSQL'))
+    assert.equal(await page.$eval('link[rel="canonical"]', link => new URL(link.href).pathname), postgres)
+    const article = await page.$eval('main', el => el.innerText)
+    assert.match(article, /portbuddy tcp 22/)
+    assert.match(article, /-L 127\.0\.0\.1:15432:127\.0\.0\.1:5432/)
+    assert.match(article, /sslmode=verify-full/)
+    assert.doesNotMatch(article, /--no-request-log|https:\/\/tunnel\.example/)
+    await fits()
   }
 
   // Manual selection wins even in a Russian browser.

@@ -1,6 +1,6 @@
 import type { Language } from '../../../i18n'
 import type { ServiceGuide } from '../../../config/serviceGuides'
-import type { GuideStep } from './GuideArticle'
+import type { GuideSection, GuideStep } from './GuideArticle'
 
 type Instructions = {
   intro: string
@@ -12,13 +12,29 @@ type Instructions = {
 }
 
 // Both translations share the same runnable examples and official reference.
-export type ServiceContent = Record<Language, Instructions> & {
+type HttpContent = Record<Language, Instructions> & {
+  transport?: 'http'
   port: number
   endpoint: string
   source: string
   example: string
   setupExample?: string
 }
+
+export type TcpContent = Record<Language, Pick<Instructions, 'intro' | 'prerequisite' | 'prepare' | 'configure'> & {
+  test: string
+  troubleshoot: string
+  alternative?: GuideSection
+}> & {
+  transport: 'tcp'
+  target: string
+  source: string
+  local: string
+  client: string
+  check: string
+}
+
+export type ServiceContent = HttpContent | TcpContent
 
 const loaded = new Map<string, ServiceContent>()
 

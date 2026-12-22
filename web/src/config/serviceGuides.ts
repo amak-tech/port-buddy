@@ -1,5 +1,11 @@
 import { t } from '../i18n'
 
+export const TCP_GROUPS = [
+  { id: 'remote', label: t("Remote access") },
+  { id: 'databases', label: t("Databases") },
+  { id: 'equipment', label: t("Remote equipment") },
+] as const
+
 export const SERVICE_GROUPS = [
   { id: 'development', label: t("Code hosting") },
   { id: 'automation', label: t("Automation") },
@@ -7,6 +13,7 @@ export const SERVICE_GROUPS = [
   { id: 'messaging', label: t("Bots and messaging") },
   { id: 'commerce', label: t("Stores and payments") },
   { id: 'selfHosted', label: t("Self-hosted services") },
+  ...TCP_GROUPS
 ] as const
 
 type ServiceGroup = typeof SERVICE_GROUPS[number]['id']
@@ -120,6 +127,91 @@ const guides: Omit<ServiceGuide, 'path'>[] = [
     slug: 'jellyfin', group: 'selfHosted', label: "Jellyfin",
     title: t("Check Jellyfin remote access without port forwarding"),
     description: t("Open Jellyfin from outside your home network and check the server URL, user permissions and a small library request over HTTPS.")
+  },
+  {
+    slug: 'ssh-behind-nat', group: 'remote', label: "SSH",
+    title: t("SSH behind NAT without forwarding a router port"),
+    description: t("Reach your Linux server behind CGNAT, confirm its SSH host key and log in with a key pair using the TCP port assigned by Port Buddy.")
+  },
+  {
+    slug: 'sftp', group: 'remote', label: "SFTP",
+    title: t("Transfer files over SFTP on a custom port"),
+    description: t("Connect with OpenSSH sftp or FileZilla, select the correct remote port and verify a download from a restricted test directory.")
+  },
+  {
+    slug: 'git-ssh', group: 'remote', label: t("Git over SSH"),
+    title: t("Clone a private Git repository over SSH on a custom port"),
+    description: t("Use an ssh:// remote URL for a self-hosted Git server and check read access with git ls-remote before downloading the repository.")
+  },
+  {
+    slug: 'windows-rdp', group: 'remote', label: "Windows RDP",
+    title: t("Use Windows Remote Desktop behind CGNAT over SSH"),
+    description: t("Forward RDP through SSH and connect with mstsc on a local port. Keep TCP 3389 private and Network Level Authentication enabled.")
+  },
+  {
+    slug: 'vnc-ssh', group: 'remote', label: "VNC",
+    title: t("Connect to a VNC desktop through an SSH tunnel"),
+    description: t("Reach a Linux desktop with TigerVNC Viewer. Map display :1 to a local TCP port and keep the VNC server bound to loopback.")
+  },
+  {
+    slug: 'postgresql-ssh', group: 'databases', label: "PostgreSQL",
+    title: t("Connect to PostgreSQL through an SSH tunnel with psql"),
+    description: t("Use psql over a local SSH forward, check which database answered and see when a direct PostgreSQL tunnel with verified TLS is appropriate.")
+  },
+  {
+    slug: 'mysql-workbench', group: 'databases', label: "MySQL Workbench",
+    title: t("Connect MySQL Workbench over SSH behind NAT"),
+    description: t("Configure Standard TCP/IP over SSH in MySQL Workbench. Separate the public SSH endpoint from the private MySQL hostname and port.")
+  },
+  {
+    slug: 'mongodb-ssh', group: 'databases', label: "MongoDB",
+    title: t("Connect mongosh to a remote MongoDB server over SSH"),
+    description: t("Reach a standalone MongoDB instance through a local port, choose the authentication database and check the connection with mongosh.")
+  },
+  {
+    slug: 'redis-ssh', group: 'databases', label: "Redis",
+    title: t("Connect redis-cli through a private SSH forward"),
+    description: t("Check a remote Redis instance with PING and a read-only ACL user while keeping port 6379 off the public internet.")
+  },
+  {
+    slug: 'sql-server-ssh', group: 'databases', label: "SQL Server",
+    title: t("Connect to SQL Server through SSH with sqlcmd or SSMS"),
+    description: t("Use a fixed TCP port for SQL Server behind NAT, set the certificate name in SSMS and verify the database and login with sqlcmd.")
+  },
+  {
+    slug: 'dbeaver-ssh', group: 'databases', label: "DBeaver",
+    title: t("Set up an SSH tunnel in DBeaver for PostgreSQL"),
+    description: t("Connect DBeaver to private PostgreSQL behind NAT. Map the Main and SSH tabs, test both connections and resolve local port conflicts.")
+  },
+  {
+    slug: 'pgadmin-ssh', group: 'databases', label: "pgAdmin",
+    title: t("Use the SSH Tunnel tab in pgAdmin 4 behind NAT"),
+    description: t("Register a remote PostgreSQL server in pgAdmin 4 Desktop, choose an SSH identity file and check which database server answered.")
+  },
+  {
+    slug: 'raspberry-pi-ssh', group: 'equipment', label: "Raspberry Pi",
+    title: t("SSH into a Raspberry Pi from outside your home network"),
+    description: t("Reach a Raspberry Pi behind CGNAT through another computer on its LAN. Check the Pi host key, username and board model after login.")
+  },
+  {
+    slug: 'synology-sftp', group: 'equipment', label: "Synology NAS",
+    title: t("Access files on a Synology NAS remotely with SFTP"),
+    description: t("Download a report from a Synology NAS behind NAT using a restricted SFTP account. Keep DSM and Windows file sharing private.")
+  },
+  {
+    slug: 'mqtt-ssh', group: 'equipment', label: "MQTT",
+    title: t("Monitor a remote MQTT topic with Mosquitto over SSH"),
+    description: t("Subscribe to one private MQTT topic from a laptop, ignore retained messages and check live telemetry without publishing the broker port.")
+  },
+  {
+    slug: 'rtsp-camera', group: 'equipment', label: t("RTSP camera"),
+    title: t("View a remote IP camera with RTSP over TCP in VLC"),
+    description: t("Use interleaved RTSP for a private test camera behind NAT. Carry video and control on one TCP connection and diagnose a black screen.")
+  },
+  {
+    slug: 'serial-console', group: 'equipment', label: t("Serial console"),
+    title: t("Read a remote serial console over SSH on Linux"),
+    description: t("Read a USB serial log from a Linux computer behind NAT. Identify the adapter by ID, match the baud rate and close picocom without sending input.")
   },
 ]
 

@@ -4,6 +4,7 @@ import { type ServiceGuide } from '../../../config/serviceGuides'
 import { language, t } from '../../../i18n'
 import GuideArticle, { type GuideDef } from './GuideArticle'
 import { cachedGuide, loadGuide } from './serviceContent'
+import TcpArticle from './TcpArticle'
 
 export default function ServiceArticle({ guide }: { guide: ServiceGuide }) {
   const [content, setContent] = useState(() => cachedGuide(guide))
@@ -15,6 +16,7 @@ export default function ServiceArticle({ guide }: { guide: ServiceGuide }) {
 
   if (failed) return <button className="btn" onClick={() => location.reload()}>{t('Reload guide')}</button>
   if (!content) return <p role="status">{t('Loading…')}</p>
+  if (content.transport === 'tcp') return <TcpArticle guide={guide} content={content} />
 
   const { port, endpoint, source, example, setupExample } = content
   const copy = content[language]
