@@ -23,7 +23,6 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -56,12 +55,10 @@ import tech.amak.portbuddy.common.tunnel.WsTunnelMessage;
 @RequiredArgsConstructor
 public class HttpTunnelClient {
 
-    private final String serverUrl; // e.g. https://portbuddy.dev
-    private final UUID tunnelId;
+    private final TunnelControl control;
     private final String localHost;
     private final int localPort;
     private final String localScheme; // http or https
-    private final String authToken; // Bearer token for API auth
     private final String publicBaseUrl; // e.g. https://abc123.portbuddy.dev
     private final TunnelUi httpLogSink;
     private final boolean verbose;
@@ -101,7 +98,7 @@ public class HttpTunnelClient {
         return builder.build();
     }
 
-    private WebSocket webSocket;
+    private volatile WebSocket webSocket;
     private CountDownLatch closed = new CountDownLatch(1);
     private final AtomicBoolean stop = new AtomicBoolean(false);
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
@@ -119,20 +116,7 @@ public class HttpTunnelClient {
     private final Map<String, WebSocket> localWebsocketMap = new ConcurrentHashMap<>();
 
     /**
-     * Establishes and maintains a blocking WebSocket connection to the server.
-     * This method constructs a WebSocket connection to a server using a URL
-     * derived from the server's URL combined with the tunnel identifier. The
-     * method blocks until the WebSocket connection is closed or interrupted.
-     * Behavior:
-     * - Converts the server URL and tunnel identifier into a WebSocket URL.
-     * - Opens a WebSocket connection to the calculated URL and uses a
-     * {@code Listener} to handle WebSocket events, such as incoming messages,
-     * connection closure, or failures.
-     * - Waits on the {@code closeLatch} to ensure blocking behavior until the
-     * connection is terminated.
-     * Exceptions:
-     * - Catches and handles {@link InterruptedException} if the wait operation
-     * on the latch is interrupted. Restores the interrupted thread state.
+     * Maintains the HTTP control WebSocket, reconnecting with backoff until stopped.
      */
     public void runBlocking() {
         var backoffMs = 1000L;
@@ -140,13 +124,8 @@ public class HttpTunnelClient {
         while (!stop.get()) {
             try {
                 closed = new CountDownLatch(1);
-                final var wsUrl = toWebSocketUrl(serverUrl, "/api/http-tunnel/" + tunnelId);
-                final var request = new Request.Builder().url(wsUrl);
-                if (authToken != null && !authToken.isBlank()) {
-                    request.addHeader("Authorization", "Bearer " + authToken);
-                }
                 final var listener = new Listener();
-                webSocket = http.newWebSocket(request.build(), listener);
+                webSocket = http.newWebSocket(control.socketRequest("http", ""), listener);
 
                 // Block until this connection is closed
                 closed.await();
@@ -184,21 +163,7 @@ public class HttpTunnelClient {
     }
 
     /**
-     * Closes the WebSocket connection associated with this HTTP tunnel client.
-     * This method attempts to gracefully close the WebSocket connection, if it exists,
-     * using the standard WebSocket closure status code 1000 (indicating a normal closure)
-     * and a reason message "Client exit". If an exception occurs during the closure process,
-     * it is logged at the debug level and suppressed to ensure that the exception does not
-     * disrupt the application's flow.
-     * Behavior:
-     * - If there is an active WebSocket (represented by the {@code webSocket} field),
-     * it calls the {@code close} method on the WebSocket instance, passing the closure
-     * status code and reason message.
-     * - Logs any exception encountered during the close operation at the debug level
-     * without re-throwing it.
-     * Thread-safety: This method is thread-safe, as it uses a local reference to the
-     * {@code webSocket} field to prevent potential null pointer exceptions caused by
-     * concurrent modifications.
+     * Stop reconnects and local traffic, then wait for the server to release the tunnel.
      */
     public void close() {
         try {
@@ -223,6 +188,8 @@ public class HttpTunnelClient {
             localWebsocketMap.clear();
         } catch (final Exception ignore) {
             log.debug("HTTP tunnel close error: {}", ignore.toString());
+        } finally {
+            control.close();
         }
     }
 
@@ -263,18 +230,6 @@ public class HttpTunnelClient {
             }
         }
         return null;
-    }
-
-    private String toWebSocketUrl(final String base, final String path) {
-        final var uri = URI.create(base);
-        var scheme = uri.getScheme();
-        if ("https".equalsIgnoreCase(scheme)) {
-            scheme = "wss";
-        } else if ("http".equalsIgnoreCase(scheme)) {
-            scheme = "ws";
-        }
-        final var hostPort = (uri.getPort() == -1) ? uri.getHost() : (uri.getHost() + ":" + uri.getPort());
-        return scheme + "://" + hostPort + path;
     }
 
     private class Listener extends WebSocketListener {

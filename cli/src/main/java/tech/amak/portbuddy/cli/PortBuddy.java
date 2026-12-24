@@ -38,6 +38,7 @@ import okhttp3.RequestBody;
 import tech.amak.portbuddy.cli.config.ConfigurationService;
 import tech.amak.portbuddy.cli.tunnel.HttpTunnelClient;
 import tech.amak.portbuddy.cli.tunnel.NetTunnelClient;
+import tech.amak.portbuddy.cli.tunnel.TunnelControl;
 import tech.amak.portbuddy.cli.ui.ConsoleUi;
 import tech.amak.portbuddy.cli.ui.TunnelUi;
 import tech.amak.portbuddy.cli.utils.HttpUtils;
@@ -375,12 +376,10 @@ public class PortBuddy {
             final TunnelUi ui = json ? new JsonSession(tunnelId, mode, localInfo)
                 : new ConsoleUi(mode, localInfo, publicInfo);
             final var client = new HttpTunnelClient(
-                config.getServerUrl(),
-                tunnelId,
+                new TunnelControl(config.getServerUrl(), tunnelId, jwt),
                 hostPort.host,
                 hostPort.port,
                 hostPort.scheme,
-                jwt,
                 publicInfo,
                 ui,
                 verbose
@@ -398,27 +397,16 @@ public class PortBuddy {
             final var localInfo = String.format("%s %s:%d", mode.name().toLowerCase(), hostPort.host, hostPort.port);
             final var publicInfo = String.format("%s:%d", expose.publicHost(), expose.publicPort());
             final var tunnelId = expose.tunnelId();
-            // Use configured API server URL for the WebSocket control channel, not the public TCP host
-            final var serverUri = URI.create(config.getServerUrl());
-            final var wsHost = serverUri.getHost();
-            final var wsPort = serverUri.getPort() == -1
-                ? ("https".equalsIgnoreCase(serverUri.getScheme()) ? 443 : 80)
-                : serverUri.getPort();
-            final var secure = "https".equalsIgnoreCase(serverUri.getScheme());
             final TunnelUi ui = json
                 ? new JsonSession(tunnelId, mode, scheme + "://" + hostPort.host + ":" + hostPort.port)
                 : new ConsoleUi(mode, localInfo, publicInfo);
             final var tcpClient = new NetTunnelClient(
-                wsHost,
-                wsPort,
-                secure,
-                tunnelId,
+                new TunnelControl(config.getServerUrl(), tunnelId, jwt),
                 hostPort.host,
                 hostPort.port,
                 mode,
                 expose.publicHost(),
                 expose.publicPort(),
-                jwt,
                 ui,
                 verbose);
             return run(ui, tcpClient::runBlocking, tcpClient::close);
@@ -440,8 +428,19 @@ public class PortBuddy {
             throw new CliError("TERMINAL_ERROR", "Port Buddy could not open the interactive terminal.",
                 "Run the command in a terminal or add --json for non-interactive use.", "/agents");
         }
-        thread.start();
-        console.waitForExit();
+        final var hook = new Thread(console::stop, "port-buddy-shutdown");
+        Runtime.getRuntime().addShutdownHook(hook);
+        try {
+            thread.start();
+            console.waitForExit();
+        } finally {
+            console.stop();
+            try {
+                Runtime.getRuntime().removeShutdownHook(hook);
+            } catch (final IllegalStateException ignored) {
+                // JVM shutdown is already waiting for the same cleanup.
+            }
+        }
         thread.join(2000);
         if (console.getFailure() != null) {
             throw console.getFailure();

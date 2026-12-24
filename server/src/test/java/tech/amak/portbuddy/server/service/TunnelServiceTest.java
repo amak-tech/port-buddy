@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -200,6 +201,7 @@ class TunnelServiceTest {
         final var tunnelId = UUID.randomUUID();
         final var tunnel = new TunnelEntity();
         tunnel.setId(tunnelId);
+        tunnel.setStatus(TunnelStatus.CONNECTED);
         tunnel.setAccountId(account.getId());
         tunnel.setType(TunnelType.TCP);
 
@@ -210,6 +212,21 @@ class TunnelServiceTest {
         when(accountRepository.findById(account.getId())).thenReturn(Optional.of(account));
 
         assertDoesNotThrow(() -> tunnelService.heartbeat(tunnelId));
+        verify(tunnelRepository).refreshHeartbeatIfConnected(tunnelId);
+    }
+
+    @Test
+    void lateHeartbeatDoesNotReopenClosedTunnel() {
+        final var tunnel = new TunnelEntity();
+        tunnel.setId(UUID.randomUUID());
+        tunnel.setStatus(TunnelStatus.CLOSED);
+        when(tunnelRepository.findById(tunnel.getId())).thenReturn(Optional.of(tunnel));
+
+        tunnelService.heartbeat(tunnel.getId());
+
+        assertEquals(TunnelStatus.CLOSED, tunnel.getStatus());
+        verify(tunnelRepository, never()).refreshHeartbeatIfConnected(any());
+        verify(tunnelRepository, never()).save(any());
     }
 
     @Test
@@ -217,6 +234,7 @@ class TunnelServiceTest {
         final var tunnelId = UUID.randomUUID();
         final var tunnel = new TunnelEntity();
         tunnel.setId(tunnelId);
+        tunnel.setStatus(TunnelStatus.CONNECTED);
         tunnel.setAccountId(account.getId());
 
         account.setSubscriptionStatus("past_due");

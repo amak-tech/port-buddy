@@ -83,11 +83,12 @@ final class JsonSession implements TunnelUi {
             }
         }, "port-buddy-shutdown");
         final var client = new Thread(connect, "port-buddy-client");
+        final int result;
         try {
             Runtime.getRuntime().addShutdownHook(hook);
             session.publish(event("connecting"));
             client.start();
-            return monitor(session);
+            result = monitor(session);
         } finally {
             finish(session, close);
             try {
@@ -97,6 +98,10 @@ final class JsonSession implements TunnelUi {
             }
             client.join(2000);
         }
+        if (result == 0) {
+            System.out.println(event("closed"));
+        }
+        return result;
     }
 
     private synchronized void finish(final LocalSession session, final Runnable close) throws IOException {
@@ -114,10 +119,13 @@ final class JsonSession implements TunnelUi {
             final var next = events.poll(200, TimeUnit.MILLISECONDS);
             if (next != null) {
                 final var type = next.path("event").asText();
+                if ("closed".equals(type)) {
+                    return 0;
+                }
                 session.publish(next);
                 System.out.println(next);
-                if ("error".equals(type) || "closed".equals(type)) {
-                    return "error".equals(type) ? 1 : 0;
+                if ("error".equals(type)) {
+                    return 1;
                 }
                 deadline = "ready".equals(type) ? 0 : System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
             }
@@ -126,7 +134,6 @@ final class JsonSession implements TunnelUi {
                 return 1;
             }
         }
-        System.out.println(event("closed"));
         return 0;
     }
 

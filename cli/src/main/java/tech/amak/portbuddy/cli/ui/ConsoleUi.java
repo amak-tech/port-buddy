@@ -269,27 +269,20 @@ public class ConsoleUi implements TunnelUi {
     }
 
     /**
-     * Stops the Console UI. This method transitions the system out of a running state,
-     * allowing for a clean shutdown. It ensures that the rendering loop halts,
-     * decrements the exit latch, and executes the optional exit callback if provided.
-     * The method is thread-safe and idempotent; it ensures that stopping the UI
-     * multiple times has no adverse effects. If the UI is not currently running,
-     * the method exits without performing any operations.
-     * If an {@link Runnable} callback is set via {@link #setOnExit(Runnable)},
-     * the callback is executed upon stopping. Any exceptions thrown by the callback
-     * are caught and logged to avoid disrupting the shutdown process.
+     * Wait for cleanup before releasing the main thread, even when Ctrl+C and JVM shutdown overlap.
      */
-    public void stop() {
+    public synchronized void stop() {
         if (!running.getAndSet(false)) {
             return;
         }
-        exit.countDown();
-        if (onExit != null) {
-            try {
+        try {
+            if (onExit != null) {
                 onExit.run();
-            } catch (final Exception e) {
-                log.warn("onExit handler failed: {}", e.toString());
             }
+        } catch (final Exception e) {
+            log.warn("onExit handler failed: {}", e.toString());
+        } finally {
+            exit.countDown();
         }
     }
 

@@ -34,7 +34,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
-import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import tech.amak.portbuddy.common.tunnel.ControlMessage;
 import tech.amak.portbuddy.common.tunnel.HttpTunnelMessage;
@@ -65,29 +64,13 @@ public class TunnelRegistry {
      * @return {@code true} to indicate successful registration
      */
     public boolean register(final TunnelEntity tunnelEntity, final WebSocketSession session) {
-        final var tunnel = register(tunnelEntity.getDomain().getSubdomain(), tunnelEntity.getId(),
-            tunnelEntity.getAccountId());
-        tunnel.setSession(session);
+        final var tunnel = new Tunnel(tunnelEntity.getDomain().getSubdomain(), tunnelEntity.getId(),
+            tunnelEntity.getAccountId(), session);
+        byTunnelId.put(tunnel.tunnelId(), tunnel);
+        bySubdomain.put(tunnel.subdomain(), tunnel);
         log.info("Registered tunnel {} with session {}", tunnel.tunnelId(), session.getId());
         return true;
     }
-
-    /**
-     * Creates a new pending Tunnel instance with the specified subdomain and tunnel ID
-     * and registers it in the internal mappings.
-     *
-     * @param subdomain the subdomain associated with the tunnel
-     * @param tunnelId  the unique identifier for the tunnel
-     * @param accountId the account identifier for the tunnel
-     * @return the created Tunnel instance
-     */
-    private Tunnel register(final String subdomain, final UUID tunnelId, final UUID accountId) {
-        final var tunnel = new Tunnel(subdomain, tunnelId, accountId);
-        bySubdomain.put(subdomain, tunnel);
-        byTunnelId.put(tunnelId, tunnel);
-        return tunnel;
-    }
-
 
     public Tunnel getBySubdomain(final String subdomain) {
         return bySubdomain.get(subdomain);
@@ -278,9 +261,38 @@ public class TunnelRegistry {
         if (tunnel == null) {
             return;
         }
-        // Remove from bySubdomain if exists
+        cleanup(tunnel);
+        if (tunnel.isOpen()) {
+            try {
+                final var exitMsg = new ControlMessage();
+                exitMsg.setType(ControlMessage.Type.EXIT);
+                exitMsg.setTs(System.currentTimeMillis());
+                tunnel.session().sendMessage(new TextMessage(mapper.writeValueAsString(exitMsg)));
+                tunnel.session().close();
+            } catch (final IOException | IllegalStateException e) {
+                log.warn("Failed to close tunnel WS session: {}", e.toString());
+            }
+        }
+    }
+
+    // The peer has already closed. Sending EXIT here can throw even when Tomcat still reports isOpen().
+    // Ignore callbacks from a socket that has already been replaced on reconnect.
+    boolean unregister(final UUID tunnelId, final WebSocketSession session) {
+        final var tunnel = byTunnelId.get(tunnelId);
+        if (tunnel == null) {
+            return true;
+        }
+        if (tunnel.session() != session || !byTunnelId.remove(tunnelId, tunnel)) {
+            return false;
+        }
+        cleanup(tunnel);
+        return true;
+    }
+
+    private void cleanup(final Tunnel tunnel) {
+        // A new tunnel may already be serving this subdomain when the old socket closes.
         if (tunnel.subdomain() != null) {
-            bySubdomain.remove(tunnel.subdomain());
+            bySubdomain.remove(tunnel.subdomain(), tunnel);
         }
 
         // Close all browser sessions associated with this tunnel
@@ -288,7 +300,7 @@ public class TunnelRegistry {
             if (session.isOpen()) {
                 try {
                     session.close();
-                } catch (final IOException e) {
+                } catch (final IOException | IllegalStateException e) {
                     log.warn("Failed to close browser WS session: {}", e.toString());
                 }
             }
@@ -300,18 +312,6 @@ public class TunnelRegistry {
         tunnel.pending().forEach((id, future) ->
             future.completeExceptionally(new IllegalStateException("Tunnel closed")));
         tunnel.pending().clear();
-
-        if (tunnel.isOpen()) {
-            try {
-                final var exitMsg = new ControlMessage();
-                exitMsg.setType(ControlMessage.Type.EXIT);
-                exitMsg.setTs(System.currentTimeMillis());
-                tunnel.session().sendMessage(new TextMessage(mapper.writeValueAsString(exitMsg)));
-                tunnel.session().close();
-            } catch (final IOException e) {
-                log.warn("Failed to close tunnel WS session: {}", e.toString());
-            }
-        }
     }
 
     @Data
@@ -329,8 +329,7 @@ public class TunnelRegistry {
         private final UUID tunnelId;
         private final UUID accountId;
 
-        @Setter
-        private volatile WebSocketSession session;
+        private final WebSocketSession session;
         private final Map<String, CompletableFuture<HttpTunnelMessage>> pending = new ConcurrentHashMap<>();
         // Browser WS peers for this tunnel
         private final Map<String, WebSocketSession> browserByConnection = new ConcurrentHashMap<>();

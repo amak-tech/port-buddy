@@ -401,6 +401,7 @@ class AgentCliTest {
             for (var i = 0; i < 7; i++) {
                 server.enqueue(httpSocket(pings));
             }
+            server.enqueue(new MockResponse().setResponseCode(204));
             final var tunnel = start("secret", "https://localhost:8443/");
             try {
                 for (var i = 0; i < 6; i++) {
@@ -422,11 +423,86 @@ class AgentCliTest {
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
+    void interruptWaitsForServerToReleaseHttpTunnel() throws Exception {
+        checkInterrupt("http", false);
+        checkInterrupt("http", true);
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void interruptWaitsForServerToReleaseNetTunnel() throws Exception {
+        checkInterrupt("tcp", false);
+        checkInterrupt("udp", true);
+    }
+
+    private void checkInterrupt(final String protocol, final boolean json) throws Exception {
+        try (var server = new MockWebServer()) {
+            final var http = "http".equals(protocol);
+            final var id = http ? configureHttp(server) : configureNet(server);
+            final var pings = new LinkedBlockingQueue<WebSocket>();
+            server.enqueue(http ? httpSocket(pings) : new MockResponse().setResponseCode(204));
+            final var tunnel = startCli(json, "secret", protocol, "3000");
+            try {
+                for (var i = 0; i < 3; i++) {
+                    assertNotNull(server.takeRequest(5, TimeUnit.SECONDS));
+                }
+                if (http) {
+                    final var socket = pings.poll(5, TimeUnit.SECONDS);
+                    assertNotNull(socket);
+                    assertTrue(socket.send("{\"kind\":\"CTRL\",\"type\":\"PONG\"}"));
+                } else {
+                    assertEquals("/api/tunnels/" + id + "/connected", server.takeRequest().getPath());
+                }
+                if (json) {
+                    assertEquals("ready", nextEvent(tunnel).path("event").asText());
+                }
+                final var signal = new ProcessBuilder("kill", "-INT", Long.toString(tunnel.pid())).start();
+                assertEquals(0, signal.waitFor());
+                final var close = server.takeRequest(5, TimeUnit.SECONDS);
+                assertNotNull(close);
+                assertEquals("POST", close.getMethod());
+                assertEquals("/api/tunnels/" + id + "/closed", close.getPath());
+                assertEquals("Bearer secret-jwt", close.getHeader("Authorization"));
+                // Hold the response until we know the CLI cannot exit ahead of the server's commit.
+                assertFalse(tunnel.waitFor(250, TimeUnit.MILLISECONDS));
+                server.enqueue(new MockResponse().setResponseCode(204));
+                assertTrue(tunnel.waitFor(5, TimeUnit.SECONDS));
+                assertEquals(http ? 4 : 5, server.getRequestCount());
+            } finally {
+                tunnel.destroyForcibly();
+            }
+        }
+    }
+
+    @Test
+    void warnsWithoutPrintingServerResponseWhenClosureIsUnconfirmed() throws Exception {
+        try (var server = new MockWebServer()) {
+            final var id = configureHttp(server);
+            final var pings = new LinkedBlockingQueue<WebSocket>();
+            server.enqueue(httpSocket(pings));
+            server.enqueue(new MockResponse().setResponseCode(503).setBody("secret"));
+            final var tunnel = start("secret", "3000");
+            try {
+                confirm(tunnel, pings.poll(5, TimeUnit.SECONDS));
+                assertEquals("closed", result(start("", "stop", id), 0).path("event").asText());
+                assertTrue(tunnel.waitFor(5, TimeUnit.SECONDS));
+                final var errors = tunnel.errorReader().lines().toList();
+                assertTrue(errors.stream().anyMatch(line -> line.contains("Could not confirm tunnel closure")));
+                assertFalse(errors.stream().anyMatch(line -> line.contains("secret")));
+            } finally {
+                tunnel.destroyForcibly();
+            }
+        }
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
     void removesSessionFilesOnSigterm() throws Exception {
         try (var server = new MockWebServer()) {
             configureHttp(server);
             final var pings = new LinkedBlockingQueue<WebSocket>();
             server.enqueue(httpSocket(pings));
+            server.enqueue(new MockResponse().setResponseCode(204));
             final var tunnel = start("secret", "3000");
             try {
                 confirm(tunnel, pings.poll(5, TimeUnit.SECONDS));
@@ -471,6 +547,7 @@ class AgentCliTest {
             final var id = configureHttp(server);
             final var pings = new LinkedBlockingQueue<WebSocket>();
             server.enqueue(httpSocket(pings));
+            server.enqueue(new MockResponse().setResponseCode(204));
             final var tunnel = start("secret", "3000");
             try {
                 final var socket = pings.poll(5, TimeUnit.SECONDS);

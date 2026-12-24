@@ -14,17 +14,22 @@
 
 package tech.amak.portbuddy.server.tunnel;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.net.URI;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -32,6 +37,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import tech.amak.portbuddy.common.tunnel.HttpTunnelMessage;
 import tech.amak.portbuddy.server.db.entity.DomainEntity;
 import tech.amak.portbuddy.server.db.entity.TunnelEntity;
+import tech.amak.portbuddy.server.service.TunnelService;
 
 class TunnelRegistryLeakTest {
 
@@ -65,6 +71,67 @@ class TunnelRegistryLeakTest {
         verify(activation).recordSuccess(eq(entity.getId()), any());
     }
 
+
+    @Test
+    void clientDisconnectReleasesTunnelWithoutWritingToClosingSocket() throws Exception {
+        final var mapper = new ObjectMapper();
+        final var registry = new TunnelRegistry(mapper, mock(TunnelActivation.class));
+        final var service = mock(TunnelService.class);
+        final var handler = new TunnelWebSocketHandler(registry, mapper, service);
+        final var entity = httpTunnel();
+        final var socket = mock(WebSocketSession.class);
+        when(socket.getUri()).thenReturn(URI.create("ws://localhost/api/http-tunnel/" + entity.getId()));
+        when(socket.isOpen()).thenReturn(true);
+        registry.register(entity, socket);
+
+        handler.afterConnectionClosed(socket, CloseStatus.NORMAL);
+
+        verify(socket, never()).sendMessage(any());
+        verify(service).markClosed(entity.getId());
+        assertNull(registry.getByTunnelId(entity.getId()));
+        assertNull(registry.getBySubdomain("demo"));
+    }
+
+    @Test
+    void lateDisconnectDoesNotCloseReconnectedSocket() {
+        final var mapper = new ObjectMapper();
+        final var registry = new TunnelRegistry(mapper, mock(TunnelActivation.class));
+        final var service = mock(TunnelService.class);
+        final var handler = new TunnelWebSocketHandler(registry, mapper, service);
+        final var entity = httpTunnel();
+        final var oldSocket = mock(WebSocketSession.class);
+        when(oldSocket.getUri()).thenReturn(URI.create("ws://localhost/api/http-tunnel/" + entity.getId()));
+        registry.register(entity, oldSocket);
+        final var newSocket = mock(WebSocketSession.class);
+        registry.register(entity, newSocket);
+
+        handler.afterConnectionClosed(oldSocket, CloseStatus.NORMAL);
+
+        verifyNoInteractions(service);
+        assertSame(newSocket, registry.getBySubdomain("demo").session());
+    }
+
+    private TunnelEntity httpTunnel() {
+        final var domain = new DomainEntity();
+        domain.setSubdomain("demo");
+        final var entity = new TunnelEntity();
+        entity.setId(UUID.randomUUID());
+        entity.setDomain(domain);
+        return entity;
+    }
+
+    @Test
+    void lateClosePreservesReplacementOnSameSubdomain() {
+        final var registry = new TunnelRegistry(new ObjectMapper(), mock(TunnelActivation.class));
+        final var previous = httpTunnel();
+        final var replacement = httpTunnel();
+        registry.register(previous, mock(WebSocketSession.class));
+        registry.register(replacement, mock(WebSocketSession.class));
+
+        registry.closeTunnel(previous.getId());
+
+        assertSame(registry.getByTunnelId(replacement.getId()), registry.getBySubdomain("demo"));
+    }
 
     @Test
     void shouldCloseBrowserSessionsWhenTunnelIsClosed() throws Exception {

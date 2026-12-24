@@ -170,8 +170,9 @@ public class TunnelWebSocketHandler extends TextWebSocketHandler {
             status != null ? status.getCode() : null,
             status != null ? status.getReason() : null);
 
-        registry.closeTunnel(tunnelId);
-        tunnelService.markClosed(tunnelId);
+        if (registry.unregister(tunnelId, session)) {
+            tunnelService.markClosed(tunnelId);
+        }
     }
 
     private UUID extractTunnelId(final WebSocketSession session) {

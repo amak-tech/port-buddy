@@ -27,7 +27,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -38,10 +37,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
@@ -60,27 +56,18 @@ import tech.amak.portbuddy.common.tunnel.WsTunnelMessage;
 @RequiredArgsConstructor
 public class NetTunnelClient {
 
-    private final String serverHost;
-    private final int serverPort;
-    /**
-     * Whether the WebSocket should use TLS (wss). Must reflect the scheme of the configured server URL.
-     */
-    private final boolean secure;
-    private final UUID tunnelId;
+    private final TunnelControl control;
     private final String localHost;
     private final int localPort;
     private final TunnelType tunnelType;
     // Expected public connection details returned by the server during expose REST call
     private final String expectedPublicHost;
     private final int expectedPublicPort;
-    private final String authToken; // Bearer token if available
     private final TunnelUi trafficSink;
     private final boolean verbose;
 
     private final OkHttpClient http = HttpUtils.createClient();
-    private final OkHttpClient rest = HttpUtils.createClient().newBuilder()
-        .callTimeout(4, TimeUnit.SECONDS).followRedirects(false).build();
-    private WebSocket webSocket;
+    private volatile WebSocket webSocket;
 
     private final Map<String, LocalTcp> locals = new ConcurrentHashMap<>();
     private final Map<String, LocalUdp> udpLocals = new ConcurrentHashMap<>();
@@ -92,21 +79,11 @@ public class NetTunnelClient {
     });
     private volatile ScheduledFuture<?> heartbeatTask;
     private volatile ScheduledFuture<?> wsHeartbeatTask;
-    private final AtomicBoolean closedReported = new AtomicBoolean(false);
     private final AtomicBoolean stop = new AtomicBoolean(false);
     private final AtomicBoolean warnedAboutReassignment = new AtomicBoolean(false);
 
     /**
      * Establishes and maintains a WebSocket connection for TCP/UDP tunneling.
-     * This method constructs the WebSocket URL using the configured proxy host, port, and tunnel ID.
-     * It sets up an authentication token in the request header, if provided, and initializes the WebSocket connection.
-     * The method blocks the current thread until the connection is closed or an interruption occurs.
-     * Behavior:
-     * - Converts a base HTTP URL to a WebSocket URL using the {@code toWebSocketUrl} method.
-     * - Adds an optional "Authorization" header to the WebSocket request for authentication.
-     * - Creates a WebSocket connection using the provided URL and the {@code Listener} for handling events.
-     * - Waits for the WebSocket connection to close by utilizing a {@code CountDownLatch}.
-     * - Handles interruptions by setting the thread's interrupt status.
      */
     public void runBlocking() {
         var backoffMs = 1000L;
@@ -114,21 +91,13 @@ public class NetTunnelClient {
         while (!stop.get()) {
             try {
                 closed = new CountDownLatch(1);
-                final var scheme = secure ? "https://" : "http://";
                 final var publicHostParam = (expectedPublicHost == null || expectedPublicHost.isBlank())
                     ? ""
                     : "&public-host=" + URLEncoder.encode(expectedPublicHost, StandardCharsets.UTF_8);
-                final var path = "/api/net-tunnel/" + tunnelId
-                                 + "?type=" + tunnelType.name().toLowerCase()
-                                 + "&port=" + expectedPublicPort
-                                 + publicHostParam;
-                final var url = toWebSocketUrl(scheme + serverHost + ":" + serverPort, path);
-                final var request = new Request.Builder().url(url);
-                if (authToken != null && !authToken.isBlank()) {
-                    request.addHeader("Authorization", "Bearer " + authToken);
-                }
+                final var query = "?type=" + tunnelType.name().toLowerCase()
+                    + "&port=" + expectedPublicPort + publicHostParam;
                 final var listener = new Listener();
-                webSocket = http.newWebSocket(request.build(), listener);
+                webSocket = http.newWebSocket(control.socketRequest("net", query), listener);
 
                 // Block until this connection is closed
                 closed.await();
@@ -166,16 +135,7 @@ public class NetTunnelClient {
     }
 
     /**
-     * Closes the WebSocket connection for the TCP tunnel client.
-     * This method attempts to gracefully close the WebSocket connection, if it exists,
-     * by sending a close frame with a status code of 1000 (normal closure) and a reason
-     * message ("Client exit"). If an exception occurs during the close operation, the
-     * error is logged for debugging purposes.
-     * Behavior:
-     * - Checks if the WebSocket instance (`ws`) is not null.
-     * - If the WebSocket exists, sends a close frame with a normal status and reason.
-     * - Catches and logs any exceptions encountered during the close operation,
-     * ensuring the process does not disrupt the program flow.
+     * Stop reconnects and local traffic, then wait for the server to release the tunnel.
      */
     public void close() {
         try {
@@ -196,9 +156,10 @@ public class NetTunnelClient {
             locals.clear();
             udpLocals.values().forEach(this::close);
             udpLocals.clear();
-            reportClosedSafe();
         } catch (final Exception e) {
             log.debug("TCP tunnel close error: {}", e.toString());
+        } finally {
+            control.close();
         }
     }
 
@@ -222,19 +183,6 @@ public class NetTunnelClient {
         }
     }
 
-    private String toWebSocketUrl(final String httpUri, final String path) {
-        var uri = httpUri;
-        if (uri.startsWith("http://")) {
-            uri = "ws://" + uri.substring(7);
-        } else if (uri.startsWith("https://")) {
-            uri = "wss://" + uri.substring(8);
-        }
-        if (uri.endsWith("/")) {
-            uri = uri.substring(0, uri.length() - 1);
-        }
-        return uri + path;
-    }
-
     private class Listener extends WebSocketListener {
         private boolean confirmed;
         private boolean exposed;
@@ -249,7 +197,7 @@ public class NetTunnelClient {
                     return false;
                 }
                 try {
-                    final var failure = postStatus("/api/tunnels/" + tunnelId + "/connected");
+                    final var failure = control.connected();
                     if (failure == null) {
                         return true;
                     }
@@ -277,9 +225,6 @@ public class NetTunnelClient {
                 webSocket.cancel();
                 return;
             }
-            // allow reporting CLOSED again for future disconnects after a successful reconnect
-            closedReported.set(false);
-
             final var config = ConfigurationService.INSTANCE.getConfig();
             final var intervalSec = Math.max(1, config.getHealthcheckIntervalSec());
 
@@ -290,7 +235,7 @@ public class NetTunnelClient {
                 }
                 heartbeatTask = scheduler.scheduleAtFixedRate(() -> {
                     try {
-                        postStatus("/api/tunnels/" + tunnelId + "/heartbeat");
+                        control.heartbeat();
                     } catch (final Exception e) {
                         log.debug("NET heartbeat failed: {}", e.toString());
                     }
@@ -435,7 +380,7 @@ public class NetTunnelClient {
             locals.clear();
             udpLocals.values().forEach(NetTunnelClient.this::close);
             udpLocals.clear();
-            reportClosedSafe();
+            control.disconnected();
             closed.countDown();
         }
 
@@ -458,18 +403,8 @@ public class NetTunnelClient {
             locals.clear();
             udpLocals.values().forEach(NetTunnelClient.this::close);
             udpLocals.clear();
-            reportClosedSafe();
+            control.disconnected();
             closed.countDown();
-        }
-    }
-
-    private void reportClosedSafe() {
-        if (closedReported.compareAndSet(false, true)) {
-            try {
-                postStatus("/api/tunnels/" + tunnelId + "/closed");
-            } catch (final Exception e) {
-                log.debug("Failed to report NET closed: {}", e.toString());
-            }
         }
     }
 
@@ -641,22 +576,6 @@ public class NetTunnelClient {
         } finally {
             close(local);
             udpLocals.remove(local.connectionId);
-        }
-    }
-
-    private CliError postStatus(final String path) throws IOException {
-        final var base = (secure ? "https://" : "http://") + serverHost + ":" + serverPort;
-        final var url = base + path;
-        final var body = RequestBody.create("{}", MediaType.parse("application/json"));
-        final var builder = new Request.Builder().url(url).post(body);
-        if (authToken != null && !authToken.isBlank()) {
-            builder.header("Authorization", "Bearer " + authToken);
-        }
-        try (final var response = rest.newCall(builder.build()).execute()) {
-            if (response.isSuccessful()) {
-                return null;
-            }
-            return CliError.api(response.code(), response.body() == null ? null : response.body().string());
         }
     }
 }
