@@ -12,8 +12,25 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      cli_version: ${{ steps.cli.outputs.version }}
 
     steps:
+      - name: Resolve CLI version
+        id: cli
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/[vV]* ]]; then
+            version="${GITHUB_REF_NAME:1}"
+            if [[ ! "$version" =~ ^[0-9][0-9A-Za-z.-]*$ ]]; then
+              echo "::error::Invalid CLI release tag"
+              exit 1
+            fi
+          else
+            # Exercise the version override in branch builds without publishing these artifacts.
+            version="0.0.0-ci.$GITHUB_RUN_NUMBER"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Set environment variables based on branch
         run: |
           echo "ENV=dev" >> $GITHUB_ENV
@@ -32,7 +49,10 @@ jobs:
           cache: 'maven'
 
       - name: Build with Maven
-        run: ./mvnw clean package
+        run: ./mvnw clean package "-Dcli.version=${{ steps.cli.outputs.version }}"
+
+      - name: Verify packaged CLI version
+        run: node .github/scripts/check-cli-version.mjs "${{ steps.cli.outputs.version }}" java -jar cli/target/cli-*.jar
 
       - name: Verify SEO output of the built site
         working-directory: web
@@ -157,15 +177,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Extract version
-        id: extract_version
-        run: |
-          if [[ $GITHUB_REF == refs/tags/v* ]]; then
-            echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
-          else
-            echo "VERSION=latest" >> $GITHUB_OUTPUT
-          fi
-
       - name: Set up JDK 25
         uses: actions/setup-java@v4
         with:
@@ -173,8 +184,12 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Build with Maven
-        run: ./mvnw clean package -pl cli -am -DskipTests
+      - name: Build and verify the CLI JAR for Docker
+        env:
+          CLI_VERSION: ${{ needs.build.outputs.cli_version }}
+        run: |
+          ./mvnw clean package -pl cli -am -DskipTests "-Dcli.version=$CLI_VERSION"
+          node .github/scripts/check-cli-version.mjs "$CLI_VERSION" java -jar cli/target/cli-*.jar
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -196,7 +211,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            portbuddy/portbuddy:${{ steps.extract_version.outputs.VERSION }}
+            portbuddy/portbuddy:${{ needs.build.outputs.cli_version }}
             portbuddy/portbuddy:latest
 
   build-portbuddy-native:
@@ -229,16 +244,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Extract version
-        id: extract_version
-        shell: bash
-        run: |
-          if [[ $GITHUB_REF == refs/tags/v* ]]; then
-            echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
-          else
-            echo "VERSION=latest" >> $GITHUB_OUTPUT
-          fi
-
       - name: Set up MSVC
         if: matrix.os == 'windows-latest'
         uses: ilammy/msvc-dev-cmd@v1
@@ -251,7 +256,10 @@ jobs:
           cache: 'maven'
 
       - name: Build with Maven (Native Image)
-        run: ./mvnw clean package -pl cli -am -DskipTests -Pnative
+        run: ./mvnw clean package -pl cli -am -DskipTests -Pnative "-Dcli.version=${{ needs.build.outputs.cli_version }}"
+
+      - name: Verify native CLI version
+        run: node .github/scripts/check-cli-version.mjs "${{ needs.build.outputs.cli_version }}" "${{ matrix.executable_path }}"
 
       - name: Prepare Artifact
         id: prepare_artifact
@@ -272,8 +280,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ matrix.asset_name }}
-          tag_name: ${{ steps.extract_version.outputs.VERSION }}
-          name: Release ${{ steps.extract_version.outputs.VERSION }}
+          tag_name: ${{ needs.build.outputs.cli_version }}
+          name: Release ${{ needs.build.outputs.cli_version }}
           draft: false
           prerelease: false
         env:
@@ -281,7 +289,7 @@ jobs:
 
   update-homebrew:
     name: Update Homebrew Tap
-    needs: build-portbuddy-native
+    needs: [build, build-portbuddy-native]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -294,11 +302,11 @@ jobs:
       - name: Update Formula
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLI_VERSION: ${{ needs.build.outputs.cli_version }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          gh release download "$version" -p "portbuddy-*" --repo "$GITHUB_REPOSITORY"
+          gh release download "$CLI_VERSION" -p "portbuddy-*" --repo "$GITHUB_REPOSITORY"
 
-          python3 - "$version" <<'PYTHON'
+          python3 - "$CLI_VERSION" <<'PYTHON'
           import hashlib
           import os
           import re
@@ -306,8 +314,6 @@ jobs:
           from pathlib import Path
 
           version = sys.argv[1]
-          if not re.fullmatch(r"[0-9][0-9A-Za-z.+-]*", version):
-              sys.exit("Invalid release version")
 
           def replace_once(text, pattern, replacement):
               result, count = re.subn(pattern, replacement, text)
