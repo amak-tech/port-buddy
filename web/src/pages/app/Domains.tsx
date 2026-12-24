@@ -265,12 +265,12 @@ export default function Domains() {
       >
         <div className="space-y-4">
           <div>
-            <label className="block text-sm text-slate-300 mb-1">Passcode</label>
+            <label className="block text-sm text-body mb-1">Passcode</label>
             <input
               type="password"
               value={pass1}
               onChange={e => setPass1(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-white focus:outline-none focus:border-indigo-500"
+              className="w-full bg-canvas border border-line rounded px-3 py-2 text-ink focus:outline-none focus:border-indigo-500"
               placeholder="Enter passcode"
             />
           </div>
@@ -280,7 +280,7 @@ export default function Domains() {
               <button
                 onClick={() => passcodeDomainId && removePasscode(passcodeDomainId)}
                 disabled={passSaving || passRemoving}
-                className="px-4 py-2 text-sm font-medium text-red-400 hover:text-white hover:bg-red-500/10 rounded-lg transition-colors disabled:opacity-50"
+                className="px-4 py-2 text-sm font-medium text-red-700 hover:text-ink hover:bg-red-500/10 rounded-lg transition-colors disabled:opacity-50"
               >
                 {passRemoving ? 'Removing...' : 'Remove Passcode'}
               </button>
@@ -288,7 +288,7 @@ export default function Domains() {
 
             {/* Right side: Cancel + Save */}
             <div className="ml-auto flex items-center gap-3">
-              <button onClick={closePasscodeModal} className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+              <button onClick={closePasscodeModal} className="px-4 py-2 text-sm font-medium text-body hover:text-ink hover:bg-canvas rounded-lg transition-colors">
                 Cancel
               </button>
               <button
@@ -311,16 +311,16 @@ export default function Domains() {
       >
         <div className="space-y-4">
           <div>
-            <p className="text-sm text-slate-400 mb-4">
-              Bind your own custom domain (e.g., <code className="text-indigo-400">app.mycompany.com</code>) to your Port Buddy subdomain.
+            <p className="text-sm text-muted mb-4">
+              Bind your own custom domain (e.g., <code className="text-brand">app.mycompany.com</code>) to your Port Buddy subdomain.
               Ensure you have a CNAME record pointing to your subdomain first.
             </p>
-            <label className="block text-sm text-slate-300 mb-1">Custom Domain</label>
+            <label className="block text-sm text-body mb-1">Custom Domain</label>
             <input
               type="text"
               value={customDomainValue}
               onChange={e => setCustomDomainValue(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-white focus:outline-none focus:border-indigo-500"
+              className="w-full bg-canvas border border-line rounded px-3 py-2 text-ink focus:outline-none focus:border-indigo-500"
               placeholder="e.g. app.mycompany.com"
             />
           </div>
@@ -329,7 +329,7 @@ export default function Domains() {
               <button
                 onClick={handleCustomDomainRemove}
                 disabled={customDomainSaving || customDomainRemoving}
-                className="px-4 py-2 text-sm font-medium text-red-400 hover:text-white hover:bg-red-500/10 rounded-lg transition-colors disabled:opacity-50"
+                className="px-4 py-2 text-sm font-medium text-red-700 hover:text-ink hover:bg-red-500/10 rounded-lg transition-colors disabled:opacity-50"
               >
                 {customDomainRemoving ? 'Removing...' : 'Remove Custom Domain'}
               </button>
@@ -337,7 +337,7 @@ export default function Domains() {
             <div className="ml-auto flex items-center gap-3">
               <button
                 onClick={() => setCustomDomainDomainId(null)}
-                className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+                className="px-4 py-2 text-sm font-medium text-body hover:text-ink hover:bg-canvas rounded-lg transition-colors"
               >
                 Cancel
               </button>
@@ -355,8 +355,8 @@ export default function Domains() {
 
       <div className="flex items-center justify-between mb-8">
         <div>
-            <h2 className="text-2xl font-bold text-white">Domains</h2>
-            <p className="text-slate-400 mt-1">Manage your custom domains and static subdomains.</p>
+            <h2 className="text-2xl font-bold text-ink">Domains</h2>
+            <p className="text-muted mt-1">Manage your custom domains and static subdomains.</p>
         </div>
         <button 
             onClick={handleAdd}
@@ -364,7 +364,7 @@ export default function Domains() {
             className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
             {creating ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="w-5 h-5 border-2 border-line border-t-white rounded-full animate-spin" />
             ) : (
                 <PlusIcon className="w-5 h-5" />
             )}
@@ -375,20 +375,20 @@ export default function Domains() {
       {loading ? (
           <div className="grid gap-4">
               {[1, 2].map(i => (
-                  <div key={i} className="bg-slate-900/50 border border-slate-800 rounded-xl p-6 h-24 animate-pulse"></div>
+                  <div key={i} className="bg-white border border-line rounded-xl p-6 h-24 animate-pulse"></div>
               ))}
           </div>
       ) : error ? (
-          <div className="bg-red-500/10 border border-red-500/20 text-red-400 p-4 rounded-lg mb-6">
+          <div className="bg-red-500/10 border border-red-500/20 text-red-700 p-4 rounded-lg mb-6">
               {error}
           </div>
       ) : domains.length === 0 ? (
-          <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-12 text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-800/50 text-slate-500 mb-6">
+          <div className="bg-white border border-line rounded-xl p-12 text-center">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-canvas text-quiet mb-6">
                   <GlobeAltIcon className="w-8 h-8" />
               </div>
-              <h3 className="text-xl font-bold text-white mb-3">No domains yet</h3>
-              <p className="text-slate-400 max-w-md mx-auto mb-8">
+              <h3 className="text-xl font-bold text-ink mb-3">No domains yet</h3>
+              <p className="text-muted max-w-md mx-auto mb-8">
                   Create your first static subdomain to get started.
               </p>
               <button 
@@ -403,9 +403,9 @@ export default function Domains() {
       ) : (
           <div className="grid gap-4">
               {domains.map(domain => (
-                  <div key={domain.id} className="bg-slate-900/50 border border-slate-800 rounded-xl p-6 flex items-center justify-between group hover:border-indigo-500/30 transition-all">
+                  <div key={domain.id} className="bg-white border border-line rounded-xl p-6 flex items-center justify-between group hover:border-indigo-500/30 transition-all">
                       <div className="flex items-center gap-4">
-                          <div className="p-3 rounded-lg bg-indigo-500/10 text-indigo-400">
+                          <div className="p-3 rounded-lg bg-indigo-500/10 text-brand">
                               <GlobeAltIcon className="w-6 h-6" />
                           </div>
                           <div>
@@ -415,38 +415,38 @@ export default function Domains() {
                                           type="text"
                                           value={editValue}
                                           onChange={(e) => setEditValue(e.target.value)}
-                                          className="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white focus:outline-none focus:border-indigo-500"
+                                          className="bg-canvas border border-line rounded px-2 py-1 text-ink focus:outline-none focus:border-indigo-500"
                                           autoFocus
                                       />
-                                      <span className="text-slate-500">.{domain.domain}</span>
+                                      <span className="text-quiet">.{domain.domain}</span>
                                   </div>
                               ) : (
-                                  <div className="text-lg font-medium text-white">
+                                  <div className="text-lg font-medium text-ink">
                                       {domain.subdomain}.{domain.domain}
                                   </div>
                               )}
-                              <div className="text-sm text-slate-500 mt-1">
+                              <div className="text-sm text-quiet mt-1">
                                   Created on {new Date(domain.createdAt).toLocaleDateString()}
                               </div>
                               {domain.customDomain && (
                                 <div className="mt-3 flex flex-col gap-2">
                                   <div className="flex items-center gap-2">
-                                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Custom Domain:</span>
-                                    <span className="text-sm text-indigo-400 font-mono">{domain.customDomain}</span>
+                                    <span className="text-xs font-semibold uppercase tracking-wider text-quiet">Custom Domain:</span>
+                                    <span className="text-sm text-brand font-mono">{domain.customDomain}</span>
                                     {domain.cnameVerified ? (
                                       domain.sslActive ? (
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-400/10 text-green-400" title="CNAME is verified and SSL certificate is active.">
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-400/10 text-green-700" title="CNAME is verified and SSL certificate is active.">
                                           <CheckIcon className="w-3 h-3 mr-1" />
                                           Verified & SSL Active
                                         </span>
                                       ) : (
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-400/10 text-green-400" title="CNAME is verified. SSL certificate is being provisioned.">
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-400/10 text-green-700" title="CNAME is verified. SSL certificate is being provisioned.">
                                           <CheckIcon className="w-3 h-3 mr-1" />
                                           Verified. SSL Provisioning...
                                         </span>
                                       )
                                     ) : (
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-400/10 text-yellow-400">
+                                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-400/10 text-yellow-700">
                                         Pending Verification
                                       </span>
                                     )}
@@ -455,7 +455,7 @@ export default function Domains() {
                                     <button
                                       onClick={() => handleVerifyCname(domain.id)}
                                       disabled={verifyingCname}
-                                      className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors disabled:opacity-50"
+                                      className="text-xs text-brand hover:text-brand flex items-center gap-1 transition-colors disabled:opacity-50"
                                     >
                                       {verifyingCname ? (
                                         <div className="w-3 h-3 border border-indigo-400/30 border-t-indigo-400 rounded-full animate-spin" />
@@ -475,14 +475,14 @@ export default function Domains() {
                               <>
                                   <button
                                       onClick={() => handleEditSave(domain.id)}
-                                      className="p-2 text-green-400 hover:bg-green-400/10 rounded-lg transition-colors"
+                                      className="p-2 text-green-700 hover:bg-green-400/10 rounded-lg transition-colors"
                                       title="Save"
                                   >
                                       <CheckIcon className="w-5 h-5" />
                                   </button>
                                   <button
                                       onClick={handleEditCancel}
-                                      className="p-2 text-slate-400 hover:bg-slate-700 rounded-lg transition-colors"
+                                      className="p-2 text-muted hover:bg-slate-100 rounded-lg transition-colors"
                                       title="Cancel"
                                   >
                                       <XMarkIcon className="w-5 h-5" />
@@ -492,14 +492,14 @@ export default function Domains() {
                               <>
                                   <button
                                     onClick={() => handleCustomDomainClick(domain)}
-                                    className="p-2 text-slate-400 hover:text-indigo-400 hover:bg-indigo-400/10 rounded-lg transition-colors"
+                                    className="p-2 text-muted hover:text-brand hover:bg-indigo-400/10 rounded-lg transition-colors"
                                     title="Custom Domain"
                                   >
                                     <GlobeAltIcon className="w-5 h-5" />
                                   </button>
                                   <button
                                       onClick={() => handleEditStart(domain)}
-                                      className="p-2 text-slate-400 hover:text-indigo-400 hover:bg-indigo-400/10 rounded-lg transition-colors"
+                                      className="p-2 text-muted hover:text-brand hover:bg-indigo-400/10 rounded-lg transition-colors"
                                       title="Edit Subdomain"
                                   >
                                       <PencilIcon className="w-5 h-5" />
@@ -508,8 +508,8 @@ export default function Domains() {
                                   <button
                                     onClick={() => openSetPasscode(domain.id)}
                                     className={`p-2 rounded-lg transition-colors ${domain.passcodeProtected
-                                      ? 'text-green-400 hover:bg-green-400/10'
-                                      : 'text-slate-400 hover:text-indigo-400 hover:bg-indigo-400/10'}`}
+                                      ? 'text-green-700 hover:bg-green-400/10'
+                                      : 'text-muted hover:text-brand hover:bg-indigo-400/10'}`}
                                     title={domain.passcodeProtected ? 'Change passcode' : 'Set passcode'}
                                     aria-label={domain.passcodeProtected ? 'Change passcode' : 'Set passcode'}
                                   >
@@ -521,7 +521,7 @@ export default function Domains() {
                                   </button>
                                   <button
                                       onClick={() => handleDeleteClick(domain.id)}
-                                      className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
+                                      className="p-2 text-muted hover:text-red-700 hover:bg-red-400/10 rounded-lg transition-colors"
                                       title="Delete"
                                   >
                                       <TrashIcon className="w-5 h-5" />

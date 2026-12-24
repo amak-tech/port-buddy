@@ -82,40 +82,40 @@ export default function AdminTunnels() {
   return (
     <div className="flex flex-col max-w-6xl">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-semibold text-white">Active Tunnels</h2>
-        <Link to="/app/admin" className="text-sm text-slate-400 hover:text-white">Back to Admin</Link>
+        <h2 className="text-xl font-semibold text-ink">Active Tunnels</h2>
+        <Link to="/app/admin" className="text-sm text-muted hover:text-ink">Back to Admin</Link>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900 shadow-xl">
-        <div className="px-6 py-4 border-b border-slate-800 bg-slate-800/50 flex items-center justify-between gap-4">
-          <div className="font-semibold text-white">Active Tunnels ({data.length})</div>
+      <div className="overflow-hidden rounded-xl border border-line bg-white shadow-panel">
+        <div className="px-6 py-4 border-b border-line bg-canvas flex items-center justify-between gap-4">
+          <div className="font-semibold text-ink">Active Tunnels ({data.length})</div>
           <div className="ml-auto">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by user or public address..."
-              className="w-72 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              className="w-72 rounded-lg bg-canvas border border-line px-3 py-2 text-sm text-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             />
           </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm text-left">
-            <thead className="bg-slate-800/50">
+            <thead className="bg-canvas">
               <tr>
-                <th className="px-6 py-3 font-semibold text-slate-300">Type</th>
-                <th className="px-6 py-3 font-semibold text-slate-300">Local Address</th>
-                <th className="px-6 py-3 font-semibold text-slate-300">Public Address</th>
-                <th className="px-6 py-3 font-semibold text-slate-300">Last Activity</th>
-                <th className="px-6 py-3 font-semibold text-slate-300">User Name</th>
-                <th className="px-6 py-3 text-right font-semibold text-slate-300">Actions</th>
+                <th className="px-6 py-3 font-semibold text-body">Type</th>
+                <th className="px-6 py-3 font-semibold text-body">Local Address</th>
+                <th className="px-6 py-3 font-semibold text-body">Public Address</th>
+                <th className="px-6 py-3 font-semibold text-body">Last Activity</th>
+                <th className="px-6 py-3 font-semibold text-body">User Name</th>
+                <th className="px-6 py-3 text-right font-semibold text-body">Actions</th>
               </tr>
             </thead>
             <tbody>
               {data.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-6 py-10 text-center text-slate-500">No active tunnels found</td>
+                  <td colSpan={6} className="px-6 py-10 text-center text-quiet">No active tunnels found</td>
                 </tr>
               )}
               {data.map((r) => {
@@ -123,58 +123,58 @@ export default function AdminTunnels() {
                 const publicUrl = isHttp && r.publicAddress.startsWith('http') ? r.publicAddress : null
 
                 return (
-                  <tr key={r.id} className="border-t border-slate-800 hover:bg-slate-800/30">
+                  <tr key={r.id} className="border-t border-line hover:bg-canvas">
                     <td className="px-6 py-3">
                       <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
                         isHttp 
-                          ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' 
-                          : 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
+                          ? 'bg-indigo-500/10 text-brand border-indigo-500/20'
+                          : 'bg-cyan-500/10 text-cyan-700 border-cyan-500/20'
                       }`}>
                         {isHttp ? <GlobeAltIcon className="w-3 h-3" /> : <ServerIcon className="w-3 h-3" />}
                         {r.type}
                       </div>
                     </td>
-                    <td className="px-6 py-3 text-slate-300 font-mono text-xs">{r.localAddress}</td>
+                    <td className="px-6 py-3 text-body font-mono text-xs">{r.localAddress}</td>
                     <td className="px-6 py-3">
                       {publicUrl ? (
-                        <a href={publicUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-indigo-400 hover:text-indigo-300 hover:underline font-mono text-xs break-all group">
+                        <a href={publicUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-brand hover:text-brand hover:underline font-mono text-xs break-all group">
                           {r.publicAddress}
                           <ArrowTopRightOnSquareIcon className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                         </a>
                       ) : (
-                        <span className="text-slate-400 font-mono text-xs break-all">{r.publicAddress}</span>
+                        <span className="text-muted font-mono text-xs break-all">{r.publicAddress}</span>
                       )}
                     </td>
-                    <td className="px-6 py-3 text-slate-400 text-xs">
+                    <td className="px-6 py-3 text-muted text-xs">
                       {r.lastActivity ? formatDateTime(r.lastActivity) : '-'}
                     </td>
-                    <td className="px-6 py-3 text-white">{r.userName || 'Unknown'}</td>
+                    <td className="px-6 py-3 text-ink">{r.userName || 'Unknown'}</td>
                     <td className="px-6 py-3 text-right">
                       <div className="relative inline-block text-left" data-menu-root>
                         <button
-                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800"
+                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-line text-muted hover:text-ink hover:bg-canvas"
                           onClick={(e) => { e.stopPropagation(); setOpenMenuId((v) => v === r.id ? null : r.id) }}
                           aria-label="Actions"
                         >
                           <EllipsisHorizontalIcon className="w-5 h-5" />
                         </button>
                         {openMenuId === r.id && (
-                          <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-800 bg-slate-900 shadow-2xl p-1 z-20">
+                          <div className="absolute right-0 mt-2 w-56 rounded-xl border border-line bg-white shadow-panel p-1 z-20">
                             <button
-                              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-slate-300 hover:text-white hover:bg-slate-800"
+                              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-body hover:text-ink hover:bg-canvas"
                               onClick={() => copyToClipboard(r.userId)}
                             >
                               <ClipboardIcon className="w-4 h-4"/> Copy User ID
                             </button>
                             <button
-                              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-slate-300 hover:text-white hover:bg-slate-800"
+                              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-body hover:text-ink hover:bg-canvas"
                               onClick={() => copyToClipboard(r.accountId)}
                             >
                               <ClipboardIcon className="w-4 h-4"/> Copy Account ID
                             </button>
-                            <div className="my-1 border-t border-slate-800" />
+                            <div className="my-1 border-t border-line" />
                             <button
-                              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-red-400 hover:text-red-300 hover:bg-slate-800"
+                              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-red-700 hover:text-red-700 hover:bg-canvas"
                               onClick={() => setConfirmClose(r)}
                             >
                               <XCircleIcon className="w-4 h-4"/> Close tunnel

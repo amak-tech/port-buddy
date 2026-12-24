@@ -107,29 +107,29 @@ export default function Tunnels() {
   return (
     <div className="flex flex-col max-w-6xl">
       <div className="mb-8">
-        <h2 className="text-2xl font-bold text-white">Active Tunnels</h2>
-        <p className="text-slate-400 mt-1">Monitor and manage your HTTP and TCP tunnels.</p>
+        <h2 className="text-2xl font-bold text-ink">Active Tunnels</h2>
+        <p className="text-muted mt-1">Monitor and manage your HTTP and TCP tunnels.</p>
       </div>
 
       <div className="mt-2">
         {isInitialLoad ? (
-          <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-12 h-64 animate-pulse"></div>
+          <div className="bg-white border border-line rounded-xl p-12 h-64 animate-pulse"></div>
         ) : tunnels.length === 0 ? (
-          <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-12 text-center">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-800 text-slate-400 mb-4">
+          <div className="bg-white border border-line rounded-xl p-12 text-center">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-canvas text-muted mb-4">
               <GlobeAltIcon className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-medium text-white mb-2">No tunnels found</h3>
-            <p className="text-slate-400 mb-6">Start your first tunnel using the CLI.</p>
-            <code className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-indigo-400 font-mono">
+            <h3 className="text-lg font-medium text-ink mb-2">No tunnels found</h3>
+            <p className="text-muted mb-6">Start your first tunnel using the CLI.</p>
+            <code className="px-3 py-2 bg-canvas border border-line rounded-lg text-sm text-brand font-mono">
               portbuddy 8080
             </code>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/50 shadow-xl">
+          <div className="overflow-hidden rounded-xl border border-line bg-white shadow-panel">
             <div className="overflow-x-auto">
               <table className="min-w-full text-left text-sm">
-                <thead className="bg-slate-900 text-slate-400 uppercase font-medium tracking-wider">
+                <thead className="bg-white text-muted uppercase font-medium tracking-wider">
                   <tr>
                     <th className="px-6 py-4">Type</th>
                     <th className="px-6 py-4">Name</th>
@@ -139,57 +139,57 @@ export default function Tunnels() {
                     <th className="px-6 py-4">Last Activity</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-line">
                   {tunnels.map((t) => {
                     const canOpen = t.type === 'HTTP' && t.status === 'CONNECTED' && !!t.publicUrl
                     const publicText = t.type === 'HTTP' ? (t.publicUrl || '-') : (t.publicEndpoint || '-')
                     return (
-                      <tr key={t.id} className="hover:bg-slate-800/30 transition-colors">
+                      <tr key={t.id} className="hover:bg-canvas transition-colors">
                         <td className="px-6 py-4">
                           <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
                             t.type === 'HTTP' 
-                              ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' 
-                              : 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
+                              ? 'bg-indigo-500/10 text-brand border-indigo-500/20'
+                              : 'bg-cyan-500/10 text-cyan-700 border-cyan-500/20'
                           }`}>
                             {t.type === 'HTTP' ? <GlobeAltIcon className="w-3 h-3" /> : <ServerIcon className="w-3 h-3" />}
                             {t.type}
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-slate-300 font-medium">
+                        <td className="px-6 py-4 text-body font-medium">
                           {t.type === 'HTTP' && t.subdomain ? (
-                            <span className="text-indigo-400 font-mono text-xs">{t.subdomain}</span>
+                            <span className="text-brand font-mono text-xs">{t.subdomain}</span>
                           ) : t.portReservationName ? (
-                            <span className="text-indigo-400">{t.portReservationName}</span>
+                            <span className="text-brand">{t.portReservationName}</span>
                           ) : (t.type === 'TCP' || t.type === 'UDP') && t.publicPort ? (
-                            <span className="text-indigo-400 font-mono text-xs">{t.publicPort}</span>
+                            <span className="text-brand font-mono text-xs">{t.publicPort}</span>
                           ) : (
-                            <span className="text-slate-500 italic text-xs">unnamed</span>
+                            <span className="text-quiet italic text-xs">unnamed</span>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-slate-300 font-mono text-xs">{t.local || '-'}</td>
+                        <td className="px-6 py-4 text-body font-mono text-xs">{t.local || '-'}</td>
                         <td className="px-6 py-4">
                           {canOpen ? (
-                            <a href={t.publicUrl!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-indigo-400 hover:text-indigo-300 hover:underline font-mono text-xs break-all group">
+                            <a href={t.publicUrl!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-brand hover:text-brand hover:underline font-mono text-xs break-all group">
                               {publicText}
                               <ArrowTopRightOnSquareIcon className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                             </a>
                           ) : (
-                            <span className="text-slate-400 font-mono text-xs break-all">{publicText}</span>
+                            <span className="text-muted font-mono text-xs break-all">{publicText}</span>
                           )}
                         </td>
                         <td className="px-6 py-4">
                            <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
                              t.status === 'CONNECTED' 
-                               ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
+                               ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20'
                                : t.status === 'CLOSED'
-                               ? 'bg-slate-700/10 text-slate-400 border-slate-700/20'
-                               : 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
+                               ? 'bg-slate-100 text-muted border-line'
+                               : 'bg-yellow-500/10 text-yellow-700 border-yellow-500/20'
                            }`}>
                              <span className={`w-1.5 h-1.5 rounded-full ${t.status === 'CONNECTED' ? 'bg-emerald-400 animate-pulse' : t.status === 'CLOSED' ? 'bg-slate-400' : 'bg-yellow-400'}`}></span>
                              {t.status}
                            </div>
                         </td>
-                        <td className="px-6 py-4 text-slate-500 text-xs">{formatDate(t.lastHeartbeatAt)}</td>
+                        <td className="px-6 py-4 text-quiet text-xs">{formatDate(t.lastHeartbeatAt)}</td>
                       </tr>
                     )
                   })}
@@ -205,7 +205,7 @@ export default function Tunnels() {
 
       {/* Loading indicator for next page */}
       {loading && tunnels.length > 0 ? (
-        <div className="text-center py-4 text-slate-500 text-sm">Loading more tunnels...</div>
+        <div className="text-center py-4 text-quiet text-sm">Loading more tunnels...</div>
       ) : null}
     </div>
   )

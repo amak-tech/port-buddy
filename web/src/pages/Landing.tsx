@@ -17,6 +17,8 @@ import { Link } from 'react-router-dom'
 import React, { useState } from 'react'
 import {
   ArrowRightIcon,
+  CheckIcon,
+  CodeBracketIcon,
   BoltIcon,
   CloudIcon,
   CommandLineIcon,
@@ -31,6 +33,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { ResourceLinks } from './resources/ResourcePage'
 import { useCases, comparisons } from '../config/resources'
+import './landing.css'
 import TunnelExample from '../components/TunnelExample'
 import { GITHUB_URL } from '../config/site'
 import PlanComparison from '../components/PlanComparison'
@@ -60,33 +63,32 @@ import {
 const { pro, team } = PLANS
 
 /** Rendered as the hero paragraph and reused as the SoftwareApplication description. */
-const HERO_DESCRIPTION = 'Share a local app or test webhooks over HTTPS. Connect your own domain for free and get unmetered traffic. '
-  + 'Get one HTTP or UDP tunnel for free. No credit card required.'
+const HERO_DESCRIPTION = 'Expose your local server to the internet with one command. Share a demo, test webhooks, or run a game server with HTTP, TCP, and UDP tunnels.'
 
 const problems: { icon: React.ReactNode, problem: string, solution: string, command: string }[] = [
   {
-    icon: <BoltIcon className="w-6 h-6 text-yellow-400" />,
+    icon: <BoltIcon className="w-6 h-6 text-yellow-700" />,
     problem: "Webhooks can't reach localhost",
     solution: 'Stripe, GitHub, Twilio and Telegram need a public HTTPS endpoint. Point them at your tunnel '
       + 'URL and debug the real payload on your machine — no redeploy between attempts.',
     command: 'portbuddy 3000'
   },
   {
-    icon: <ShareIcon className="w-6 h-6 text-indigo-400" />,
+    icon: <ShareIcon className="w-6 h-6 text-brand" />,
     problem: 'Deploying just to show someone',
     solution: 'Skip the staging deploy for a five-minute review. Send a link to whatever is running on '
       + 'your machine right now and keep editing while they look.',
     command: 'portbuddy 5173'
   },
   {
-    icon: <DevicePhoneMobileIcon className="w-6 h-6 text-pink-400" />,
+    icon: <DevicePhoneMobileIcon className="w-6 h-6 text-pink-700" />,
     problem: 'It works on your laptop, not on a phone',
     solution: 'Open the same HTTPS URL on any real device or remote browser. Valid certificates, so no '
       + 'self-signed warnings and no broken service workers.',
     command: 'portbuddy 8080'
   },
   {
-    icon: <ServerIcon className="w-6 h-6 text-cyan-400" />,
+    icon: <ServerIcon className="w-6 h-6 text-cyan-700" />,
     problem: 'Someone needs your local database or server',
     solution: 'Raw TCP and UDP tunnels forward Postgres, Redis, SSH, RDP and game servers — no VPN, no '
       + `router config, no firewall tickets. UDP is free; ${TCP_SHORT.toLowerCase()}.`,
@@ -114,14 +116,14 @@ const steps: { title: string, description: string, command: string }[] = [
 
 const features = [
   {
-    icon: <ShieldCheckIcon className="w-6 h-6 text-green-400" />,
+    icon: <ShieldCheckIcon className="w-6 h-6 text-green-700" />,
     title: 'HTTPS out of the box',
     href: '/docs/http-tunnels',
     description: 'Every HTTP tunnel is served over TLS with a valid certificate. Traffic between the edge '
       + 'and your machine runs inside an encrypted tunnel.'
   },
   {
-    icon: <CommandLineIcon className="w-6 h-6 text-purple-400" />,
+    icon: <CommandLineIcon className="w-6 h-6 text-purple-700" />,
     title: 'Static subdomains',
     href: '/docs/http-tunnels',
     description: 'Reserve a subdomain so your URL survives restarts. Webhook endpoints you register once '
@@ -135,20 +137,20 @@ const features = [
       + 'automatically via Let’s Encrypt.'
   },
   {
-    icon: <ServerIcon className="w-6 h-6 text-cyan-400" />,
+    icon: <ServerIcon className="w-6 h-6 text-cyan-700" />,
     title: 'TCP and UDP tunnels',
     href: '/docs/tcp-tunnels',
     description: `Not just HTTP. ${FREE_TIER_LINE} ${TCP_SHORT}, and they carry ${TCP_USE_CASES}.`
   },
   {
-    icon: <BoltIcon className="w-6 h-6 text-yellow-400" />,
+    icon: <BoltIcon className="w-6 h-6 text-yellow-700" />,
     title: 'WebSockets supported',
     href: '/docs/http-tunnels',
     description: 'Long-lived connections pass through untouched, so live reload, chat and multiplayer '
       + 'backends behave like they do locally.'
   },
   {
-    icon: <LockClosedIcon className="w-6 h-6 text-red-400" />,
+    icon: <LockClosedIcon className="w-6 h-6 text-red-700" />,
     title: 'Private tunnels',
     href: '/docs/private-tunnels',
     description: 'Protect an HTTP tunnel with a shared passcode before sending a demo link.'
@@ -219,7 +221,7 @@ const landingSchemas = [
 // and nowrap silently truncates it, while CSS gaps between flex items would break copy-paste.
 function Command({ children }: { children: string }) {
   return (
-    <code className="inline-block max-w-full rounded-lg bg-slate-950 border border-white/10 px-3 py-2 font-mono text-xs md:text-sm text-slate-200">
+    <code className="inline-block max-w-full rounded-lg bg-canvas border border-line px-3 py-2 font-mono text-xs md:text-sm text-ink">
       <span className="text-jb-blue select-none mr-2">$</span>
       {children.split(' ').map((token, index) => (
         <React.Fragment key={index}>
@@ -233,10 +235,10 @@ function Command({ children }: { children: string }) {
 
 function ProblemCard({ icon, problem, solution, command }: { icon: React.ReactNode, problem: string, solution: string, command: string }) {
   return (
-    <div className="flex flex-col gap-4 p-8 rounded-2xl bg-white/[0.03] border border-white/5 hover:border-white/10 transition-colors min-w-0">
-      <div className="p-3 bg-slate-900 rounded-lg w-fit border border-white/5">{icon}</div>
-      <h3 className="text-xl font-bold text-white leading-snug">{problem}</h3>
-      <p className="text-slate-400 text-sm leading-relaxed flex-1">{solution}</p>
+    <div className="flex flex-col gap-4 p-8 rounded-2xl bg-white border border-line hover:border-indigo-300 transition-colors min-w-0">
+      <div className="p-3 bg-canvas rounded-xl w-fit">{icon}</div>
+      <h3 className="text-xl font-bold text-ink leading-snug">{problem}</h3>
+      <p className="text-muted text-sm leading-relaxed flex-1">{solution}</p>
       <div><Command>{command}</Command></div>
     </div>
   )
@@ -244,12 +246,12 @@ function ProblemCard({ icon, problem, solution, command }: { icon: React.ReactNo
 
 function FeatureCard({ icon, title, description, href }: typeof features[number]) {
   return (
-    <Link to={href} className="p-8 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 hover:bg-white/[0.07] transition-all duration-300 group">
-      <div className="mb-6 p-3 bg-slate-900 rounded-lg w-fit group-hover:scale-110 transition-transform duration-300 border border-white/5">
+    <Link to={href} className="p-8 rounded-2xl hover:bg-canvas transition-all duration-300 group">
+      <div className="mb-4 w-fit group-hover:scale-110 transition-transform duration-300">
         {icon}
       </div>
-      <h3 className="text-xl font-bold text-white mb-3 group-hover:text-indigo-300 transition-colors">{title}</h3>
-      <p className="text-slate-400 leading-relaxed text-sm">{description}</p>
+      <h3 className="text-xl font-bold text-ink mb-3 group-hover:text-brand transition-colors">{title}</h3>
+      <p className="text-muted leading-relaxed text-sm">{description}</p>
     </Link>
   )
 }
@@ -257,21 +259,21 @@ function FeatureCard({ icon, title, description, href }: typeof features[number]
 function FaqItem({ question, answer }: { question: string, answer: string }) {
   const [isOpen, setIsOpen] = useState(false)
   return (
-    <div className="border-b border-white/10 last:border-0">
+    <div className="border-b border-line last:border-0">
       <h3>
         <button
-          className="w-full flex items-center justify-between py-6 text-left focus:outline-none group"
+          className="w-full flex items-center justify-between py-6 text-left group"
           aria-expanded={isOpen}
           onClick={() => setIsOpen(!isOpen)}
         >
-          <span className="text-lg font-medium text-slate-200 group-hover:text-white transition-colors">{question}</span>
+          <span className="text-lg font-medium text-ink group-hover:text-brand transition-colors">{question}</span>
           <span className={`ml-6 flex-shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>
-            <ChevronDownIcon className="w-5 h-5 text-slate-500 group-hover:text-indigo-400" />
+            <ChevronDownIcon className="w-5 h-5 text-quiet group-hover:text-brand" />
           </span>
         </button>
       </h3>
       <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isOpen ? 'max-h-96 opacity-100 pb-6' : 'max-h-0 opacity-0'}`}>
-        <p className="text-slate-400 leading-relaxed pr-4 md:pr-12">{answer}</p>
+        <p className="text-muted leading-relaxed pr-4 md:pr-12">{answer}</p>
       </div>
     </div>
   )
@@ -289,47 +291,42 @@ function ChevronDownIcon({ className }: { className?: string }) {
 
 export default function Landing() {
   return (
-    <div className="flex flex-col gap-24 md:gap-32 pb-24">
+    <div className="landing flex flex-col gap-20 md:gap-28 pb-24">
       <JsonLd data={landingSchemas} />
 
-      {/* Hero */}
-      <section className="relative pt-12 md:pt-20 overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[600px] bg-mesh-gradient opacity-40 pointer-events-none" />
-        <div className="absolute top-[10%] left-1/2 -translate-x-1/2 w-[600px] h-80 bg-jb-blue/10 rounded-full blur-[120px] pointer-events-none" />
-
-        <div className="container relative z-10">
-          <div className="grid lg:grid-cols-2 items-center gap-10 xl:gap-16">
-            <div>
-              <p className="badge inline-block mb-6">Open source · HTTP · TCP · UDP</p>
-              <h1 className="text-4xl sm:text-5xl xl:text-6xl font-black tracking-tight text-white mb-6 leading-[1.08]">
-                Expose localhost on <span className="text-indigo-400">your own domain</span>
-              </h1>
-              <p className="text-lg text-slate-300 leading-relaxed max-w-xl">{HERO_DESCRIPTION}</p>
-              <div className="flex flex-wrap gap-3 mt-8">
-                <Link to="/install" className="btn btn-primary justify-center py-3 px-6">
-                  <CommandLineIcon className="w-5 h-5" /> Get started for free
-                </Link>
-                <a href={GITHUB_URL} className="btn glass justify-center py-3 px-6 hover:bg-white/5">
-                  View on GitHub <ArrowRightIcon className="w-4 h-4" />
-                </a>
-              </div>
-              <p className="mt-5 text-sm text-slate-400">macOS · Linux · Windows · Docker</p>
-            </div>
-            <TunnelExample />
-          </div>
+      <TunnelExample>
+        <p className="hero-kicker"><CodeBracketIcon className="w-[18px] h-[18px]" strokeWidth={2} />Open-source tunneling</p>
+        <h1 id="hero-heading">
+          From localhost<br />to <span>the world.
+            <svg viewBox="0 0 310 18" fill="none" aria-hidden="true" preserveAspectRatio="none">
+              <path d="M4 14Q128 -3 304 9" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+            </svg>
+          </span>
+        </h1>
+        <p className="hero-description">{HERO_DESCRIPTION}</p>
+        <div className="hero-actions">
+          <Link to="/install" className="btn btn-primary">Get started for free <ArrowRightIcon className="w-5 h-5" strokeWidth={2}/></Link>
+          <a href={GITHUB_URL} className="btn">
+            <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+            </svg>
+            View on GitHub
+          </a>
         </div>
-      </section>
+        <div className="hero-notes">
+          <span><CheckIcon />Free HTTP or UDP tunnel</span>
+          <span><CheckIcon />No credit card</span>
+        </div>
+      </TunnelExample>
 
       {/* Problems / Use cases */}
       <section id="use-cases" className="container scroll-mt-24" aria-labelledby="use-cases-heading">
-        <div className="text-center mb-16">
-          <h2 id="use-cases-heading" className="text-3xl md:text-5xl font-black text-white mb-6">
-            Your machine is invisible <span className="text-indigo-400">to everything else</span>
+        <div className="text-center mb-10">
+          <h2 id="use-cases-heading" className="text-3xl md:text-[42px] font-bold text-ink mb-6">
+            What can you do with Port Buddy?
           </h2>
-          <p className="text-slate-400 text-lg leading-relaxed max-w-3xl mx-auto">
-            Localhost sits behind NAT and a firewall, so anything outside your laptop — a payment provider, a
-            teammate, your phone — simply cannot reach it. These are the four problems developers hit most,
-            and the command that solves each one.
+          <p className="text-muted text-lg leading-relaxed max-w-3xl mx-auto">
+            Give external services, teammates and devices a way to reach your local server.
           </p>
         </div>
 
@@ -340,24 +337,24 @@ export default function Landing() {
         </div>
 
         <div className="mt-8">
-          <h3 className="text-xl font-bold text-white mb-4">Try a step-by-step guide</h3>
+          <h3 className="text-xl font-bold text-ink mb-4">Try a step-by-step guide</h3>
           <ResourceLinks ids={useCases} />
         </div>
 
         {/* Keep text and links on one line: splitting them across lines (or with {' '}) creates adjacent
             text nodes that the HTML parser merges, which breaks hydration of the prerendered page. */}
-        <p className="text-slate-500 text-sm mt-8">
-          Running a game server? Explore <Link to="/docs/udp-tunnels" className="text-indigo-400 hover:text-indigo-300">UDP tunnels</Link> or follow the guides for a <Link to="/docs/guides/minecraft-server" className="text-indigo-400 hover:text-indigo-300">public Minecraft server</Link> or a <Link to="/docs/guides/hytale-server" className="text-indigo-400 hover:text-indigo-300">Hytale server</Link>.
+        <p className="text-quiet text-sm mt-8">
+          Running a game server? Explore <Link to="/docs/udp-tunnels" className="text-brand hover:text-brand">UDP tunnels</Link> or follow the guides for a <Link to="/docs/guides/minecraft-server" className="text-brand hover:text-brand">public Minecraft server</Link> or a <Link to="/docs/guides/hytale-server" className="text-brand hover:text-brand">Hytale server</Link>.
         </p>
       </section>
 
       {/* Quickstart */}
       <section id="quickstart" className="container" aria-labelledby="quickstart-heading">
-        <div className="text-center mb-16">
-          <h2 id="quickstart-heading" className="text-3xl md:text-5xl font-black text-white mb-6">
+        <div className="text-center mb-10">
+          <h2 id="quickstart-heading" className="text-3xl md:text-[42px] font-bold text-ink mb-6">
             Your first public URL in three steps
           </h2>
-          <p className="text-slate-400 text-lg">
+          <p className="text-muted text-lg">
             For a local web app running on port 3000, start with these steps on macOS.
           </p>
         </div>
@@ -366,19 +363,19 @@ export default function Landing() {
             command widen the card past the viewport on narrow phones instead of scrolling in its pill. */}
         <ol className="grid lg:grid-cols-3 gap-6 list-none">
           {steps.map((step, index) => (
-            <li key={step.title} className="p-8 rounded-2xl bg-white/[0.03] border border-white/5 flex flex-col gap-4 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-sm font-bold text-white">
+            <li key={step.title} className="p-8 rounded-2xl bg-canvas flex flex-col gap-4 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center text-sm font-bold text-white">
                 {index + 1}
               </div>
-              <h3 className="text-lg font-bold text-white">{step.title}</h3>
-              <p className="text-slate-400 text-sm leading-relaxed flex-1">{step.description}</p>
-              <div>{index === 2 ? <code className="break-all text-sm text-indigo-300">{step.command}</code> : <Command>{step.command}</Command>}</div>
+              <h3 className="text-lg font-bold text-ink">{step.title}</h3>
+              <p className="text-muted text-sm leading-relaxed flex-1">{step.description}</p>
+              <div>{index === 2 ? <code className="break-all text-sm text-brand">{step.command}</code> : <Command>{step.command}</Command>}</div>
             </li>
           ))}
         </ol>
 
         <div className="text-center mt-10">
-          <Link to="/docs" className="text-indigo-400 hover:text-indigo-300 text-sm font-medium">
+          <Link to="/docs" className="text-brand hover:text-brand text-sm font-medium">
             Read the Port Buddy documentation &rarr;
           </Link>
         </div>
@@ -386,11 +383,11 @@ export default function Landing() {
 
       {/* Features */}
       <section id="features" className="container" aria-labelledby="features-heading">
-        <div className="text-center mb-16">
-          <h2 id="features-heading" className="text-3xl md:text-5xl font-black text-white mb-6">
+        <div className="text-center mb-10">
+          <h2 id="features-heading" className="text-3xl md:text-[42px] font-bold text-ink mb-6">
             What you get with every tunnel
           </h2>
-          <p className="text-slate-400 max-w-2xl mx-auto text-lg">
+          <p className="text-muted max-w-2xl mx-auto text-lg">
             The things you would otherwise build yourself: TLS, stable URLs, access control and support for
             protocols that are not HTTP.
           </p>
@@ -405,65 +402,65 @@ export default function Landing() {
 
       {/* How it works */}
       <section id="architecture" className="container" aria-labelledby="architecture-heading">
-        <div className="relative glass rounded-3xl border border-white/5 p-8 md:p-20 overflow-hidden">
+        <div className="relative bg-canvas rounded-3xl p-6 py-10 md:p-12 overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-full bg-jb-blue/5 opacity-30 pointer-events-none" />
 
-          <div className="text-center mb-16 relative z-10">
-            <h2 id="architecture-heading" className="text-3xl md:text-4xl font-bold text-white mb-4">
+          <div className="text-center mb-10 relative z-10">
+            <h2 id="architecture-heading" className="text-3xl md:text-4xl font-bold text-ink mb-4">
               How the tunnel works
             </h2>
-            <p className="text-slate-400 max-w-2xl mx-auto">
+            <p className="text-muted max-w-2xl mx-auto">
               The CLI opens one outbound connection to the Port Buddy edge. Incoming traffic travels back down
               that connection, so nothing has to be open on your network.
             </p>
           </div>
 
-          <div className="relative flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-8 z-10">
-            <div className="flex flex-col items-center text-center w-full lg:w-1/4 group">
-              <div className="w-24 h-24 rounded-3xl bg-slate-800 flex items-center justify-center text-slate-300 mb-6 border border-white/10 shadow-2xl group-hover:-translate-y-2 transition-transform duration-300">
+          <div className="relative flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-4 z-10">
+            <div className="flex flex-col items-center text-center w-full lg:w-[24%] group">
+              <div className="w-24 h-24 rounded-3xl bg-canvas flex items-center justify-center text-body mb-6 border border-line shadow-panel group-hover:-translate-y-2 transition-transform duration-300">
                 <UserIcon className="w-10 h-10" />
               </div>
-              <h3 className="text-lg font-bold text-white mb-2">Visitor or webhook</h3>
-              <p className="text-sm text-slate-400 leading-relaxed">
+              <h3 className="text-lg font-bold text-ink mb-2">Visitor or webhook</h3>
+              <p className="text-sm text-muted leading-relaxed">
                 Requests your public URL <br /> <span className="text-jb-pink font-mono">*.portbuddy.dev</span>
               </p>
             </div>
 
-            <div className="hidden lg:flex flex-col items-center justify-center flex-1 px-4">
-              <div className="w-full h-0.5 bg-slate-700 relative overflow-hidden">
+            <div className="hidden lg:flex flex-col items-center justify-center flex-1">
+              <div className="w-full h-0.5 bg-slate-100 relative overflow-hidden">
                 <div className="absolute top-0 bottom-0 w-20 bg-gradient-to-r from-transparent via-jb-blue to-transparent animate-flow" />
               </div>
-              <span className="text-[10px] text-slate-500 mt-4 uppercase tracking-widest font-bold">HTTPS / TCP / UDP</span>
+              <span className="text-[10px] text-quiet mt-4 uppercase tracking-wider font-bold">HTTPS / TCP / UDP</span>
             </div>
 
-            <div className="flex flex-col items-center text-center w-full lg:w-1/4 p-8 rounded-3xl bg-[#0F1117] border border-jb-blue/30 shadow-[0_0_50px_rgba(51,204,255,0.1)] relative z-20 group">
-              <div className="absolute -top-3 -right-3 px-3 py-1 bg-jb-blue text-white text-[10px] font-bold rounded-full uppercase tracking-tighter shadow-lg">Edge</div>
+            <div className="flex flex-col items-center text-center w-full lg:w-[24%] p-8 rounded-3xl bg-white border border-jb-blue/30 shadow-panel relative z-20 group">
+              <div className="absolute -top-3 -right-3 px-3 py-1 bg-jb-blue text-white text-[10px] font-bold rounded-full uppercase tracking-tighter shadow-panel">Edge</div>
               <div className="w-24 h-24 rounded-3xl bg-jb-blue/10 flex items-center justify-center text-jb-blue mb-6 border border-jb-blue/20 shadow-inner group-hover:-translate-y-2 transition-transform duration-300">
                 <CloudIcon className="w-12 h-12" />
               </div>
-              <h3 className="text-lg font-bold text-white mb-2">Port Buddy edge</h3>
-              <p className="text-sm text-slate-400 leading-relaxed">TLS termination, access rules and routing to the right tunnel</p>
+              <h3 className="text-lg font-bold text-ink mb-2">Port Buddy edge</h3>
+              <p className="text-sm text-muted leading-relaxed">TLS termination, access rules and routing to the right tunnel</p>
             </div>
 
-            <div className="hidden lg:flex flex-col items-center justify-center flex-1 px-4">
-              <div className="w-full h-1 bg-slate-800 relative rounded-full overflow-hidden">
+            <div className="hidden lg:flex flex-col items-center justify-center flex-1">
+              <div className="w-full h-1 bg-canvas relative rounded-full overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-r from-jb-blue/20 to-jb-purple/20" />
                 <div className="absolute top-0 bottom-0 w-20 bg-gradient-to-r from-transparent via-white to-transparent animate-flow [animation-delay:0.5s]" />
               </div>
               <div className="flex items-center gap-1 mt-4">
-                <LockClosedIcon className="w-3 h-3 text-green-400" />
-                <span className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Encrypted tunnel</span>
+                <LockClosedIcon className="w-3 h-3 text-green-700" />
+                <span className="text-[10px] text-quiet uppercase tracking-wider font-bold">Encrypted tunnel</span>
               </div>
             </div>
 
-            <div className="flex flex-col items-center text-center w-full lg:w-1/4 p-8 rounded-3xl bg-white/[0.02] border border-white/10 shadow-xl group">
-              <div className="w-24 h-24 rounded-3xl bg-slate-800 flex items-center justify-center text-jb-purple mb-6 border border-white/10 shadow-2xl group-hover:-translate-y-2 transition-transform duration-300">
+            <div className="flex flex-col items-center text-center w-full lg:w-[24%] p-8 rounded-3xl bg-canvas border border-line shadow-panel group">
+              <div className="w-24 h-24 rounded-3xl bg-canvas flex items-center justify-center text-jb-purple mb-6 border border-line shadow-panel group-hover:-translate-y-2 transition-transform duration-300">
                 <ComputerDesktopIcon className="w-10 h-10" />
               </div>
-              <h3 className="text-lg font-bold text-white mb-2">Your machine</h3>
+              <h3 className="text-lg font-bold text-ink mb-2">Your machine</h3>
               <div className="flex flex-col gap-2 mt-2">
-                <div className="px-3 py-1 bg-white/5 rounded text-[10px] font-mono text-jb-purple border border-white/5">Port Buddy CLI</div>
-                <div className="px-3 py-1 bg-white/5 rounded text-[10px] font-mono text-slate-400 border border-white/5">localhost:3000</div>
+                <div className="px-3 py-1 bg-canvas rounded text-[10px] font-mono text-jb-purple border border-line">Port Buddy CLI</div>
+                <div className="px-3 py-1 bg-canvas rounded text-[10px] font-mono text-muted border border-line">localhost:3000</div>
               </div>
             </div>
           </div>
@@ -472,30 +469,30 @@ export default function Landing() {
 
       {/* Pricing */}
       <section id="pricing" className="container scroll-mt-24" aria-labelledby="pricing-heading">
-        <div className="text-center mb-16">
-          <h2 id="pricing-heading" className="text-3xl md:text-5xl font-black text-white mb-6">
+        <div className="text-center mb-10">
+          <h2 id="pricing-heading" className="text-3xl md:text-[42px] font-bold text-ink mb-6">
             Choose your tunnel plan
           </h2>
-          <p className="text-slate-400 text-lg">
+          <p className="text-muted text-lg">
             {`${FREE_TIER_LINE} ${TCP_SHORT}. All plans include custom domains and automatic HTTPS for web apps.`}
           </p>
-          <p className="text-slate-400 text-lg mt-3">
+          <p className="text-muted text-lg mt-3">
             {BANDWIDTH_POLICY}
           </p>
         </div>
         <PlanComparison />
         <div className="text-center mt-6">
-          <Link className="text-indigo-300 hover:underline" to="/pricing">See pricing examples and extra tunnel costs →</Link>
+          <Link className="text-brand hover:underline" to="/pricing">See pricing examples and extra tunnel costs →</Link>
         </div>
         <div className="mt-12">
-          <h3 className="text-xl font-bold text-white mb-4">Compare tunneling services</h3>
+          <h3 className="text-xl font-bold text-ink mb-4">Compare tunneling services</h3>
           <ResourceLinks ids={comparisons} />
         </div>
       </section>
 
       {/* FAQ */}
       <section id="faq" className="container max-w-3xl" aria-labelledby="faq-heading">
-        <h2 id="faq-heading" className="text-3xl font-bold text-center text-white mb-12">
+        <h2 id="faq-heading" className="text-3xl font-bold text-center text-ink mb-12">
           Frequently asked questions
         </h2>
         <div className="space-y-2">
@@ -507,22 +504,21 @@ export default function Landing() {
 
       {/* Final CTA */}
       <section className="container" aria-labelledby="cta-heading">
-        <div className="relative rounded-3xl overflow-hidden p-12 md:p-20 text-center">
-          <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/50 to-purple-900/50 z-0" />
-          <div className="absolute inset-0 bg-mesh-gradient opacity-30 z-0" />
+        <div className="relative rounded-3xl overflow-hidden p-6 py-12 md:p-20 text-center">
+          <div className="absolute inset-0 bg-indigo-50 z-0" />
 
           <div className="relative z-10 max-w-3xl mx-auto">
-            <h2 id="cta-heading" className="text-3xl md:text-5xl font-black text-white mb-6 tracking-tight">
+            <h2 id="cta-heading" className="text-3xl md:text-[42px] font-bold text-ink mb-6 tracking-tight">
               Give your localhost a public URL
             </h2>
-            <p className="text-lg md:text-xl text-slate-300 mb-10">
+            <p className="text-lg md:text-xl text-body mb-10">
               Install the CLI, run one command, and share the link. The free tier needs no credit card.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link to="/install" className="btn btn-primary text-lg py-4 px-12 w-full sm:w-auto justify-center">
                 Install the CLI
               </Link>
-              <Link to="/docs" className="btn glass text-lg py-4 px-12 w-full sm:w-auto justify-center hover:bg-white/10">
+              <Link to="/docs" className="btn panel text-lg py-4 px-12 w-full sm:w-auto justify-center hover:bg-canvas">
                 Read the docs
               </Link>
             </div>

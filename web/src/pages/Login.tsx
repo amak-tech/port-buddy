@@ -38,27 +38,18 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center relative overflow-hidden">
-      {/* Background gradients */}
-      <div className="absolute inset-0 bg-primary-950"></div>
-      <div className="absolute inset-0 bg-mesh-gradient opacity-30 pointer-events-none" />
-      <div className="absolute top-[20%] left-[20%] w-64 h-64 bg-jb-purple/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-[20%] right-[20%] w-96 h-96 bg-jb-blue/10 rounded-full blur-[120px] pointer-events-none" />
+    <div className="min-h-screen auth-page flex items-center justify-center relative overflow-hidden">
       
       <div className="w-full max-w-md p-6 relative z-10">
-        <div className="glass border border-white/5 rounded-3xl p-10 shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
+        <div className="panel border border-line rounded-3xl p-6 sm:p-9 shadow-panel">
           <div className="text-center mb-10">
             <Link to="/" className="inline-block mb-8 group">
-              <div className="flex items-center justify-center gap-3 text-2xl font-black text-white tracking-tighter uppercase transition-transform group-hover:scale-105">
-                <span className="relative flex h-4 w-4">
-                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-                   <span className="relative inline-flex rounded-full h-4 w-4 bg-indigo-400 shadow-[0_0_10px_rgba(51,204,255,0.5)]"></span>
-                </span>
-                Port Buddy
+              <div className="brand-logo">
+                <img width="38" height="38" src="/favicon.svg" alt="" />Port Buddy
               </div>
             </Link>
-            <h1 className="text-3xl font-black text-white mb-3 tracking-tight">Welcome back</h1>
-            <p className="text-slate-400 text-sm font-medium">
+            <h1 className="text-3xl font-bold text-ink mb-3 tracking-tight">Welcome back</h1>
+            <p className="text-muted text-sm font-medium">
               {offerMessage || 'Manage your tunnels and domains.'}
             </p>
           </div>
@@ -66,7 +57,7 @@ export default function Login() {
           <div className="space-y-5">
             <button 
               onClick={handleGoogleLogin} 
-              className="w-full flex items-center justify-center gap-4 bg-white hover:bg-slate-100 text-slate-900 font-bold py-4 px-6 rounded-2xl transition-all transform hover:-translate-y-1 active:scale-[0.98] shadow-lg"
+              className="w-full flex items-center justify-center gap-4 bg-white border border-line hover:bg-canvas text-slate-900 font-bold py-4 px-6 rounded-xl transition-all transform hover:-translate-y-1 active:scale-[0.98] shadow-panel"
               aria-label="Sign in with Google"
             >
               <svg className="w-6 h-6" viewBox="0 0 24 24">
@@ -92,7 +83,7 @@ export default function Login() {
 
             <button 
               onClick={handleGithubLogin} 
-              className="w-full flex items-center justify-center gap-4 bg-slate-800 hover:bg-slate-700 text-white font-bold py-4 px-6 rounded-2xl transition-all transform hover:-translate-y-1 active:scale-[0.98] shadow-lg border border-white/5"
+              className="w-full flex items-center justify-center gap-4 bg-canvas hover:bg-slate-100 text-ink font-bold py-4 px-6 rounded-xl transition-all transform hover:-translate-y-1 active:scale-[0.98] shadow-panel border border-line"
               aria-label="Sign in with GitHub"
             >
               <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24">
@@ -103,16 +94,16 @@ export default function Login() {
 
             <div className="relative py-4">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-white/5"></div>
+                <div className="w-full border-t border-line"></div>
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="px-4 bg-primary-950 text-slate-500 font-bold uppercase tracking-widest">Or continue with</span>
+                <span className="px-4 bg-white text-quiet font-bold uppercase tracking-widest">Or continue with</span>
               </div>
             </div>
 
             <button
               onClick={() => setShowEmail(!showEmail)}
-              className="w-full flex items-center justify-center gap-2 text-slate-400 hover:text-white transition-colors text-sm font-bold"
+              className="w-full flex items-center justify-center gap-2 text-muted hover:text-ink transition-colors text-sm font-bold"
             >
               {showEmail ? 'Hide email login' : 'Log in with email'}
               {showEmail ? <ChevronUpIcon className="w-4 h-4" /> : <ChevronDownIcon className="w-4 h-4" />}
@@ -121,36 +112,36 @@ export default function Login() {
             {showEmail && (
               <form onSubmit={handleEmailLogin} className="space-y-5 pt-4 animate-in slide-in-from-top-2 fade-in duration-300">
                 {error && (
-                  <div className="bg-red-500/10 border border-red-500/50 text-red-400 text-sm p-4 rounded-2xl text-center font-medium">
+                  <div className="bg-red-500/10 border border-red-500/50 text-red-700 text-sm p-4 rounded-xl text-center font-medium">
                     {error}
                   </div>
                 )}
                 <div>
-                  <label className="block text-xs font-black text-slate-500 mb-2 uppercase tracking-widest">Email</label>
+                  <label className="block text-xs font-bold text-quiet mb-2 uppercase tracking-widest">Email</label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-3.5 text-white focus:outline-none focus:ring-2 focus:ring-jb-blue/50 focus:border-jb-blue/50 transition-all font-mono"
+                    className="w-full bg-canvas border border-line rounded-xl px-5 py-3.5 text-ink focus:outline-none focus:ring-2 focus:ring-jb-blue/50 focus:border-jb-blue/50 transition-all font-sans"
                     placeholder="name@example.com"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-black text-slate-500 mb-2 uppercase tracking-widest">Password</label>
+                  <label className="block text-xs font-bold text-quiet mb-2 uppercase tracking-widest">Password</label>
                   <input
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-3.5 text-white focus:outline-none focus:ring-2 focus:ring-jb-blue/50 focus:border-jb-blue/50 transition-all font-mono"
+                    className="w-full bg-canvas border border-line rounded-xl px-5 py-3.5 text-ink focus:outline-none focus:ring-2 focus:ring-jb-blue/50 focus:border-jb-blue/50 transition-all font-sans"
                     placeholder="••••••••"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn btn-primary w-full py-4 rounded-2xl text-lg font-black uppercase tracking-wider"
+                  className="btn btn-primary w-full py-4 rounded-xl text-lg font-bold uppercase tracking-wider"
                 >
                   Sign in
                 </button>
@@ -158,7 +149,7 @@ export default function Login() {
                   <Link to="/forgot-password"  className="block text-xs text-jb-blue hover:text-jb-blue/80 font-bold uppercase tracking-widest">
                     Forgot password?
                   </Link>
-                  <p className="text-sm text-slate-400">
+                  <p className="text-sm text-muted">
                     Don't have an account?{' '}
                     <Link to={'/register' + returnQuery} className="text-jb-blue hover:text-jb-blue/80 font-bold transition-colors">
                       Sign up
@@ -169,15 +160,15 @@ export default function Login() {
             )}
           </div>
 
-          <div className="mt-10 pt-8 border-t border-white/5 text-center">
-            <p className="text-xs text-slate-500 mb-6 leading-relaxed">
+          <div className="mt-10 pt-8 border-t border-line text-center">
+            <p className="text-xs text-quiet mb-6 leading-relaxed">
               By continuing, you agree to our{' '}
-              <Link to="/terms" className="text-slate-300 hover:text-white transition-colors underline decoration-white/10 underline-offset-4">Terms of Service</Link>
+              <Link to="/terms" className="text-body hover:text-ink transition-colors underline decoration-line underline-offset-4">Terms of Service</Link>
               {' '}and{' '}
-              <Link to="/privacy" className="text-slate-300 hover:text-white transition-colors underline decoration-white/10 underline-offset-4">Privacy Policy</Link>.
+              <Link to="/privacy" className="text-body hover:text-ink transition-colors underline decoration-line underline-offset-4">Privacy Policy</Link>.
             </p>
             
-            <Link to="/" className="inline-flex items-center gap-3 text-sm font-bold text-slate-400 hover:text-white transition-colors group">
+            <Link to="/" className="inline-flex items-center gap-3 text-sm font-bold text-muted hover:text-ink transition-colors group">
               <ArrowLeftIcon className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
               Back to home
             </Link>

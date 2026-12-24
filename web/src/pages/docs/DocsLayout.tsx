@@ -13,61 +13,85 @@
  *
  */
 
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDownIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { DOCS_GROUPS, navEntriesInGroup } from '../../config/docs'
+import { DOCS_GROUPS, DOCS_NAV } from '../../config/docs'
 
 export default function DocsLayout() {
-  const location = useLocation()
-  const current = location.pathname.replace(/\/+$/, '') || '/'
-
+  const { pathname } = useLocation()
+  const current = pathname.replace(/\/+$/, '') || '/'
   return (
-    <div className="min-h-screen flex flex-col">
-      <div className="flex-1 relative pt-12 md:pt-20 pb-20">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-900/20 via-slate-900/0 to-slate-900/0 pointer-events-none" />
-        
-        <div className="container max-w-5xl relative z-10">
-          <div className="flex flex-col md:flex-row gap-12">
-            {/* Sidebar Navigation */}
-            <aside className="md:w-64 flex-shrink-0">
-              <nav className="sticky top-24 space-y-8" aria-label="Documentation">
-                {DOCS_GROUPS.map((group) => (
-                  <div key={group.id}>
-                    <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4 px-2">{group.label}</h2>
-                    <ul className="space-y-1">
-                      {navEntriesInGroup(group.id).map((entry) => (
-                        <li key={entry.path}>
-                          <SidebarLink to={entry.path} label={entry.label} active={current === entry.path} />
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </nav>
-            </aside>
-
-            {/* Main Content */}
-            <main className="flex-1 max-w-3xl">
-              <Outlet />
-            </main>
-          </div>
-        </div>
-      </div>
+    <div className="container max-w-6xl grid md:grid-cols-[14rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)] gap-8 lg:gap-16 pt-6 md:pt-12 pb-20">
+      <DocsNavigation key={current} current={current} />
+      <div className="min-w-0 max-w-3xl"><Outlet /></div>
     </div>
   )
 }
 
-function SidebarLink({ to, label, active }: { to: string, label: string, active: boolean }) {
+function DocsNavigation({ current }: { current: string }) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const search = useRef<HTMLInputElement>(null)
+  const results = DOCS_NAV.filter(entry =>
+    (entry.label + ' ' + entry.summary).toLowerCase().includes(query.toLowerCase().trim())
+  )
+
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        search.current?.focus()
+        search.current?.select()
+        setOpen(true)
+      }
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [])
+
   return (
-    <Link
-      to={to}
-      aria-current={active ? 'page' : undefined}
-      className={`block px-2 py-1.5 text-sm rounded-lg transition-colors ${
-        active
-          ? 'text-white bg-slate-800'
-          : 'text-slate-400 hover:text-white hover:bg-slate-800'
-      }`}
-    >
-      {label}
-    </Link>
+    <aside>
+      <nav className="md:sticky md:top-24 md:max-h-[calc(100vh-7rem)] overflow-y-auto md:pr-3" aria-label="Documentation">
+        <div className="flex gap-2">
+          <label className="flex flex-1 min-w-0 items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-muted focus-within:border-brand">
+            <MagnifyingGlassIcon className="w-5 h-5 shrink-0" />
+            <input type="search" ref={search} value={query} placeholder="Find a topic" aria-label="Find a topic"
+              aria-keyshortcuts="Control+k Meta+k" className="min-w-0 w-full md:text-sm outline-none"
+              onChange={e => { setOpen(true); setQuery(e.target.value) }}
+              onKeyDown={e => {
+                if (e.key === 'Escape') { setQuery(''); setOpen(false) }
+              }} />
+            <kbd className="hidden lg:block text-xs whitespace-nowrap" title="Ctrl K or Command K">⌘ K</kbd>
+          </label>
+          <button type="button" aria-expanded={open} aria-controls="topics"
+            onClick={() => setOpen(!open)} className="md:hidden btn text-sm">
+            Topics <ChevronDownIcon className="w-4 h-4" />
+          </button>
+        </div>
+        <div id="topics" className={`mt-6 space-y-6 ${open ? '' : 'hidden md:block'}`}>
+          {!results.length && <p role="status" className="text-sm text-muted">No matching topics.</p>}
+          {DOCS_GROUPS.map(group => {
+            const entries = results.filter(entry => entry.group === group.id)
+            return entries.length ? (
+              <div key={group.id}>
+                <h2 className="text-xs font-semibold text-quiet uppercase tracking-wider mb-2 px-2">{group.label}</h2>
+                <ul className="space-y-1">
+                  {entries.map(entry => (
+                    <li key={entry.path}>
+                      <Link to={entry.path} aria-current={current === entry.path ? 'page' : undefined}
+                        onClick={() => setOpen(false)}
+                        className="block px-2.5 py-2 text-sm rounded-lg text-muted hover:text-ink hover:bg-canvas aria-[current=page]:text-brand aria-[current=page]:bg-indigo-50 aria-[current=page]:font-medium">
+                        {entry.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null
+          })}
+        </div>
+      </nav>
+    </aside>
   )
 }

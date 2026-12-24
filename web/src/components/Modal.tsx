@@ -38,16 +38,16 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
 
   return createPortal(
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/35 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={handleOverlayClick}
       ref={overlayRef}
     >
-      <div className="bg-slate-900 border border-slate-800 rounded-xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
-        <div className="flex items-center justify-between p-4 border-b border-slate-800">
-          <h3 className="text-lg font-semibold text-white">{title}</h3>
+      <div className="bg-white border border-line rounded-xl shadow-panel max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
+        <div className="flex items-center justify-between p-4 border-b border-line">
+          <h3 className="text-lg font-semibold text-ink">{title}</h3>
           <button 
             onClick={onClose}
-            className="text-slate-400 hover:text-white transition-colors rounded-lg p-1 hover:bg-slate-800"
+            className="text-muted hover:text-ink transition-colors rounded-lg p-1 hover:bg-canvas"
           >
             <XMarkIcon className="w-5 h-5" />
           </button>
@@ -84,13 +84,13 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title}>
-      <p className="text-slate-300 mb-6">
+      <p className="text-body mb-6">
         {message}
       </p>
       <div className="flex items-center justify-end gap-3">
         <button
           onClick={onClose}
-          className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+          className="px-4 py-2 text-sm font-medium text-body hover:text-ink hover:bg-canvas rounded-lg transition-colors"
         >
           {cancelText}
         </button>
@@ -122,13 +122,13 @@ interface AlertModalProps {
 export function AlertModal({ isOpen, onClose, title, message }: AlertModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title}>
-      <p className="text-slate-300 mb-6">
+      <p className="text-body mb-6">
         {message}
       </p>
       <div className="flex items-center justify-end">
         <button
           onClick={onClose}
-          className="px-4 py-2 text-sm font-medium text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+          className="px-4 py-2 text-sm font-medium text-ink bg-canvas hover:bg-slate-100 rounded-lg transition-colors"
         >
           OK
         </button>

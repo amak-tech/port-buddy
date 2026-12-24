@@ -48,17 +48,16 @@ export default function CodeBlock({ code, onCopy }: { code: string, onCopy?: () 
 
   return (
     <div className="relative group">
-      <div className="absolute -inset-0.5 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 rounded-lg blur opacity-0 group-hover:opacity-100 transition duration-500"></div>
-      <div className="relative bg-slate-950 border border-slate-800 rounded-lg p-4 font-mono text-sm text-slate-300 pr-14">
+      <div className="relative bg-canvas border border-line rounded-xl p-4 font-mono text-sm text-ink pr-14">
         <pre className="overflow-x-auto">{code}</pre>
         <button
           type="button"
           onClick={copy}
-          className="absolute top-3 right-3 p-2 rounded-md bg-slate-800/50 text-slate-400 hover:text-white hover:bg-slate-700 transition-all opacity-80 group-hover:opacity-100 focus:opacity-100"
+          className="absolute top-2.5 right-3 p-2 rounded-md bg-canvas text-muted hover:text-ink hover:bg-slate-100 transition-all opacity-80 group-hover:opacity-100 focus:opacity-100"
           title="Copy to clipboard"
           aria-label={copied ? 'Copied to clipboard' : 'Copy to clipboard'}
         >
-          {copied ? <CheckIcon className="w-4 h-4 text-green-400" /> : <ClipboardDocumentIcon className="w-4 h-4" />}
+          {copied ? <CheckIcon className="w-4 h-4 text-green-700" /> : <ClipboardDocumentIcon className="w-4 h-4" />}
         </button>
         {failed && <p role="status" className="text-xs mt-2">Select the command and copy it manually.</p>}
       </div>

@@ -27,7 +27,7 @@ export function ResourceLinks({ ids }: { ids: ResourceId[] }) {
     <div className="flex flex-wrap gap-3">
       {ids.map(id => (
         <Link key={id} to={resources[id].path}
-          className="flex items-center gap-2 border border-indigo-400/20 bg-indigo-400/5 hover:bg-indigo-400/15 rounded-lg px-4 py-3 text-sm text-indigo-200">
+          className="flex items-center gap-2 border border-indigo-400/20 bg-indigo-400/5 hover:bg-indigo-400/15 rounded-lg px-4 py-3 text-sm text-brand">
           {resources[id].label}<ArrowRightIcon className="w-4 h-4" />
         </Link>
       ))}
@@ -65,18 +65,18 @@ function usePageHead(id: ResourceId) {
 
 function Comparison({ table }: { table: NonNullable<Article['table']> }) {
   return (
-    <div className="my-10 overflow-hidden border border-slate-800 rounded-2xl">
+    <div className="my-10 overflow-hidden border border-line rounded-2xl">
       <table className="table-fixed w-full text-left text-xs sm:text-base">
         <caption className="sr-only">{table.columns.join(' · ')}</caption>
-        <thead className="bg-slate-900 text-indigo-200">
+        <thead className="bg-white text-brand">
           <tr>{table.columns.map(col => <th key={col} scope="col" className="p-2 sm:p-5 break-words">{col}</th>)}</tr>
         </thead>
         <tbody>
           {table.rows.map(([key, left, right]) => (
-            <tr key={key} className="border-t border-slate-800 align-top">
-              <th scope="row" className="p-2 sm:p-5 font-medium text-white break-words">{key}</th>
-              <td className="p-2 sm:p-5 text-slate-300 break-words">{left}</td>
-              <td className="p-2 sm:p-5 text-slate-300 bg-indigo-400/5 break-words">{right}</td>
+            <tr key={key} className="border-t border-line align-top">
+              <th scope="row" className="p-2 sm:p-5 font-medium text-ink break-words">{key}</th>
+              <td className="p-2 sm:p-5 text-body break-words">{left}</td>
+              <td className="p-2 sm:p-5 text-body bg-indigo-400/5 break-words">{right}</td>
             </tr>
           ))}
         </tbody>
@@ -99,18 +99,18 @@ export default function ResourcePage({ id }: { id: ResourceId }) {
     <article className="container py-12 md:py-20 [overflow-wrap:anywhere]">
       <JsonLd data={schemas} />
       <header className={pricing ? 'text-center max-w-3xl mx-auto' : 'max-w-4xl mx-auto'}>
-        <nav aria-label="Breadcrumb" className="mb-8 text-sm text-slate-400">
-          <Link to="/" className="hover:text-white">Home</Link><span className="mx-3">/</span>{page.label}
+        <nav aria-label="Breadcrumb" className="mb-8 text-sm text-muted">
+          <Link to="/" className="hover:text-ink">Home</Link><span className="mx-3">/</span>{page.label}
         </nav>
-        <h1 className="text-4xl md:text-5xl font-black tracking-tight text-white mb-6">{page.heading}</h1>
-        <p className="text-slate-300 text-lg leading-relaxed">{article.intro}</p>
+        <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-ink mb-6">{page.heading}</h1>
+        <p className="text-body text-lg leading-relaxed">{article.intro}</p>
         {article.command && <div className="mt-6"><CodeBlock code={article.command} /></div>}
         {!pricing && (
           <div className="mt-7 flex flex-wrap items-center gap-5">
             {id === 'hosting'
               ? <a className="btn btn-primary" href={GITHUB_URL}>View the source</a>
               : <Link className="btn btn-primary" to="/install">Install the CLI</Link>}
-            <Link to="/pricing" className="text-indigo-300 hover:underline">Compare plans →</Link>
+            <Link to="/pricing" className="text-brand hover:underline">Compare plans →</Link>
           </div>
         )}
       </header>
@@ -118,22 +118,22 @@ export default function ResourcePage({ id }: { id: ResourceId }) {
       <div className="max-w-4xl mx-auto">
         {article.table && <Comparison table={article.table} />}
         {article.sections.map(section => (
-          <section key={section.title} className="mt-10 space-y-4 text-slate-300 leading-7">
-            <h2 className="text-2xl font-bold text-white">{section.title}</h2>
+          <section key={section.title} className="mt-10 space-y-4 text-body leading-7">
+            <h2 className="text-2xl font-bold text-ink">{section.title}</h2>
             <p>{section.text}</p>
             {section.code && <CodeBlock code={section.code} />}
             {section.after && <p>{section.after}</p>}
           </section>
         ))}
         {article.sources && (
-          <aside className="flex flex-wrap gap-x-5 gap-y-2 mt-8 text-sm text-slate-400">
+          <aside className="flex flex-wrap gap-x-5 gap-y-2 mt-8 text-sm text-muted">
             {comparison && <span>Compared on December 22, 2026</span>}
-            {article.sources.map(([label, url]) => <a key={url} href={url} className="underline hover:text-white">{label}</a>)}
+            {article.sources.map(([label, url]) => <a key={url} href={url} className="underline hover:text-ink">{label}</a>)}
           </aside>
         )}
-        <nav aria-label="Related resources" className="mt-12 border-t border-slate-800 pt-8 space-y-5">
-          <h2 className="font-bold text-xl text-white">Next steps</h2>
-          <div className="flex gap-5 flex-wrap text-indigo-300">
+        <nav aria-label="Related resources" className="mt-12 border-t border-line pt-8 space-y-5">
+          <h2 className="font-bold text-xl text-ink">Next steps</h2>
+          <div className="flex gap-5 flex-wrap text-brand">
             {article.related.map(([label, path]) => <Link key={path} to={path} className="hover:underline">{label}</Link>)}
           </div>
           <ResourceLinks ids={otherLinks.filter(key => key !== id &&

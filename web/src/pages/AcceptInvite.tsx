@@ -51,15 +51,15 @@ export default function AcceptInvite() {
 
   if (status === 'unauthenticated') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4">
-        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center">
-          <h2 className="text-2xl font-bold text-white mb-4">Login required</h2>
-          <p className="text-slate-400 mb-8">
+      <div className="min-h-screen flex items-center justify-center bg-canvas px-4">
+        <div className="max-w-md w-full bg-white border border-line rounded-2xl p-8 text-center">
+          <h2 className="text-2xl font-bold text-ink mb-4">Login required</h2>
+          <p className="text-muted mb-8">
             You must be logged in to accept a team invitation.
           </p>
           <button
             onClick={() => navigate(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
-            className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold transition-all"
+            className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition-all"
           >
             Login to Accept
           </button>
@@ -69,20 +69,20 @@ export default function AcceptInvite() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4">
-      <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center shadow-2xl">
+    <div className="min-h-screen flex items-center justify-center bg-canvas px-4">
+      <div className="max-w-md w-full bg-white border border-line rounded-2xl p-8 text-center shadow-panel">
         {status === 'loading' && (
           <div className="flex flex-col items-center">
             <div className="w-12 h-12 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-            <h2 className="text-xl font-bold text-white">Accepting invitation...</h2>
+            <h2 className="text-xl font-bold text-ink">Accepting invitation...</h2>
           </div>
         )}
 
         {status === 'success' && (
           <div className="flex flex-col items-center">
-            <CheckCircleIcon className="w-16 h-16 text-emerald-500 mb-4" />
-            <h2 className="text-2xl font-bold text-white mb-2">Welcome to the team!</h2>
-            <p className="text-slate-400">
+            <CheckCircleIcon className="w-16 h-16 text-emerald-700 mb-4" />
+            <h2 className="text-2xl font-bold text-ink mb-2">Welcome to the team!</h2>
+            <p className="text-muted">
               You've successfully joined the team. Redirecting you to the dashboard...
             </p>
           </div>
@@ -90,12 +90,12 @@ export default function AcceptInvite() {
 
         {status === 'error' && (
           <div className="flex flex-col items-center">
-            <XCircleIcon className="w-16 h-16 text-red-500 mb-4" />
-            <h2 className="text-2xl font-bold text-white mb-2">Invitation failed</h2>
-            <p className="text-red-400 mb-8">{error}</p>
+            <XCircleIcon className="w-16 h-16 text-red-700 mb-4" />
+            <h2 className="text-2xl font-bold text-ink mb-2">Invitation failed</h2>
+            <p className="text-red-700 mb-8">{error}</p>
             <button
               onClick={() => navigate('/app')}
-              className="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold transition-all"
+              className="w-full py-3 bg-canvas hover:bg-slate-100 text-ink rounded-xl font-bold transition-all"
             >
               Go to Dashboard
             </button>
