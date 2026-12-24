@@ -418,23 +418,17 @@ public class TunnelService {
     }
 
     /**
-     * Updates the last heartbeat timestamp of a tunnel to the current time. This method
-     * retrieves the tunnel from the repository using the provided tunnel ID and updates
-     * the last heartbeat timestamp if the tunnel is found.
-     *
-     * @param tunnelId The unique identifier of the tunnel whose heartbeat should be updated.
-     *                 If null or the tunnel is not found, no action is taken.
+     * Refreshes an active tunnel. Only a new connection may reopen a closed tunnel.
      */
     @Transactional
     public void heartbeat(final UUID tunnelId) {
-        findByTunnelId(tunnelId).ifPresent(entity -> {
-            accountRepository.findById(entity.getAccountId())
-                .ifPresent(this::checkSubscriptionStatus);
-
-            entity.setLastHeartbeatAt(OffsetDateTime.now());
-            entity.setStatus(TunnelStatus.CONNECTED);
-            tunnelRepository.save(entity);
-        });
+        findByTunnelId(tunnelId)
+            .filter(entity -> entity.getStatus() == TunnelStatus.CONNECTED)
+            .ifPresent(entity -> {
+                accountRepository.findById(entity.getAccountId())
+                    .ifPresent(this::checkSubscriptionStatus);
+                tunnelRepository.refreshHeartbeatIfConnected(tunnelId);
+            });
     }
 
     /**

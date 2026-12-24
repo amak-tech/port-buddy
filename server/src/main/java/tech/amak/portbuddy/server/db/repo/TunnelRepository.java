@@ -76,6 +76,13 @@ public interface TunnelRepository extends JpaRepository<TunnelEntity, UUID> {
 
     long countByStatusIn(List<TunnelStatus> statuses);
 
+    // Recheck status in the write itself in case a close committed after the heartbeat read.
+    @Modifying
+    @Query(value = """
+        UPDATE tunnels SET last_heartbeat_at = NOW(), updated_at = NOW()
+        WHERE id = :id AND status = 'CONNECTED'""", nativeQuery = true)
+    void refreshHeartbeatIfConnected(@Param("id") UUID id);
+
     /**
      * Closes tunnels that are in CONNECTED status but have stale or missing heartbeat.
      * Uses native SQL to also update the updated_at timestamp.
