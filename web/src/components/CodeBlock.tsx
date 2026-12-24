@@ -13,6 +13,7 @@
  *
  */
 
+import { t } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { ClipboardDocumentIcon, CheckIcon } from '@heroicons/react/24/outline'
 
@@ -54,12 +55,12 @@ export default function CodeBlock({ code, onCopy }: { code: string, onCopy?: () 
           type="button"
           onClick={copy}
           className="absolute top-2.5 right-3 p-2 rounded-md bg-canvas text-muted hover:text-ink hover:bg-slate-100 transition-all opacity-80 group-hover:opacity-100 focus:opacity-100"
-          title="Copy to clipboard"
-          aria-label={copied ? 'Copied to clipboard' : 'Copy to clipboard'}
+          title={t("Copy to clipboard")}
+          aria-label={copied ? t("Copied to clipboard") : t("Copy to clipboard")}
         >
           {copied ? <CheckIcon className="w-4 h-4 text-green-700" /> : <ClipboardDocumentIcon className="w-4 h-4" />}
         </button>
-        {failed && <p role="status" className="text-xs mt-2">Select the command and copy it manually.</p>}
+        {failed && <p role="status" className="text-xs mt-2">{t("Select the command and copy it manually.")}</p>}
       </div>
     </div>
   )

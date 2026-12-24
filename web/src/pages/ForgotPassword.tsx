@@ -2,8 +2,9 @@
  * Copyright (c) 2025 AMAK Inc. All rights reserved.
  */
 
+import { requestError, t } from '../i18n'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import Link from '../components/SiteLink'
 import { ArrowLeftIcon } from '@heroicons/react/24/outline'
 import { apiJson } from '../lib/api'
 
@@ -24,7 +25,7 @@ export default function ForgotPassword() {
       }, { skipAuth: true })
       setSuccess(true)
     } catch (err: any) {
-      setError(err.message || 'Failed to request password reset')
+      setError(requestError(err, t("Failed to request password reset")))
     } finally {
       setSubmitting(false)
     }
@@ -42,20 +43,14 @@ export default function ForgotPassword() {
                 <img width="38" height="38" src="/favicon.svg" alt="" />Port Buddy
               </div>
             </Link>
-            <h1 className="text-2xl font-bold text-ink mb-2">Reset Password</h1>
-            <p className="text-muted text-sm">
-              Enter your email to receive a reset link.
-            </p>
+            <h1 className="text-2xl font-bold text-ink mb-2">{t("Reset Password")}</h1>
+            <p className="text-muted text-sm">{t("Enter your email to receive a reset link.")}</p>
           </div>
 
           {success ? (
             <div className="text-center space-y-6">
-               <div className="bg-green-500/10 border border-green-500/50 text-green-700 p-4 rounded-lg">
-                  A link to reset password is sent to your email.
-               </div>
-               <Link to="/login" className="block w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all">
-                 Back to Login
-               </Link>
+               <div className="bg-green-500/10 border border-green-500/50 text-green-700 p-4 rounded-lg">{t("A link to reset password is sent to your email.")}</div>
+               <Link to="/login" className="block w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all">{t("Back to Login")}</Link>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4 animate-in slide-in-from-top-2 fade-in duration-200">
@@ -65,7 +60,7 @@ export default function ForgotPassword() {
                 </div>
               )}
               <div>
-                <label className="block text-xs font-medium text-muted mb-1">Email</label>
+                <label className="block text-xs font-medium text-muted mb-1">{t("Email")}</label>
                 <input
                   type="email"
                   value={email}
@@ -79,17 +74,13 @@ export default function ForgotPassword() {
                 type="submit"
                 disabled={submitting}
                 className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-panel"
-              >
-                Send reset link
-              </button>
+              >{t("Send reset link")}</button>
             </form>
           )}
 
           <div className="mt-8 pt-6 border-t border-line text-center">
              <Link to="/login" className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink transition-colors group">
-              <ArrowLeftIcon className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-              Back to Login
-            </Link>
+              <ArrowLeftIcon className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />{t("Back to Login")}</Link>
           </div>
         </div>
       </div>

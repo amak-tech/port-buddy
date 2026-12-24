@@ -1,3 +1,4 @@
+import { language, t } from '../i18n'
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { track } from '../lib/analytics'
 import { jwtDecode } from 'jwt-decode'
@@ -42,11 +43,11 @@ const AuthContext = createContext<AuthState | undefined>(undefined)
 const APP_ORIGIN = window.location.origin
 const OAUTH_REDIRECT_URI = `${APP_ORIGIN}/auth/callback`
 
-function storeTokenFromUrlIfPresent(): string | null {
+function storeTokenFromUrlIfPresent(): void {
     // Only capture token if we are on the auth callback path or similar
     // to avoid stealing tokens from other pages (like /accept-invite?token=...)
     if (!window.location.pathname.startsWith('/auth/callback') && !window.location.pathname.startsWith('/login')) {
-        return localStorage.getItem('pb_token')
+        return
     }
 
     // Support either hash or query param token from backend callback, e.g. /auth/callback#token=... or ?token=...
@@ -60,9 +61,7 @@ function storeTokenFromUrlIfPresent(): string | null {
         url.hash = ''
         url.searchParams.delete('token')
         window.history.replaceState({}, '', url.toString())
-        return token
     }
-    return localStorage.getItem('pb_token')
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -170,7 +169,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }, { skipAuth: true })
 
         if (!res.success) {
-            throw new Error(res.message || 'Registration failed')
+            throw new Error(res.message || t("Registration failed"))
         }
 
         track('sign_up', { method: 'email' })
@@ -186,7 +185,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         setUser(null)
         // Redirect to landing page after logout
-        window.location.assign('/')
+        window.location.assign(language === 'ru' ? '/ru/' : '/')
     }, [])
 
     const switchAccount = useCallback(async (accountId: string) => {

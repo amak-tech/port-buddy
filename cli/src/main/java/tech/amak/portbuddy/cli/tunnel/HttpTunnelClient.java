@@ -43,9 +43,9 @@ import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 import okio.ByteString;
+import tech.amak.portbuddy.cli.CliError;
 import tech.amak.portbuddy.cli.config.ConfigurationService;
-import tech.amak.portbuddy.cli.ui.ConsoleUi;
-import tech.amak.portbuddy.cli.ui.HttpLogSink;
+import tech.amak.portbuddy.cli.ui.TunnelUi;
 import tech.amak.portbuddy.cli.utils.HttpUtils;
 import tech.amak.portbuddy.common.tunnel.ControlMessage;
 import tech.amak.portbuddy.common.tunnel.HttpTunnelMessage;
@@ -63,7 +63,7 @@ public class HttpTunnelClient {
     private final String localScheme; // http or https
     private final String authToken; // Bearer token for API auth
     private final String publicBaseUrl; // e.g. https://abc123.portbuddy.dev
-    private final HttpLogSink httpLogSink;
+    private final TunnelUi httpLogSink;
     private final boolean verbose;
 
     // OkHttp client used exclusively for the control WebSocket connection to the server
@@ -136,7 +136,7 @@ public class HttpTunnelClient {
      */
     public void runBlocking() {
         var backoffMs = 1000L;
-        final var maxBackoffMs = 30000L;
+        final var maxBackoffMs = 8000L;
         while (!stop.get()) {
             try {
                 closed = new CountDownLatch(1);
@@ -145,12 +145,20 @@ public class HttpTunnelClient {
                 if (authToken != null && !authToken.isBlank()) {
                     request.addHeader("Authorization", "Bearer " + authToken);
                 }
-                webSocket = http.newWebSocket(request.build(), new Listener());
+                final var listener = new Listener();
+                webSocket = http.newWebSocket(request.build(), listener);
 
                 // Block until this connection is closed
                 closed.await();
                 if (stop.get()) {
                     break;
+                }
+                if (httpLogSink != null) {
+                    httpLogSink.disconnected();
+                }
+                // Only consecutive failures should increase the delay within the JSON reconnect deadline.
+                if (listener.receivedPong) {
+                    backoffMs = 1000L;
                 }
                 // Reconnect with backoff
                 log.info("Tunnel disconnected; reconnecting in {} ms...", backoffMs);
@@ -270,6 +278,8 @@ public class HttpTunnelClient {
     }
 
     private class Listener extends WebSocketListener {
+        private boolean receivedPong;
+
         @Override
         public void onOpen(final WebSocket webSocket, final Response response) {
             log.debug("Tunnel connected to server");
@@ -289,7 +299,7 @@ public class HttpTunnelClient {
                     } catch (final Exception e) {
                         log.debug("Heartbeat send failed: {}", e.toString());
                     }
-                }, intervalSec, intervalSec, TimeUnit.SECONDS);
+                }, 0, intervalSec, TimeUnit.SECONDS);
             } catch (final Exception e) {
                 log.debug("Failed to start heartbeat: {}", e.toString());
             }
@@ -302,6 +312,12 @@ public class HttpTunnelClient {
                 final var env = MAPPER.readValue(text, MessageEnvelope.class);
                 if (env.getKind() != null && env.getKind().equals("CTRL")) {
                     final var ctrl = MAPPER.readValue(text, ControlMessage.class);
+                    if (ctrl.getType() == ControlMessage.Type.PONG) {
+                        receivedPong = true;
+                        if (httpLogSink != null) {
+                            httpLogSink.ready(publicBaseUrl);
+                        }
+                    }
                     if (ctrl.getType() == ControlMessage.Type.EXIT) {
                         log.info("Received EXIT control message. Shutting down...");
                         try {
@@ -309,8 +325,8 @@ public class HttpTunnelClient {
                         } catch (final Exception ignore) {
                             // ignore
                         }
-                        if (httpLogSink instanceof ConsoleUi ui) {
-                            ui.stop();
+                        if (httpLogSink != null) {
+                            httpLogSink.rejected();
                         }
                     }
                     return;
@@ -348,6 +364,11 @@ public class HttpTunnelClient {
         }
 
         @Override
+        public void onClosing(final WebSocket socket, final int code, final String reason) {
+            socket.close(1000, null);
+        }
+
+        @Override
         public void onClosed(final WebSocket webSocket, final int code, final String reason) {
             log.info("Tunnel closed: {} {}", code, reason);
             final var task = heartbeatTask;
@@ -367,6 +388,10 @@ public class HttpTunnelClient {
 
         @Override
         public void onFailure(final WebSocket webSocket, final Throwable error, final Response response) {
+            if (response != null && response.code() >= 400 && response.code() < 500
+                && response.code() != 408 && response.code() != 429 && httpLogSink != null) {
+                httpLogSink.rejected(CliError.api(response.code(), null));
+            }
             log.warn("Tunnel failure: {}", error.toString());
             final var task = heartbeatTask;
             if (task != null) {

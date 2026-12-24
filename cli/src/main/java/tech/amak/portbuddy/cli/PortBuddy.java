@@ -16,12 +16,21 @@ package tech.amak.portbuddy.cli;
 
 import static tech.amak.portbuddy.cli.utils.JsonUtils.MAPPER;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
-import lombok.extern.slf4j.Slf4j;
+import org.jline.reader.EndOfFileException;
+import org.jline.reader.UserInterruptException;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -30,6 +39,7 @@ import tech.amak.portbuddy.cli.config.ConfigurationService;
 import tech.amak.portbuddy.cli.tunnel.HttpTunnelClient;
 import tech.amak.portbuddy.cli.tunnel.NetTunnelClient;
 import tech.amak.portbuddy.cli.ui.ConsoleUi;
+import tech.amak.portbuddy.cli.ui.TunnelUi;
 import tech.amak.portbuddy.cli.utils.HttpUtils;
 import tech.amak.portbuddy.common.ClientConfig;
 import tech.amak.portbuddy.common.TunnelType;
@@ -45,7 +55,6 @@ import tech.amak.portbuddy.common.dto.auth.TokenExchangeResponse;
  * Main class for the PortBuddy CLI application.
  * Handles command-line argument parsing and coordinates tunnel exposure.
  */
-@Slf4j
 public class PortBuddy {
 
     private static final int EXIT_OK = 0;
@@ -58,9 +67,11 @@ public class PortBuddy {
     private String portReservation;
     private String passcode;
     private boolean verbose;
+    private boolean json;
     private final List<String> positionalArgs = new ArrayList<>();
 
-    private final OkHttpClient http = HttpUtils.createClient();
+    private final OkHttpClient http = HttpUtils.createClient().newBuilder()
+        .callTimeout(20, TimeUnit.SECONDS).build();
 
     /**
      * Main entry point for the application.
@@ -80,6 +91,31 @@ public class PortBuddy {
      * @return exit code
      */
     public int execute(final String[] args) {
+        json = List.of(args).contains("--json");
+        try {
+            return dispatch(args);
+        } catch (final CliError error) {
+            error.print(json);
+            return error.isUsage() ? EXIT_USAGE : EXIT_ERROR;
+        } catch (final EndOfFileException | UserInterruptException e) {
+            CliError.authRequired().print(json);
+            return EXIT_ERROR;
+        } catch (final JsonProcessingException e) {
+            CliError.invalidResponse().print(json);
+            return EXIT_ERROR;
+        } catch (final IOException e) {
+            new CliError("IO_ERROR", "Port Buddy could not read or write local data.",
+                "Check terminal input and permissions on ~/.port-buddy.", "/docs/cli-reference").print(json);
+            return EXIT_ERROR;
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+            new CliError("INTERRUPTED", "The command was interrupted.",
+                "Check existing tunnels before restarting.", "/app").print(json);
+            return EXIT_ERROR;
+        }
+    }
+
+    private int dispatch(final String[] args) throws IOException, InterruptedException {
         if (args.length == 0) {
             printHelp();
             return EXIT_USAGE;
@@ -88,61 +124,112 @@ public class PortBuddy {
         var i = 0;
         while (i < args.length) {
             final var arg = args[i];
+            if ("--json".equals(arg)) {
+                i++;
+                continue;
+            }
             if ("-h".equals(arg) || "--help".equals(arg)) {
-                printHelp();
+                if (json) {
+                    System.out.println(MAPPER.createObjectNode().put("event", "help")
+                        .put("url", configurationService.getConfig().getServerUrl() + "/agents"));
+                } else {
+                    printHelp();
+                }
                 return EXIT_OK;
             } else if ("-V".equals(arg) || "--version".equals(arg)) {
-                printVersion();
+                if (json) {
+                    System.out.println(MAPPER.createObjectNode().put("event", "version")
+                        .put("version", resolveCliVersion()));
+                } else {
+                    printVersion();
+                }
                 return EXIT_OK;
             } else if ("-v".equals(arg) || "--verbose".equals(arg)) {
                 this.verbose = true;
             } else if ("-d".equals(arg) || "--domain".equals(arg)) {
-                if (++i < args.length) {
+                if (++i < args.length && !args[i].startsWith("-")) {
                     this.domain = args[i];
                 } else {
-                    System.err.println("Error: Option '-d', '--domain' requires an argument.");
-                    return EXIT_USAGE;
+                    throw CliError.usage("--domain requires a value.");
                 }
             } else if (arg.startsWith("--domain=")) {
                 this.domain = arg.substring("--domain=".length());
             } else if ("-pr".equals(arg) || "--port-reservation".equals(arg)) {
-                if (++i < args.length) {
+                if (++i < args.length && !args[i].startsWith("-")) {
                     this.portReservation = args[i];
                 } else {
-                    System.err.println("Error: Option '-pr', '--port-reservation' requires an argument.");
-                    return EXIT_USAGE;
+                    throw CliError.usage("--port-reservation requires a value.");
                 }
             } else if (arg.startsWith("--port-reservation=")) {
                 this.portReservation = arg.substring("--port-reservation=".length());
             } else if ("-pc".equals(arg) || "--passcode".equals(arg)) {
-                if (++i < args.length) {
+                if (++i < args.length && !args[i].startsWith("-")) {
                     this.passcode = args[i];
                 } else {
-                    System.err.println("Error: Option '-pc', '--passcode' requires an argument.");
-                    return EXIT_USAGE;
+                    throw CliError.usage("--passcode requires a value.");
                 }
             } else if (arg.startsWith("--passcode=")) {
                 this.passcode = arg.substring("--passcode=".length());
             } else if ("-n".equals(arg) || "--no-request-log".equals(arg)) {
                 configurationService.getConfig().setLogEnabled(false);
-            } else if ("init".equals(arg)) {
-                if (++i < args.length) {
-                    return init(args[i]);
-                } else {
-                    System.err.println("Error: Missing API token for 'init' command.");
-                    return EXIT_USAGE;
-                }
+            } else if ("--stdin".equals(arg) && positionalArgs.equals(List.of("init"))) {
+                positionalArgs.add(arg);
             } else if (arg.startsWith("-")) {
-                System.err.println("Unknown option: " + arg);
-                printHelp();
-                return EXIT_USAGE;
+                throw CliError.usage("Unknown option. Check the flag and whether it requires a value.");
             } else {
                 positionalArgs.add(arg);
             }
             i++;
         }
 
-        return expose();
+        if (positionalArgs.isEmpty()) {
+            throw CliError.usage("Missing command or target. Try portbuddy 3000.");
+        }
+        return switch (positionalArgs.getFirst()) {
+            case "init" -> {
+                if (positionalArgs.size() != 2) {
+                    throw CliError.usage("Provide one API token using portbuddy init --stdin.");
+                }
+                final var value = positionalArgs.getLast();
+                final var token = "--stdin".equals(value)
+                    ? new BufferedReader(new InputStreamReader(System.in)).readLine() : value;
+                if (token == null || token.isBlank()) {
+                    throw CliError.usage("Expected a non-empty API token from standard input.");
+                }
+                yield init(token);
+            }
+            case "list" -> {
+                if (positionalArgs.size() != 1) {
+                    throw CliError.usage("Use portbuddy list --json without a tunnel ID.");
+                }
+                System.out.println(LocalSession.list());
+                yield EXIT_OK;
+            }
+            case "stop" -> {
+                if (positionalArgs.size() != 2) {
+                    throw CliError.usage("Use portbuddy stop <tunnelId> with the ID from portbuddy list --json.");
+                }
+                final UUID id;
+                try {
+                    id = UUID.fromString(positionalArgs.getLast());
+                } catch (final IllegalArgumentException e) {
+                    throw CliError.usage("Use the tunnelId from portbuddy list --json, not a port or public URL.");
+                }
+                if (!LocalSession.stop(id)) {
+                    throw new CliError("NOT_FOUND", "No running local JSON session has this ID.",
+                        "Run portbuddy list --json on the device where the tunnel was started.", "/app");
+                }
+                System.out.println(MAPPER.createObjectNode().put("event", "closed").put("tunnelId", id.toString()));
+                yield EXIT_OK;
+            }
+            case "auth", "account" -> {
+                if (!positionalArgs.equals(List.of("auth", "status")) && !positionalArgs.equals(List.of("account"))) {
+                    throw CliError.usage("Use portbuddy auth status or portbuddy account.");
+                }
+                yield inspect("account".equals(positionalArgs.getFirst()));
+            }
+            default -> expose();
+        };
     }
 
     private void printHelp() {
@@ -151,7 +238,7 @@ public class PortBuddy {
         System.out.println();
         System.out.println("Options:");
         System.out.println("  -d, --domain=<domain>       Requested domain (e.g. my-domain)");
-        System.out.println("  -pr, --port-reservation=<host:port>");
+        System.out.println("  -pr, --port-reservation=<name|port|host:port>");
         System.out.println("                              Use specific port reservation host:port for TCP/UDP");
         System.out.println("  -pc, --passcode=<passcode>  Passcode to secure HTTP tunnel (temporary for this tunnel)");
         System.out.println("  -n, --no-request-log        Disable request logging");
@@ -160,7 +247,10 @@ public class PortBuddy {
         System.out.println("  -V, --version               Print version information and exit.");
         System.out.println();
         System.out.println("Commands:");
-        System.out.println("  init <apiToken>             Initialize CLI with API token");
+        System.out.println("  init <apiToken> | --stdin   Save token (PORTBUDDY_API_TOKEN takes priority)");
+        System.out.println("  --json                      Non-interactive JSON Lines, no request logs");
+        System.out.println("  auth status | account       Validate credentials or inspect capacity");
+        System.out.println("  list | stop <tunnelId>      Manage local --json tunnels");
         System.out.println();
         System.out.println("Examples:");
         System.out.println("  portbuddy 3000");
@@ -175,21 +265,64 @@ public class PortBuddy {
     private int init(final String apiToken) {
         try {
             configurationService.saveApiToken(apiToken);
-            System.out.println("API token saved. You're now authenticated.");
+            System.out.println(json ? MAPPER.createObjectNode().put("event", "saved") : "API token saved.");
             return EXIT_OK;
         } catch (final IOException e) {
-            System.err.println("Failed to save API token: " + e.getMessage());
-            return EXIT_ERROR;
+            throw new CliError("TOKEN_SAVE_FAILED", "The API token could not be saved.",
+                "Check write access to ~/.port-buddy or set PORTBUDDY_API_TOKEN privately.", "/docs/authentication");
         }
     }
 
-    private int expose() {
+    private ClientConfig connectionConfig() {
+        final var config = configurationService.getConfig();
+        if (config.getServerUrl() == null || okhttp3.HttpUrl.parse(config.getServerUrl()) == null) {
+            throw new CliError("CONFIG_ERROR", "The Port Buddy server URL is missing or invalid.",
+                "Check PORT_BUDDY_ENV and the CLI configuration, or reinstall the CLI.", "/install");
+        }
+        if (configurationService.isTokenReadFailed()) {
+            throw new CliError("TOKEN_READ_FAILED", "Port Buddy could not read the saved token.",
+                "Check ~/.port-buddy/token permissions or set PORTBUDDY_API_TOKEN privately.", "/docs/authentication");
+        }
+        return config;
+    }
+
+    private int inspect(final boolean account) throws IOException {
+        final var config = connectionConfig();
+        final var token = config.getApiToken();
+        if (token == null || token.isBlank()) {
+            throw CliError.authRequired();
+        }
+        final var jwt = exchangeApiTokenForJwt(config.getServerUrl(), token);
+        if (!account) {
+            System.out.println(MAPPER.createObjectNode().put("event", "auth").put("authenticated", true));
+            return EXIT_OK;
+        }
+        final var request = new Request.Builder().url(config.getServerUrl() + "/api/expose/account")
+            .header("Authorization", "Bearer " + jwt).build();
+        final var data = MAPPER.readTree(send(request));
+        if (!data.path("plan").isTextual() || !data.path("activeTunnels").isIntegralNumber()
+            || !data.path("tunnelLimit").isIntegralNumber() || !data.path("tcpEnabled").isBoolean()) {
+            throw CliError.invalidResponse();
+        }
+        final var result = MAPPER.createObjectNode().put("event", "account");
+        for (final var field : List.of("plan", "subscriptionStatus", "activeTunnels",
+            "tunnelLimit", "tcpEnabled")) {
+            result.set(field, data.path(field));
+        }
+        System.out.println(result);
+        return EXIT_OK;
+    }
+
+    private int expose() throws IOException, InterruptedException {
         final String modeStr;
         final String hostPortStr;
-        if (positionalArgs.isEmpty()) {
-            System.err.println("Usage: portbuddy [mode] [host:][port] or [schema://]host[:port]");
-            return EXIT_USAGE;
+        if (positionalArgs.size() > 2) {
+            throw CliError.usage("Too many arguments. Provide one target and an optional http, tcp or udp mode.");
         } else if (positionalArgs.size() == 1) {
+            final var only = positionalArgs.getFirst().strip().toLowerCase(Locale.ROOT);
+            if (List.of("tcp", "udp", "http").contains(only)) {
+                throw CliError.usage("Specify a target after the tunnel mode, for example portbuddy udp 19132.");
+            }
             modeStr = null; // default http
             hostPortStr = positionalArgs.get(0);
         } else {
@@ -197,47 +330,50 @@ public class PortBuddy {
             hostPortStr = positionalArgs.get(1);
         }
 
-        final var mode = TunnelType.from(modeStr);
-        final var hostPort = parseHostPort(hostPortStr);
-        if (hostPort == null) {
-            return EXIT_USAGE;
+        final TunnelType mode;
+        try {
+            mode = TunnelType.from(modeStr);
+        } catch (final IllegalArgumentException e) {
+            throw CliError.usage("Unknown tunnel mode. Use http, tcp or udp before the target.");
         }
-        if (hostPort.port < 1 || hostPort.port > 65535) {
-            System.err.println("Port must be in range [1, 65535]");
-            return EXIT_USAGE;
+        if (mode != TunnelType.HTTP && (passcode != null || domain != null)) {
+            throw CliError.usage("--domain and --passcode apply only to HTTP tunnels.");
+        }
+        if (mode == TunnelType.HTTP && portReservation != null) {
+            throw CliError.usage("--port-reservation applies only to TCP and UDP tunnels.");
+        }
+        if (domain != null && domain.isBlank()) {
+            throw CliError.usage("--domain requires a subdomain from your account.");
+        }
+        if (portReservation != null && portReservation.isBlank()) {
+            throw CliError.usage("--port-reservation requires a reservation name, port or host:port.");
+        }
+        if (passcode != null && passcode.isBlank()) {
+            throw CliError.usage("--passcode requires a non-empty value.");
+        }
+        final var hostPort = parseHostPort(hostPortStr, mode);
+        if (hostPort == null || hostPort.port < 1 || hostPort.port > 65535) {
+            throw CliError.usage("Use a port (1-65535), host:port or HTTP(S) origin without a path or credentials.");
         }
 
-        final var config = configurationService.getConfig();
-
-        // 1) Ensure API key is present and exchange it for a JWT at startup
-        if (!ensureAuthenticated(config)) {
-            return EXIT_ERROR;
+        final var config = connectionConfig();
+        if (json && (config.getApiToken() == null || config.getApiToken().isBlank())) {
+            throw CliError.authRequired();
         }
-
-        final var apiKey = config.getApiToken();
-        final var jwt = exchangeApiTokenForJwt(config.getServerUrl(), apiKey);
-        if (jwt == null || jwt.isBlank()) {
-            // exchangeApiTokenForJwt already printed a specific reason.
-            return EXIT_ERROR;
-        }
+        ensureAuthenticated(config);
+        final var jwt = exchangeApiTokenForJwt(config.getServerUrl(), config.getApiToken());
 
         if (mode == TunnelType.HTTP) {
             final var expose = callExposeTunnel(config.getServerUrl(), jwt,
                 new ExposeRequest(mode, hostPort.scheme, hostPort.host, hostPort.port, domain, null, passcode));
-            if (expose == null) {
-                // callExposeTunnel already printed a specific reason.
-                return EXIT_ERROR;
-            }
-
             final var localInfo = String.format("%s://%s:%d", hostPort.scheme, hostPort.host, hostPort.port);
             final var publicInfo = expose.publicUrl();
-            final var ui = new ConsoleUi(TunnelType.HTTP, localInfo, publicInfo);
             final var tunnelId = expose.tunnelId();
-            if (tunnelId == null) {
-                System.err.println("Server did not return tunnelId");
-                return EXIT_ERROR;
+            if (publicInfo == null || publicInfo.isBlank() || tunnelId == null) {
+                throw CliError.invalidResponse();
             }
-
+            final TunnelUi ui = json ? new JsonSession(tunnelId, mode, localInfo)
+                : new ConsoleUi(mode, localInfo, publicInfo);
             final var client = new HttpTunnelClient(
                 config.getServerUrl(),
                 tunnelId,
@@ -250,36 +386,18 @@ public class PortBuddy {
                 verbose
             );
 
-            final var thread = new Thread(client::runBlocking, "port-buddy-http-client");
-            ui.setOnExit(client::close);
-            thread.start();
-            ui.start();
-            ui.waitForExit();
-            try {
-                thread.join(2000);
-            } catch (final InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
+            return run(ui, client::runBlocking, client::close);
         } else {
             final var scheme = mode == TunnelType.UDP ? "udp" : "tcp";
             final var expose = callExposeTunnel(config.getServerUrl(), jwt,
                 new ExposeRequest(mode, scheme, hostPort.host, hostPort.port, null, portReservation, null));
-            if (expose == null) {
-                // callExposeTunnel already printed a specific reason.
-                return EXIT_ERROR;
-            }
-            if (expose.publicHost() == null || expose.publicPort() == null) {
-                System.err.println("Failed to create " + mode + " tunnel: server did not return a public endpoint.");
-                return EXIT_ERROR;
+            if (expose.publicHost() == null || expose.publicHost().isBlank() || expose.publicPort() == null
+                || expose.publicPort() < 1 || expose.publicPort() > 65535 || expose.tunnelId() == null) {
+                throw CliError.invalidResponse();
             }
             final var localInfo = String.format("%s %s:%d", mode.name().toLowerCase(), hostPort.host, hostPort.port);
             final var publicInfo = String.format("%s:%d", expose.publicHost(), expose.publicPort());
-            final var ui = new ConsoleUi(mode, localInfo, publicInfo);
             final var tunnelId = expose.tunnelId();
-            if (tunnelId == null) {
-                System.err.println("Server did not return tunnelId");
-                return EXIT_ERROR;
-            }
             // Use configured API server URL for the WebSocket control channel, not the public TCP host
             final var serverUri = URI.create(config.getServerUrl());
             final var wsHost = serverUri.getHost();
@@ -287,6 +405,9 @@ public class PortBuddy {
                 ? ("https".equalsIgnoreCase(serverUri.getScheme()) ? 443 : 80)
                 : serverUri.getPort();
             final var secure = "https".equalsIgnoreCase(serverUri.getScheme());
+            final TunnelUi ui = json
+                ? new JsonSession(tunnelId, mode, scheme + "://" + hostPort.host + ":" + hostPort.port)
+                : new ConsoleUi(mode, localInfo, publicInfo);
             final var tcpClient = new NetTunnelClient(
                 wsHost,
                 wsPort,
@@ -300,152 +421,80 @@ public class PortBuddy {
                 jwt,
                 ui,
                 verbose);
-            final var thread = new Thread(tcpClient::runBlocking, "port-buddy-net-client-" + mode.name().toLowerCase());
-            ui.setOnExit(tcpClient::close);
-            thread.start();
-            ui.start();
-            ui.waitForExit();
-            try {
-                thread.join(2000);
-            } catch (final InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
+            return run(ui, tcpClient::runBlocking, tcpClient::close);
         }
+    }
 
+    private int run(final TunnelUi ui, final Runnable connect, final Runnable close)
+        throws IOException, InterruptedException {
+        if (ui instanceof JsonSession session) {
+            return session.run(connect, close);
+        }
+        final var console = (ConsoleUi) ui;
+        final var thread = new Thread(connect, "port-buddy-client");
+        console.setOnExit(close);
+        try {
+            console.start();
+        } catch (final IllegalStateException e) {
+            close.run();
+            throw new CliError("TERMINAL_ERROR", "Port Buddy could not open the interactive terminal.",
+                "Run the command in a terminal or add --json for non-interactive use.", "/agents");
+        }
+        thread.start();
+        console.waitForExit();
+        thread.join(2000);
+        if (console.getFailure() != null) {
+            throw console.getFailure();
+        }
         System.out.println("\nThanks, bye!");
 
         return EXIT_OK;
     }
 
-    private ExposeResponse callExposeTunnel(final String baseUrl, final String jwt, final ExposeRequest requestBody) {
-        final var tunnelType = requestBody.tunnelType();
-
-        try {
-            final var url = baseUrl + "/api/expose/"
-                + (tunnelType == TunnelType.HTTP ? "http" : "net");
-
-            final var json = MAPPER.writeValueAsString(requestBody);
-            final var request = new Request.Builder()
-                .url(url)
-                .post(RequestBody.create(json, MediaType.parse("application/json")))
-                .header("Authorization", "Bearer " + jwt)
-                .build();
-
-            try (final var response = http.newCall(request).execute()) {
-                final var bodyStr = response.body() == null ? null : response.body().string();
-                if (!response.isSuccessful()) {
-                    log.warn("Expose {} failed: {} {}", tunnelType, response.code(), response.message());
-                    printExposeError(baseUrl, response.code(), bodyStr, tunnelType);
-                    return null;
-                }
-                if (bodyStr == null) {
-                    System.err.println("Failed to create " + tunnelType + " tunnel: empty response from server.");
-                    return null;
-                }
-                return MAPPER.readValue(bodyStr, ExposeResponse.class);
+    private String send(final Request request) {
+        try (var response = http.newCall(request).execute()) {
+            final var body = response.body() == null ? "" : response.body().string();
+            if (!response.isSuccessful()) {
+                throw CliError.api(response.code(), body);
             }
-        } catch (final Exception e) {
-            log.warn("Expose {} tunnel call error: {}", tunnelType, e.toString());
-            System.err.println("Failed to contact server to create " + tunnelType + " tunnel. "
-                + "Please check your connection and try again.");
-            return null;
+            return body;
+        } catch (final IOException e) {
+            throw CliError.network();
         }
     }
 
-    /**
-     * Prints a user-facing message for a failed expose call, reusing the server-provided reason
-     * (RFC 7807 {@code detail}) and adding actionable guidance based on the HTTP status.
-     */
-    private void printExposeError(final String baseUrl, final int status, final String body,
-                                  final TunnelType tunnelType) {
-        final var reason = extractErrorMessage(body);
-        switch (status) {
-            case 402 -> {
-                System.err.println(reason != null ? reason
-                    : "Your subscription does not allow this tunnel. Please check your billing information.");
-                // Entitlement failures (e.g. TCP without a paid tunnel block) already come back with a
-                // price and an upgrade link in the server's message. Only add our own link when the
-                // server did not supply one, so the user is never given two competing URLs.
-                if (reason == null || !reason.contains("://")) {
-                    System.err.println("Manage your subscription: " + billingUrl(baseUrl));
-                }
-            }
-            case 403 -> System.err.println(reason != null ? reason
-                : "Your account is blocked. Please contact support.");
-            case 401 -> System.err.println("Authentication failed. Please re-initialize CLI with a valid API Key.\n"
-                + "Example: portbuddy init {API_TOKEN}");
-            default -> System.err.println(reason != null ? reason
-                : "Failed to create " + tunnelType + " tunnel (server returned status " + status + ").");
+    private String post(final String url, final Object payload, final String jwt) throws IOException {
+        final var body = RequestBody.create(MAPPER.writeValueAsString(payload), MediaType.parse("application/json"));
+        final var request = new Request.Builder().url(url).post(body);
+        if (jwt != null) {
+            request.header("Authorization", "Bearer " + jwt);
         }
+        return send(request.build());
     }
 
-    /**
-     * Builds the billing/subscription management page URL from the configured server URL.
-     */
-    private static String billingUrl(final String serverUrl) {
-        final var base = serverUrl.endsWith("/") ? serverUrl.substring(0, serverUrl.length() - 1) : serverUrl;
-        return base + "/app/billing";
+    private ExposeResponse callExposeTunnel(final String baseUrl, final String jwt, final ExposeRequest request)
+        throws IOException {
+        final var url = baseUrl + "/api/expose/" + (request.tunnelType() == TunnelType.HTTP ? "http" : "net");
+        final var response = MAPPER.readValue(post(url, request, jwt), ExposeResponse.class);
+        if (response == null) {
+            throw CliError.invalidResponse();
+        }
+        return response;
     }
 
-    /**
-     * Exchanges the provided API token for a JWT using the server's auth endpoint.
-     * Returns the JWT string if successful, otherwise null.
-     */
-    private String exchangeApiTokenForJwt(final String baseUrl, final String apiToken) {
-        try {
-            final var url = baseUrl + "/api/auth/token-exchange";
-            final var cliVersion = resolveCliVersion();
-            final var payload = new TokenExchangeRequest(apiToken, cliVersion);
-            final var json = MAPPER.writeValueAsString(payload);
-            final var request = new Request.Builder()
-                .url(url)
-                .post(RequestBody.create(json, MediaType.parse("application/json")))
-                .build();
-
-            try (final var response = http.newCall(request).execute()) {
-                final var bodyStr = response.body() == null ? null : response.body().string();
-                if (!response.isSuccessful()) {
-                    log.warn("Token exchange failed: {} {}", response.code(), response.message());
-                    printAuthError(response.code(), bodyStr);
-                    return null;
-                }
-                if (bodyStr == null) {
-                    System.err.println("Failed to authenticate: empty response from server.");
-                    return null;
-                }
-                final var resp = MAPPER.readValue(bodyStr, TokenExchangeResponse.class);
-                final var accessToken = resp.getAccessToken() == null ? "" : resp.getAccessToken();
-                final var tokenType = resp.getTokenType() == null ? "" : resp.getTokenType();
-                if (!accessToken.isBlank() && (tokenType.isBlank() || "Bearer".equalsIgnoreCase(tokenType))) {
-                    return accessToken;
-                }
-                return null;
-            }
-        } catch (final Exception e) {
-            log.warn("Token exchange call error: {}", e.toString());
-            System.err.println("Failed to reach the server for authentication. "
-                + "Please check your connection and try again.");
-            return null;
+    private String exchangeApiTokenForJwt(final String baseUrl, final String apiToken) throws IOException {
+        final var payload = new TokenExchangeRequest(apiToken, resolveCliVersion());
+        final var body = post(baseUrl + "/api/auth/token-exchange", payload, null);
+        final var response = MAPPER.readValue(body, TokenExchangeResponse.class);
+        if (response == null || response.getAccessToken() == null || response.getAccessToken().isBlank()
+            || (response.getTokenType() != null && !response.getTokenType().isBlank()
+                && !"Bearer".equalsIgnoreCase(response.getTokenType()))) {
+            throw CliError.invalidResponse();
         }
-    }
-
-    /**
-     * Prints a user-facing message for a failed token-exchange (authentication) call, reusing the
-     * server-provided reason where useful and adding guidance based on the HTTP status.
-     */
-    private void printAuthError(final int status, final String body) {
-        final var reason = extractErrorMessage(body);
-        switch (status) {
-            case 426 -> System.err.println("""
-                Your portbuddy CLI is outdated.
-                Please upgrade to the latest version and try again.""");
-            case 403 -> System.err.println(reason != null ? reason
-                : "Your account is blocked. Please contact support.");
-            default -> System.err.println("""
-                Failed to authenticate with the provided API Key.
-                CLI must be initialized with a valid API Key.
-                Example: portbuddy init {API_TOKEN}""");
+        if (!response.getAccessToken().matches("[!-~]+")) {
+            throw CliError.invalidResponse();
         }
+        return response.getAccessToken();
     }
 
     private String resolveCliVersion() {
@@ -457,235 +506,80 @@ public class PortBuddy {
         return "1.0";
     }
 
-    private boolean ensureAuthenticated(final ClientConfig config) {
-        final var apiKey = config.getApiToken();
-        if (apiKey != null && !apiKey.isBlank()) {
-            return true;
+    private void ensureAuthenticated(final ClientConfig config) throws IOException {
+        if (config.getApiToken() != null && !config.getApiToken().isBlank()) {
+            return;
         }
-
         final var serverUrl = config.getServerUrl();
-        if (serverUrl == null || serverUrl.isBlank()) {
-            System.err.println("Error: Server URL is not configured. Please check your application.yml.");
-            return false;
-        }
-
-        try {
-            final var action = ConsoleUi.promptInitialAction();
-            if (action == ConsoleUi.InitialAction.INIT) {
-                final var token = ConsoleUi.promptApiToken();
-                configurationService.saveApiToken(token);
-                config.setApiToken(token);
-                System.out.println("Access token saved. You're now authenticated.");
-                return true;
-            }
-
-            // Register a new account: email -> OTP -> password.
+        final var action = ConsoleUi.promptInitialAction();
+        final String token;
+        if (action == ConsoleUi.InitialAction.INIT) {
+            token = ConsoleUi.promptApiToken();
+        } else {
             final var email = ConsoleUi.promptEmail();
-            if (!requestOtp(serverUrl, email)) {
-                return false;
-            }
+            post(serverUrl + "/api/auth/register/request-otp", new RegisterOtpRequest(email), null);
             System.out.println("A 4-digit verification code has been sent to " + email + ".");
             final var otp = ConsoleUi.promptOtp();
-            final var password = ConsoleUi.promptPassword();
-
-            final var request = new RegisterRequest(email, null, password, otp);
-            final var newApiKey = registerUser(serverUrl, request);
-            configurationService.saveApiToken(newApiKey);
-            config.setApiToken(newApiKey);
-            System.out.println("Registration successful! API key saved.");
-            return true;
-        } catch (final Exception e) {
-            log.debug("Authentication setup failed", e);
-            System.err.println("Authentication setup failed: " + e.getMessage());
-            return false;
+            final var request = new RegisterRequest(email, null, ConsoleUi.promptPassword(), otp);
+            final var body = post(serverUrl + "/api/auth/register", request, null);
+            final var response = MAPPER.readValue(body, RegisterResponse.class);
+            if (response == null) {
+                throw CliError.invalidResponse();
+            }
+            if (!response.isSuccess()) {
+                if ("Invalid or expired verification code".equals(response.getMessage())) {
+                    throw new CliError("INVALID_OTP", "The verification code is invalid or expired.",
+                        "Request a new code and enter the most recent one.", "/register");
+                }
+                if ("User already exists".equals(response.getMessage())) {
+                    throw CliError.existingAccount();
+                }
+                throw CliError.api(response.getStatusCode(), null);
+            }
+            token = response.getApiKey();
         }
+        if (token == null || token.isBlank()) {
+            throw CliError.authRequired();
+        }
+        init(token);
+        config.setApiToken(token);
     }
 
-    /**
-     * Requests a one-time registration code to be emailed to the given address.
-     * Returns true on success; on failure prints any server-provided reason and returns false.
-     */
-    private boolean requestOtp(final String baseUrl, final String email) {
-        try {
-            final var url = baseUrl + (baseUrl.endsWith("/") ? "" : "/") + "api/auth/register/request-otp";
-            final var json = MAPPER.writeValueAsString(new RegisterOtpRequest(email));
-            final var request = new Request.Builder()
-                .url(url)
-                .post(RequestBody.create(json, MediaType.parse("application/json")))
-                .build();
-
-            try (final var response = http.newCall(request).execute()) {
-                if (response.isSuccessful()) {
-                    return true;
-                }
-                log.warn("Request OTP failed: {} {}", response.code(), response.message());
-                final var reason = extractErrorMessage(response.body() == null ? null : response.body().string());
-                System.err.println(reason != null ? reason
-                    : "Failed to send verification code. Please try again later.");
-                return false;
-            }
-        } catch (final Exception e) {
-            log.warn("Request OTP call error: {}", e.toString());
-            System.err.println("Failed to send verification code. Please try again later.");
-            return false;
-        }
-    }
-
-    private String extractErrorMessage(final String body) {
-        if (body == null || body.isBlank()) {
-            return null;
-        }
-        try {
-            final var node = MAPPER.readTree(body);
-            // Spring ProblemDetail (RFC 7807) carries the reason in "detail"; other endpoints use "message".
-            final var detail = node.get("detail");
-            if (detail != null && !detail.asText().isBlank()) {
-                return detail.asText();
-            }
-            final var message = node.get("message");
-            if (message != null && !message.asText().isBlank()) {
-                return message.asText();
-            }
-        } catch (final Exception ignore) {
-            // not JSON; fall through
-        }
-        return null;
-    }
-
-    private String registerUser(final String baseUrl,
-                                final RegisterRequest registerRequest) throws IOException {
-        final var url = baseUrl + (baseUrl.endsWith("/") ? "" : "/") + "api/auth/register";
-        final var json = MAPPER.writeValueAsString(registerRequest);
-        final var request = new Request.Builder()
-            .url(url)
-            .post(RequestBody.create(json, MediaType.parse("application/json")))
-            .build();
-
-        try (final var response = http.newCall(request).execute()) {
-            final var respBody = response.body();
-            if (respBody == null) {
-                if (!response.isSuccessful()) {
-                    throw new IOException("Server returned: " + response.message());
-                }
-                throw new IOException("Empty response from server");
-            }
-
-            if (response.code() == 503) {
-                throw new IOException("Server is unavailable. Please try again later.");
-            }
-
-            final var bodyStr = respBody.string();
-            try {
-                final var registerResponse = MAPPER.readValue(bodyStr, RegisterResponse.class);
-                if (!registerResponse.isSuccess()) {
-                    throw new IOException(registerResponse.getMessage());
-                }
-                return registerResponse.getApiKey();
-            } catch (final IOException e) {
-                if (!response.isSuccessful()) {
-                    throw new IOException("Server returned: " + response.message());
-                }
-                throw e;
-            }
-        }
-    }
-
-    private HostPort parseHostPort(final String arg) {
-        var scheme = "http"; // default scheme
-        var host = "localhost"; // default host
-        Integer port = null;
-
-        if (arg == null || arg.isBlank()) {
-            System.err.println("Missing [host:][port] or [schema://]host[:port]. Example: 'portbuddy 3000' or 'portbuddy https://localhost'");
-            return null;
-        }
-
-        var url = arg.trim();
-
-        if (url.endsWith("/")) {
-            url = url.substring(0, url.length() - 1);
-        }
-
-        // Case 1: pure port number, e.g. "3000"
-        if (!url.contains("://") && !url.contains(":")) {
-            // try parse as number; if fails, treat as host without port
-            try {
-                port = Integer.parseInt(url);
-                return new HostPort(host, port, scheme);
-            } catch (final NumberFormatException ignore) {
-                // not a pure number -> host only, keep going
-                host = url;
-                port = null;
-            }
-        }
-
-        var schemeExplicit = false;
-
-        // Case 2: URL with scheme: http(s)://host[:port]
-        if (url.contains("://")) {
-            final var parts = url.split("://", 2);
-            final var givenScheme = parts[0].toLowerCase();
-            if (!givenScheme.equals("http") && !givenScheme.equals("https")) {
-                System.err.println("Unsupported schema: " + givenScheme + ". Only http or https are allowed.");
+    private HostPort parseHostPort(final String arg, final TunnelType mode) {
+        final var target = arg.strip();
+        if (target.matches(":?[0-9]+")) {
+            if (target.length() > 6) {
                 return null;
             }
-            scheme = givenScheme;
-            schemeExplicit = true;
-            final var rest = parts[1];
-            if (rest.contains(":")) {
-                final var hostPortPart = rest.split(":", 2);
-                host = hostPortPart[0].isBlank() ? host : hostPortPart[0];
-                try {
-                    port = Integer.parseInt(hostPortPart[1]);
-                } catch (final NumberFormatException e) {
-                    System.err.println("Invalid port: " + hostPortPart[1]);
-                    return null;
-                }
-            } else if (!rest.isBlank()) {
-                host = rest;
-            }
-        } else if (port == null) {
-            // Case 3: host[:port] (no scheme)
-            if (url.contains(":")) {
-                final var hostPortPart = url.split(":", 2);
-                host = hostPortPart[0].isBlank() ? host : hostPortPart[0];
-                try {
-                    port = Integer.parseInt(hostPortPart[1]);
-                } catch (final NumberFormatException e) {
-                    System.err.println("Invalid port: " + hostPortPart[1]);
-                    return null;
-                }
-            } else {
-                host = url;
-            }
+            final var port = Integer.parseInt(target.startsWith(":") ? target.substring(1) : target);
+            return new HostPort("localhost", port, port == 443 ? "https" : "http");
         }
 
-        if (port == null) {
-            // Default port by scheme
-            port = scheme.equals("https") ? 443 : 80;
+        // Only an origin can be forwarded. Never send URL credentials, paths or queries to the API or session log.
+        final var explicitScheme = target.contains("://");
+        final URI origin;
+        try {
+            origin = URI.create(explicitScheme ? target : "http://" + target);
+        } catch (final IllegalArgumentException e) {
+            return null;
         }
-
-        // If scheme is not explicit and port is 443/80, infer scheme from common defaults
-        if (!schemeExplicit) {
-            if (port == 443) {
-                scheme = "https";
-            } else if (port == 80) {
-                scheme = "http";
-            }
+        if (origin.getScheme() == null) {
+            return null;
         }
-
-        return new HostPort(host, port, scheme);
+        final var scheme = origin.getScheme().toLowerCase(Locale.ROOT);
+        if (origin.getHost() == null || origin.getRawUserInfo() != null || origin.getRawQuery() != null
+            || origin.getRawFragment() != null || origin.getRawAuthority().endsWith(":")
+            || (!origin.getRawPath().isEmpty() && !"/".equals(origin.getRawPath()))
+            || (!"http".equals(scheme) && !"https".equals(scheme))) {
+            return null;
+        }
+        if (mode != TunnelType.HTTP && (explicitScheme || origin.getPort() == -1)) {
+            return null;
+        }
+        final int port = origin.getPort() == -1 ? ("https".equals(scheme) ? 443 : 80) : origin.getPort();
+        return new HostPort(origin.getHost(), port, !explicitScheme && port == 443 ? "https" : scheme);
     }
 
-    private static final class HostPort {
-        private final String host;
-        private final int port;
-        private final String scheme;
-
-        private HostPort(final String host, final int port, final String scheme) {
-            this.host = host;
-            this.port = port;
-            this.scheme = scheme;
-        }
+    private record HostPort(String host, int port, String scheme) {
     }
 }

@@ -1,5 +1,6 @@
+import { requestError, t } from '../i18n'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import Link from '../components/SiteLink'
 import { useAuthDestination } from '../auth/useAuthDestination'
 import { useAuth } from '../auth/AuthContext'
 import { ArrowLeftIcon, ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/outline'
@@ -31,7 +32,7 @@ export default function Login() {
     try {
       await loginWithEmail(email, password)
     } catch (err: any) {
-      setError(err.message || 'Login failed')
+      setError(requestError(err, t("Login failed")))
     } finally {
       setSubmitting(false)
     }
@@ -48,9 +49,9 @@ export default function Login() {
                 <img width="38" height="38" src="/favicon.svg" alt="" />Port Buddy
               </div>
             </Link>
-            <h1 className="text-3xl font-bold text-ink mb-3 tracking-tight">Welcome back</h1>
+            <h1 className="text-3xl font-bold text-ink mb-3 tracking-tight">{t("Welcome back")}</h1>
             <p className="text-muted text-sm font-medium">
-              {offerMessage || 'Manage your tunnels and domains.'}
+              {offerMessage || t("Manage your tunnels and domains.")}
             </p>
           </div>
 
@@ -58,7 +59,7 @@ export default function Login() {
             <button 
               onClick={handleGoogleLogin} 
               className="w-full flex items-center justify-center gap-4 bg-white border border-line hover:bg-canvas text-slate-900 font-bold py-4 px-6 rounded-xl transition-all transform hover:-translate-y-1 active:scale-[0.98] shadow-panel"
-              aria-label="Sign in with Google"
+              aria-label={t("Sign in with Google")}
             >
               <svg className="w-6 h-6" viewBox="0 0 24 24">
                 <path
@@ -77,27 +78,23 @@ export default function Login() {
                   d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
                   fill="#EA4335"
                 />
-              </svg>
-              Continue with Google
-            </button>
+              </svg>{t("Continue with Google")}</button>
 
             <button 
               onClick={handleGithubLogin} 
               className="w-full flex items-center justify-center gap-4 bg-canvas hover:bg-slate-100 text-ink font-bold py-4 px-6 rounded-xl transition-all transform hover:-translate-y-1 active:scale-[0.98] shadow-panel border border-line"
-              aria-label="Sign in with GitHub"
+              aria-label={t("Sign in with GitHub")}
             >
               <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24">
                 <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.041-1.416-4.041-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
-              </svg>
-              Continue with GitHub
-            </button>
+              </svg>{t("Continue with GitHub")}</button>
 
             <div className="relative py-4">
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-line"></div>
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="px-4 bg-white text-quiet font-bold uppercase tracking-widest">Or continue with</span>
+                <span className="px-4 bg-white text-quiet font-bold uppercase tracking-widest">{t("Or continue with")}</span>
               </div>
             </div>
 
@@ -105,7 +102,7 @@ export default function Login() {
               onClick={() => setShowEmail(!showEmail)}
               className="w-full flex items-center justify-center gap-2 text-muted hover:text-ink transition-colors text-sm font-bold"
             >
-              {showEmail ? 'Hide email login' : 'Log in with email'}
+              {showEmail ? t("Hide email login") : t("Log in with email")}
               {showEmail ? <ChevronUpIcon className="w-4 h-4" /> : <ChevronDownIcon className="w-4 h-4" />}
             </button>
 
@@ -117,7 +114,7 @@ export default function Login() {
                   </div>
                 )}
                 <div>
-                  <label className="block text-xs font-bold text-quiet mb-2 uppercase tracking-widest">Email</label>
+                  <label className="block text-xs font-bold text-quiet mb-2 uppercase tracking-widest">{t("Email")}</label>
                   <input
                     type="email"
                     value={email}
@@ -128,7 +125,7 @@ export default function Login() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-quiet mb-2 uppercase tracking-widest">Password</label>
+                  <label className="block text-xs font-bold text-quiet mb-2 uppercase tracking-widest">{t("Password")}</label>
                   <input
                     type="password"
                     value={password}
@@ -142,18 +139,11 @@ export default function Login() {
                   type="submit"
                   disabled={submitting}
                   className="btn btn-primary w-full py-4 rounded-xl text-lg font-bold uppercase tracking-wider"
-                >
-                  Sign in
-                </button>
+                >{t("Sign in")}</button>
                 <div className="text-center space-y-3">
-                  <Link to="/forgot-password"  className="block text-xs text-jb-blue hover:text-jb-blue/80 font-bold uppercase tracking-widest">
-                    Forgot password?
-                  </Link>
-                  <p className="text-sm text-muted">
-                    Don't have an account?{' '}
-                    <Link to={'/register' + returnQuery} className="text-jb-blue hover:text-jb-blue/80 font-bold transition-colors">
-                      Sign up
-                    </Link>
+                  <Link to="/forgot-password"  className="block text-xs text-jb-blue hover:text-jb-blue/80 font-bold uppercase tracking-widest">{t("Forgot password?")}</Link>
+                  <p className="text-sm text-muted">{t("Don't have an account?")}{' '}
+                    <Link to={'/register' + returnQuery} className="text-jb-blue hover:text-jb-blue/80 font-bold transition-colors">{t("Sign up")}</Link>
                   </p>
                 </div>
               </form>
@@ -161,17 +151,14 @@ export default function Login() {
           </div>
 
           <div className="mt-10 pt-8 border-t border-line text-center">
-            <p className="text-xs text-quiet mb-6 leading-relaxed">
-              By continuing, you agree to our{' '}
-              <Link to="/terms" className="text-body hover:text-ink transition-colors underline decoration-line underline-offset-4">Terms of Service</Link>
-              {' '}and{' '}
-              <Link to="/privacy" className="text-body hover:text-ink transition-colors underline decoration-line underline-offset-4">Privacy Policy</Link>.
+            <p className="text-xs text-quiet mb-6 leading-relaxed">{t("By continuing, you agree to our")}{' '}
+              <Link to="/terms" className="text-body hover:text-ink transition-colors underline decoration-line underline-offset-4">{t("Terms of Service")}</Link>
+              {' '}{t("and")}{' '}
+              <Link to="/privacy" className="text-body hover:text-ink transition-colors underline decoration-line underline-offset-4">{t("privacy policy")}</Link>.
             </p>
             
             <Link to="/" className="inline-flex items-center gap-3 text-sm font-bold text-muted hover:text-ink transition-colors group">
-              <ArrowLeftIcon className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-              Back to home
-            </Link>
+              <ArrowLeftIcon className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />{t("Back to home")}</Link>
           </div>
         </div>
       </div>

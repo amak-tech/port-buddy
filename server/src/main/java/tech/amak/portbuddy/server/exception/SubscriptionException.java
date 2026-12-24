@@ -14,13 +14,43 @@
 
 package tech.amak.portbuddy.server.exception;
 
+import lombok.Getter;
+
 /**
- * Thrown when an action (tunnel creation or account/user signup) is attempted from a
- * client IP address that is present in the IP blacklist.
+ * A subscription restriction with a stable code for CLI clients.
  */
+@Getter
 public class SubscriptionException extends RuntimeException {
 
+    private final String code;
+    private final Integer minimumMonthlyPrice;
+    private final Long activeTunnels;
+    private final Integer tunnelLimit;
+
     public SubscriptionException(final String message) {
+        this("SUBSCRIPTION_REQUIRED", message);
+    }
+
+    public SubscriptionException(final String code, final String message) {
+        this(code, message, null);
+    }
+
+    /** Includes the minimum monthly cost in whole USD when the feature has a known price. */
+    public SubscriptionException(final String code, final String message, final Integer minimumMonthlyPrice) {
         super(message);
+        this.code = code;
+        this.minimumMonthlyPrice = minimumMonthlyPrice;
+        this.activeTunnels = null;
+        this.tunnelLimit = null;
+    }
+
+    /** Includes pending tunnels in the quota reported to the caller. */
+    public SubscriptionException(final long activeTunnels, final int tunnelLimit) {
+        super("Tunnel limit reached (%d of %d in use). Stop an unused tunnel or add capacity."
+            .formatted(activeTunnels, tunnelLimit));
+        this.code = "TUNNEL_LIMIT_REACHED";
+        this.activeTunnels = activeTunnels;
+        this.tunnelLimit = tunnelLimit;
+        this.minimumMonthlyPrice = null;
     }
 }

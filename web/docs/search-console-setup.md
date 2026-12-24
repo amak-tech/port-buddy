@@ -49,7 +49,12 @@ Same mechanism as `robots.txt` and `sitemap.xml`, which are generated into `dist
       press **Verify**.
 - [ ] For a URL-prefix property: choose **HTML tag**, copy the `content` value only, set
       `VITE_GOOGLE_SITE_VERIFICATION` to it, deploy, then press **Verify**.
-- [ ] Submit the sitemap: **Sitemaps** → enter `sitemap.xml` → **Submit**. Expect 8 discovered URLs.
+- [ ] Submit the sitemap: **Sitemaps** → enter `sitemap.xml` → **Submit**. The build currently lists
+      63 English pages and their 63 Russian counterparts under `/ru/` in one sitemap.
+- [ ] Inspect `/pricing` and `/ru/pricing` after deploying both the web image and the gateway.
+      Each response should contain the page text in its own language before JavaScript runs.
+      Check that each canonical points to itself and both pages list the same `en`, `ru` and
+      `x-default` alternates. The default points to the English page.
 - [ ] **URL inspection** on `https://portbuddy.dev`: confirm "URL is on Google" (or request
       indexing), and that the rendered HTML shows the comparison table content.
 - [ ] Confirm the canonical Google picked matches ours: URL inspection → *Page indexing* →

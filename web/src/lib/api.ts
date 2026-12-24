@@ -1,6 +1,7 @@
 // Centralized API client that attaches Authorization: Bearer <JWT>
 // and avoids sending cookies. Works in dev and prod using VITE_API_BASE.
 
+import { t } from '../i18n'
 let startLoadingCallback: (() => void) | null = null;
 let stopLoadingCallback: (() => void) | null = null;
 
@@ -90,7 +91,7 @@ export async function apiJson<T = any>(path: string, init?: RequestInit, options
                 redirectToLogin(true)
             }
             // Throw to stop any further processing by callers
-            const err: any = new Error('Unauthorized')
+            const err: any = new Error(t("Unauthorized"))
             err.status = 401
             throw err
         }
@@ -141,7 +142,7 @@ export async function apiRaw(path: string, init?: RequestInit): Promise<Response
         if (res.status === 401) {
             redirectToLogin(true)
             // Throw to ensure callers do not proceed under unauthorized state
-            const err: any = new Error('Unauthorized')
+            const err: any = new Error(t("Unauthorized"))
             err.status = 401
             throw err
         }

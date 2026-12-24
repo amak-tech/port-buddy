@@ -1,5 +1,6 @@
 // Only send fixed labels. Never attach commands, tokens, account data or tunnel URLs.
 type Events = {
+  agent_copy: { item: 'instructions' | 'skill' }
   install_page_view: { platform: string }
   install_command_copy: { platform: string }
   cli_download_click: { platform: string }

@@ -1,8 +1,8 @@
-import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { t } from '../../i18n'
+import Link from '../../components/SiteLink'
 import { ArrowRightIcon } from '@heroicons/react/24/outline'
 import { comparisons, resources, useCases, type ResourceId } from '../../config/resources'
-import { GITHUB_URL, canonicalUrl } from '../../config/site'
+import { GITHUB_URL } from '../../config/site'
 import { breadcrumbListSchema, softwareApplicationSchema } from '../../lib/seo/schemas'
 import JsonLd from '../../lib/seo/JsonLd'
 import CodeBlock from '../../components/CodeBlock'
@@ -35,34 +35,6 @@ export function ResourceLinks({ ids }: { ids: ResourceId[] }) {
   )
 }
 
-// Vite supplies the static head. Keep it in sync when React handles the navigation.
-function usePageHead(id: ResourceId) {
-  useEffect(() => {
-    const { title, description, path } = resources[id]
-    const previous = document.title
-    document.title = title
-    const restore = Object.entries({
-      'name="description"': description,
-      'property="og:description"': description,
-      'name="twitter:description"': description,
-      'property="og:title"': title,
-      'name="twitter:title"': title,
-      'property="og:url"': canonicalUrl(path),
-      'property="og:type"': id === 'pricing' ? 'website' : 'article'
-    }).map(([selector, value]) => {
-      const meta = document.head.querySelector<HTMLMetaElement>(`meta[${selector}]`)
-      if (!meta) return
-      const original = meta.content
-      meta.content = value
-      return () => { meta.content = original }
-    })
-    return () => {
-      document.title = previous
-      restore.forEach(reset => reset?.())
-    }
-  }, [id])
-}
-
 function Comparison({ table }: { table: NonNullable<Article['table']> }) {
   return (
     <div className="my-10 overflow-hidden border border-line rounded-2xl">
@@ -86,12 +58,11 @@ function Comparison({ table }: { table: NonNullable<Article['table']> }) {
 }
 
 export default function ResourcePage({ id }: { id: ResourceId }) {
-  usePageHead(id)
   const page = resources[id]
   const article = articles[id]
   const pricing = id === 'pricing'
   const comparison = comparisons.includes(id)
-  const trail = [{ name: 'Home', path: '/' }, { name: page.label, path: page.path }]
+  const trail = [{ name: t("Home"), path: '/' }, { name: page.label, path: page.path }]
   const otherLinks = comparison || pricing ? comparisons : useCases
   const schemas = [breadcrumbListSchema(trail)]
   if (pricing) schemas.push(softwareApplicationSchema(article.intro))
@@ -99,8 +70,8 @@ export default function ResourcePage({ id }: { id: ResourceId }) {
     <article className="container py-12 md:py-20 [overflow-wrap:anywhere]">
       <JsonLd data={schemas} />
       <header className={pricing ? 'text-center max-w-3xl mx-auto' : 'max-w-4xl mx-auto'}>
-        <nav aria-label="Breadcrumb" className="mb-8 text-sm text-muted">
-          <Link to="/" className="hover:text-ink">Home</Link><span className="mx-3">/</span>{page.label}
+        <nav aria-label={t("Breadcrumb")} className="mb-8 text-sm text-muted">
+          <Link to="/" className="hover:text-ink">{t("Home")}</Link><span className="mx-3">/</span>{page.label}
         </nav>
         <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-ink mb-6">{page.heading}</h1>
         <p className="text-body text-lg leading-relaxed">{article.intro}</p>
@@ -108,9 +79,9 @@ export default function ResourcePage({ id }: { id: ResourceId }) {
         {!pricing && (
           <div className="mt-7 flex flex-wrap items-center gap-5">
             {id === 'hosting'
-              ? <a className="btn btn-primary" href={GITHUB_URL}>View the source</a>
-              : <Link className="btn btn-primary" to="/install">Install the CLI</Link>}
-            <Link to="/pricing" className="text-brand hover:underline">Compare plans →</Link>
+              ? <a className="btn btn-primary" href={GITHUB_URL}>{t("View the source")}</a>
+              : <Link className="btn btn-primary" to="/install">{t("Install the CLI")}</Link>}
+            <Link to="/pricing" className="text-brand hover:underline">{t("Compare plans →")}</Link>
           </div>
         )}
       </header>
@@ -127,12 +98,12 @@ export default function ResourcePage({ id }: { id: ResourceId }) {
         ))}
         {article.sources && (
           <aside className="flex flex-wrap gap-x-5 gap-y-2 mt-8 text-sm text-muted">
-            {comparison && <span>Compared on December 22, 2026</span>}
+            {comparison && <span>{t("Compared on December 22, 2026")}</span>}
             {article.sources.map(([label, url]) => <a key={url} href={url} className="underline hover:text-ink">{label}</a>)}
           </aside>
         )}
-        <nav aria-label="Related resources" className="mt-12 border-t border-line pt-8 space-y-5">
-          <h2 className="font-bold text-xl text-ink">Next steps</h2>
+        <nav aria-label={t("Related resources")} className="mt-12 border-t border-line pt-8 space-y-5">
+          <h2 className="font-bold text-xl text-ink">{t("Next steps")}</h2>
           <div className="flex gap-5 flex-wrap text-brand">
             {article.related.map(([label, path]) => <Link key={path} to={path} className="hover:underline">{label}</Link>)}
           </div>

@@ -45,16 +45,21 @@ public class ConfigurationService {
     private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
     private final AtomicReference<ClientConfig> config = new AtomicReference<>();
 
+    private boolean tokenReadFailed;
+
     public static final ConfigurationService INSTANCE = new ConfigurationService();
 
     private ConfigurationService() {
         try {
             configureLogging();
             loadConfig();
-            loadToken();
         } catch (final Exception e) {
-            log.error("Failed to load config: {}", e.toString());
             config.set(new ClientConfig());
+        }
+        try {
+            loadToken();
+        } catch (final IOException e) {
+            tokenReadFailed = true;
         }
     }
 
@@ -84,7 +89,9 @@ public class ConfigurationService {
         try (final var configStream = ConfigurationService.class.getResourceAsStream(resourceName)) {
             if (configStream != null) {
                 final var clientConfig = yamlMapper.readValue(configStream, ClientConfig.class);
-                log.debug("Loaded config: {}", clientConfig);
+                if (clientConfig.getServerUrl() != null) {
+                    clientConfig.setServerUrl(clientConfig.getServerUrl().replaceFirst("/+$", ""));
+                }
                 config.set(clientConfig);
             } else {
                 log.warn("Resource not found: {}", resourceName);
@@ -96,6 +103,11 @@ public class ConfigurationService {
     }
 
     private void loadToken() throws IOException {
+        final var override = System.getenv("PORTBUDDY_API_TOKEN");
+        if (override != null && !override.isBlank()) {
+            config.get().setApiToken(override.strip());
+            return;
+        }
         final var tokenFile = Path.of(home, APP_DIR, TOKEN_FILE);
         if (Files.exists(tokenFile)) {
             final var token = Files.readString(tokenFile).trim();
@@ -103,6 +115,10 @@ public class ConfigurationService {
                 config.get().setApiToken(token);
             }
         }
+    }
+
+    public boolean isTokenReadFailed() {
+        return tokenReadFailed;
     }
 
     public ClientConfig getConfig() {
@@ -131,6 +147,16 @@ public class ConfigurationService {
         }
 
         final var file = dir.resolve(TOKEN_FILE);
+        final var temporary = Files.createTempFile(dir, "token-", ".tmp");
+        try {
+            writePrivateToken(temporary, token);
+            Files.move(temporary, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
+    private void writePrivateToken(final Path file, final String token) throws IOException {
         Files.writeString(file, token.strip());
         // Try to restrict permissions on POSIX systems
         try {

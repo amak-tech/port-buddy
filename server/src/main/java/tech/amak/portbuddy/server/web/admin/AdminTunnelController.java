@@ -30,8 +30,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import lombok.RequiredArgsConstructor;
-import tech.amak.portbuddy.server.db.entity.TunnelStatus;
 import tech.amak.portbuddy.server.db.repo.TunnelRepository;
+import tech.amak.portbuddy.server.service.TunnelService;
 import tech.amak.portbuddy.server.web.admin.dto.AdminTunnelRow;
 
 @RestController
@@ -40,6 +40,7 @@ import tech.amak.portbuddy.server.web.admin.dto.AdminTunnelRow;
 public class AdminTunnelController {
 
     private final TunnelRepository tunnelRepository;
+    private final TunnelService tunnelService;
 
     /**
      * Returns a list of active tunnels for the admin page using a single native SQL query.
@@ -67,8 +68,7 @@ public class AdminTunnelController {
     public void closeTunnel(final @PathVariable("tunnelId") UUID tunnelId) {
         final var tunnel = tunnelRepository.findById(tunnelId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tunnel not found"));
-        
-        tunnel.setStatus(TunnelStatus.CLOSED);
-        tunnelRepository.save(tunnel);
+
+        tunnelService.closeTunnel(tunnel);
     }
 }

@@ -13,33 +13,29 @@
  *
  */
 
+import { t } from '../../../i18n'
 import { Link } from 'react-router-dom'
 import CodeBlock from '../../../components/CodeBlock'
 import DocsPage from '../DocsPage'
 
-const LEAD = 'You can configure Port Buddy to run as a background service. This ensures that your '
-  + 'tunnel starts automatically on system boot and restarts if it fails.'
+const LEAD = t("You can configure Port Buddy to run as a background service. This ensures that your tunnel starts automatically on system boot and restarts if it fails.")
 
 export default function RunAsService() {
   return (
     <DocsPage path="/docs/run-as-a-service" lead={LEAD}>
       <section className="mb-16">
+        <p className="text-muted mb-6">{t("We provide helper scripts to set this up easily. You can run these scripts multiple times to set up different tunnels.")}</p>
         <p className="text-muted mb-6">
-          We provide helper scripts to set this up easily. You can run these scripts multiple times to set up different tunnels.
-        </p>
-        <p className="text-muted mb-6">
-          {'Both scripts install the same command you would type by hand, so the machine needs the '
-          + 'CLI '}
-          <Link to="/install" className="text-brand hover:underline">installed</Link>
-          {' and '}
-          <Link to="/docs/authentication" className="text-brand hover:underline">authenticated</Link>
-          {' first. The service runs under your account rather than a service identity, precisely '
-          + 'so it can find the token you saved. The mode is one of '}
+          {t("Both scripts install the same command you would type by hand, so the machine needs the CLI") + " "}
+          <Link to="/install" className="text-brand hover:underline">{t("installed")}</Link>
+          {t(' and ')}
+          <Link to="/docs/authentication" className="text-brand hover:underline">{t("authenticated")}</Link>
+          {t(" first. The service runs under your account rather than a service identity, precisely so it can find the token you saved. The mode is one of") + " "}
           <Link to="/docs/http-tunnels" className="text-brand hover:underline">http</Link>{', '}
           <Link to="/docs/tcp-tunnels" className="text-brand hover:underline">tcp</Link>
-          {' or '}
+          {t(' or ')}
           <Link to="/docs/udp-tunnels" className="text-brand hover:underline">udp</Link>
-          {', and the optional third argument exposes a host other than localhost.'}
+          {t(", and the optional third argument exposes a host other than localhost.")}
         </p>
 
         <div className="space-y-8">
@@ -49,22 +45,20 @@ export default function RunAsService() {
           </div>
 
           <div>
-            <h2 className="text-2xl font-bold text-ink mb-3">Windows (Scheduled Task)</h2>
-            <p className="text-muted mb-2 text-sm">Run as Administrator:</p>
+            <h2 className="text-2xl font-bold text-ink mb-3">{t("Windows (Scheduled Task)")}</h2>
+            <p className="text-muted mb-2 text-sm">{t("Run as Administrator:")}</p>
             <CodeBlock code={`iwr https://portbuddy.dev/setup-portbuddy-service.ps1 -OutFile setup-service.ps1
 ./setup-service.ps1 [options] <mode> <port> [host]`} />
           </div>
         </div>
 
-        <h3 className="text-lg font-semibold text-ink mb-3 mt-6">Options</h3>
+        <h3 className="text-lg font-semibold text-ink mb-3 mt-6">{t("Options")}</h3>
         <ul className="list-disc list-inside text-muted mb-4 space-y-1">
-          <li><code className="text-brand">--name &lt;name&gt;</code> (Linux) or <code className="text-brand">-Name &lt;name&gt;</code> (Windows) - Custom name for the service.</li>
+          <li><code className="text-brand">--name &lt;name&gt;</code>{" " + t("(Linux) or") + " "}<code className="text-brand">-Name &lt;name&gt;</code>{" " + t("(Windows) - Custom name for the service.")}</li>
         </ul>
 
-        <h3 className="text-lg font-semibold text-ink mb-3 mt-6">Example</h3>
-        <p className="text-muted mb-4">
-          To expose port 22 (SSH) over TCP and run it as a service:
-        </p>
+        <h3 className="text-lg font-semibold text-ink mb-3 mt-6">{t("Example")}</h3>
+        <p className="text-muted mb-4">{t("To expose port 22 (SSH) over TCP and run it as a service:")}</p>
 
         <div className="grid grid-cols-1 gap-4">
           <div>
@@ -77,11 +71,10 @@ export default function RunAsService() {
           </div>
         </div>
 
-        <p className="text-muted mt-4 mb-4">
-          By default, the service name follows the pattern <code className="text-brand">portbuddy-&lt;mode&gt;-&lt;port&gt;</code>.
+        <p className="text-muted mt-4 mb-4">{t("By default, the service name follows the pattern") + " "}<code className="text-brand">portbuddy-&lt;mode&gt;-&lt;port&gt;</code>.
         </p>
 
-        <h3 className="text-lg font-semibold text-ink mb-3 mt-6">Custom Service Name</h3>
+        <h3 className="text-lg font-semibold text-ink mb-3 mt-6">{t("Custom Service Name")}</h3>
         <div className="grid grid-cols-1 gap-4">
           <div>
             <p className="text-sm text-quiet mb-2 font-semibold">Linux:</p>
@@ -93,7 +86,7 @@ export default function RunAsService() {
           </div>
         </div>
 
-        <h3 className="text-lg font-semibold text-ink mb-3 mt-6">Managing the Service</h3>
+        <h3 className="text-lg font-semibold text-ink mb-3 mt-6">{t("Managing the Service")}</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <p className="text-sm text-quiet mb-2 font-semibold">Linux (systemctl):</p>
@@ -111,26 +104,20 @@ Start-ScheduledTask -TaskName portbuddy-tcp-22`} />
       </section>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-ink mb-6">What the scripts install</h2>
+        <h2 className="text-2xl font-bold text-ink mb-6">{t("What the scripts install")}</h2>
         <p className="text-muted mb-4">
-          {'On Linux the script writes a systemd unit to '}
+          {t("On Linux the script writes a systemd unit to") + " "}
           <code className="text-brand">/etc/systemd/system/</code>
-          {', enables it so it starts at boot, and starts it straight away. The unit waits for the '
-          + 'network, runs as the user who invoked sudo, and restarts five seconds after any '
-          + 'failure. Request logging is switched off, since nobody is watching the terminal.'}
+          {t(", enables it so it starts at boot, and starts it straight away. The unit waits for the network, runs as the user who invoked sudo, and restarts five seconds after any failure. Request logging is switched off, since nobody is watching the terminal.")}
         </p>
         <p className="text-muted">
-          {'On Windows it registers a Scheduled Task that triggers at startup and runs as SYSTEM, '
-          + 'with your user profile pinned so the CLI still finds your token. A failed task is '
-          + 'retried three times at one-minute intervals, and it has no run-time limit.'}
+          {t("On Windows it registers a Scheduled Task that triggers at startup and runs as SYSTEM, with your user profile pinned so the CLI still finds your token. A failed task is retried three times at one-minute intervals, and it has no run-time limit.")}
         </p>
       </section>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-ink mb-6">Logs</h2>
-        <p className="text-muted mb-4">
-          The service writes to the platform's own log, so there is no Port Buddy log file to find:
-        </p>
+        <h2 className="text-2xl font-bold text-ink mb-6">{t("Logs")}</h2>
+        <p className="text-muted mb-4">{t("The service writes to the platform's own log, so there is no Port Buddy log file to find:")}</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <p className="text-sm text-quiet mb-2 font-semibold">Linux:</p>
@@ -141,18 +128,13 @@ Start-ScheduledTask -TaskName portbuddy-tcp-22`} />
             <CodeBlock code="Get-ScheduledTaskInfo -TaskName portbuddy-tcp-22" />
           </div>
         </div>
-        <p className="text-muted mt-4">
-          The public address a tunnel was given is printed when it starts, so the log is also where
-          you look it up after a reboot.
-        </p>
+        <p className="text-muted mt-4">{t("The public address a tunnel was given is printed when it starts, so the log is also where you look it up after a reboot.")}</p>
       </section>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-ink mb-6">Updating and removing</h2>
+        <h2 className="text-2xl font-bold text-ink mb-6">{t("Updating and removing")}</h2>
         <p className="text-muted mb-4">
-          {'The unit points at the binary that was on your PATH when you installed it, so upgrading '
-          + 'the CLI in place needs nothing more than a restart. To change the port or mode, run the '
-          + 'setup script again with the new arguments and the same name.'}
+          {t("The unit points at the binary that was on your PATH when you installed it, so upgrading the CLI in place needs nothing more than a restart. To change the port or mode, run the setup script again with the new arguments and the same name.")}
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -169,12 +151,9 @@ sudo systemctl daemon-reload`} />
       </section>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-ink mb-6">Running several at once</h2>
+        <h2 className="text-2xl font-bold text-ink mb-6">{t("Running several at once")}</h2>
         <p className="text-muted">
-          {'Each run of the script installs one service, named after the mode and port unless you '
-          + 'pass a name, so running it again for a different port simply adds a second service. '
-          + 'Two tunnels of the same mode and port on one machine need distinct names — and bear in '
-          + 'mind that each running tunnel counts against your plan’s concurrent tunnel limit.'}
+          {t("Each run of the script installs one service, named after the mode and port unless you pass a name, so running it again for a different port simply adds a second service. Two tunnels of the same mode and port on one machine need distinct names — and bear in mind that each running tunnel counts against your plan’s concurrent tunnel limit.")}
         </p>
       </section>
     </DocsPage>

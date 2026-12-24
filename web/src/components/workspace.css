@@ -1,0 +1,95 @@
+.workspace-sidebar { height: 100vh; height: 100dvh; }
+.workspace-body, .workspace-dialog { overflow-wrap: anywhere; }
+.workspace :is(button, select):disabled { cursor: default; }
+.workspace-body .btn:disabled { opacity: .5; }
+.workspace-body :is(input, select), .workspace-dialog :is(input, select) { max-width: 100%; min-width: 0; }
+.workspace-dialog { max-height: calc(100dvh - 2rem); }
+
+.admin-totals { @apply grid grid-cols-1 sm:grid-cols-3 gap-3; }
+.admin-totals a {
+  @apply grid items-center gap-3 rounded-2xl border border-line shadow-panel bg-white p-4 text-sm text-muted hover:border-brand;
+  grid-template-columns: auto 1fr auto auto;
+}
+.admin-totals strong { @apply text-2xl font-semibold text-ink tabular-nums; }
+.admin-chart { @apply my-5 bg-white rounded-2xl shadow-panel border border-line p-4 sm:p-6; }
+.admin-period { @apply text-sm font-medium text-muted rounded-lg px-3 py-2; }
+.admin-period[aria-pressed=true] { @apply bg-white text-brand shadow-panel; }
+.admin-metric { @apply p-3 rounded-xl border border-line text-sm text-left text-muted flex flex-col justify-between hover:bg-canvas; }
+.admin-metric[aria-pressed=true] { @apply bg-canvas text-ink; }
+.admin-metric strong { @apply block text-2xl mt-1 font-semibold; }
+.admin-bars {
+  @apply relative flex justify-around border-b border-line mt-10 mb-11 h-36 gap-0.5 sm:gap-2;
+  background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), #eef1f7 calc(25% - 1px), #eef1f7 25%);
+}
+.admin-bars > div { @apply relative flex items-end justify-center h-full flex-1 max-w-16; }
+.admin-bars > div > div { @apply relative w-full rounded-t-md hover:opacity-75; min-height: 2px; }
+.admin-bars b, .admin-bars small { @apply absolute text-center text-xs left-1/2 -translate-x-1/2 tabular-nums; }
+.admin-bars b { bottom: calc(100% + 3px); }
+.admin-bars small { @apply text-muted; top: calc(100% + 8px); font-size: clamp(10px, 2.4vw, 12px); }
+.admin-tools { display: grid; gap: .75rem; grid-template-columns: minmax(0,1fr) minmax(10rem, 16rem) auto; }
+.admin-tools input, .admin-tools select { @apply rounded-xl border border-line text-ink text-sm bg-white w-full h-11; }
+.admin-grid, .admin-empty { @apply rounded-2xl bg-white border border-line shadow-panel; }
+.admin-empty { @apply p-8 text-center text-muted; }
+.admin-error { @apply rounded-xl p-4 bg-red-50 text-red-800 mb-4; }
+.admin-grid table { @apply w-full text-sm text-left text-body tabular-nums; }
+.admin-grid th { @apply font-semibold text-muted; }
+.admin-grid td, .admin-grid th { @apply px-4 py-3 border-b border-line; }
+.admin-grid tbody tr:hover { @apply bg-canvas; }
+.admin-grid tbody tr:last-child td { @apply border-0; }
+.admin-grid td > div { @apply flex flex-col items-start gap-1; }
+.admin-grid td strong { @apply font-semibold text-ink; }
+.admin-grid td small { @apply text-muted text-xs; }
+.admin-list td:first-child { min-width: 8rem; max-width: 24rem; }
+.admin-action { @apply rounded-lg border border-line hover:bg-white px-3 py-2 text-sm font-medium; }
+.admin-badge { @apply inline-flex items-center rounded-lg text-xs font-medium px-2 py-1 text-body bg-slate-100; }
+.admin-badge.good { @apply bg-emerald-50 text-emerald-800; }
+.admin-badge.bad { @apply bg-red-50 text-red-800; }
+.admin-copy { @apply flex items-center gap-1 text-xs text-muted hover:text-brand text-left py-1; }
+.admin-copy svg { @apply w-4 h-4 shrink-0; }
+
+@media (min-width: 640px) and (max-width: 1350px) {
+  .admin-totals a { grid-template-columns: auto 1fr auto; }
+  .admin-totals strong { grid-area: 2 / 2; }
+}
+@media (max-width: 740px), (min-width: 1024px) and (max-width: 1160px) {
+  .admin-tools { grid-template-columns: 1fr auto; gap: .5rem; }
+  .admin-tools label { grid-column: 1 / -1; }
+  .workspace-body .admin-tools input, .workspace-body .admin-tools select { min-width: 0; }
+  .admin-grid { @apply border-0 shadow-none bg-transparent; }
+  .workspace-body .record-table, .record-table tbody { display: block; width: 100%; }
+  .record-table thead { @apply sr-only; }
+  .record-table tbody { @apply space-y-3; }
+  .record-table tr { @apply block bg-white p-4; }
+  .admin-grid .record-table tr { @apply border border-line rounded-2xl shadow-panel; }
+  .workspace-body .record-table td {
+    @apply grid border-0 gap-3 items-center text-left px-0 py-1.5;
+    grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+    max-width: none;
+  }
+  .record-table td[data-label]::before { content: attr(data-label); @apply text-xs text-muted font-medium; }
+  .workspace-body .record-table td:empty { display: none; }
+  .record-table td[colspan] { grid-template-columns: 1fr; }
+  .record-table td > * { min-width: 0; justify-self: start; }
+  .record-table .admin-action { grid-column: 1 / -1; width: 100%; }
+  .record-table td:has(.admin-action)::before { display: none; }
+  .workspace-body .admin-copy { min-height: 36px; }
+}
+@media (max-width: 639px) {
+  .workspace-sidebar { width: min(90vw, 19rem); }
+  .workspace-sidebar > div > div { padding: .875rem 1rem; }
+  .workspace-sidebar nav { padding-block: .75rem; }
+  .workspace-body :is(.p-12, .p-8, .p-6, .p-5) { padding: 1rem; }
+  .workspace-body .text-2xl { font-size: 1.25rem; line-height: 1.3; }
+  .workspace-body .mb-8 { margin-bottom: 1.25rem; }
+  .workspace-body :is(input, select), .workspace-dialog :is(input, select) { font-size: 16px; }
+  .workspace-body button:not(.admin-copy), .workspace-dialog button { min-height: 44px; }
+  .workspace-body button:has(> svg:only-child), .workspace-dialog button:has(> svg:only-child) { min-width: 44px; }
+  .workspace-dialog .flex { flex-wrap: wrap; }
+  .workspace-dialog .flex > button { flex: 1 1 auto; }
+  .workspace-dialog .flex > .ml-auto { flex: 1 1 100%; }
+}
+@media (max-height: 610px) and (max-width: 1023px) {
+  .workspace-sidebar > div { display: block; overflow-y: auto; }
+  .workspace-sidebar > div > div { position: static; background: white; }
+  .workspace-sidebar > div > div.relative { position: relative; }
+}

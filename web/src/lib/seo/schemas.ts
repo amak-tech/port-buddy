@@ -13,6 +13,7 @@
  *
  */
 
+import { language } from '../../i18n'
 import { OFFERS, PRICE_CURRENCY, type Offer } from '../../config/plans'
 import {
   DISCORD_URL,
@@ -33,7 +34,7 @@ import {
 export type JsonLdObject = Record<string, unknown>
 
 const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`
-const WEBSITE_ID = `${SITE_ORIGIN}/#website`
+const WEBSITE_ID = `${canonicalUrl('/')}#website`
 const SOFTWARE_ID = `${SITE_ORIGIN}/#software`
 
 function planOffer(plan: Offer): JsonLdObject {
@@ -60,6 +61,7 @@ export function softwareApplicationSchema(description: string): JsonLdObject {
   return {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
+    inLanguage: language,
     '@id': SOFTWARE_ID,
     name: SITE_NAME,
     applicationCategory: 'DeveloperApplication',
@@ -89,8 +91,8 @@ export function webSiteSchema(): JsonLdObject {
     '@type': 'WebSite',
     '@id': WEBSITE_ID,
     name: SITE_NAME,
-    url: SITE_ORIGIN,
-    inLanguage: 'en',
+    url: canonicalUrl('/'),
+    inLanguage: language,
     publisher: { '@id': ORGANIZATION_ID }
   }
 }
@@ -102,6 +104,7 @@ export function faqPageSchema(faqs: readonly FaqEntry[]): JsonLdObject {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
+    inLanguage: language,
     mainEntity: faqs.map(({ question, answer }) => ({
       '@type': 'Question',
       name: question,
@@ -140,7 +143,7 @@ export function techArticleSchema(input: {
     headline: input.headline,
     description: input.description,
     url: canonicalUrl(input.path),
-    inLanguage: 'en',
+    inLanguage: language,
     isPartOf: { '@id': WEBSITE_ID },
     publisher: { '@id': ORGANIZATION_ID }
   }
@@ -192,6 +195,7 @@ export function howToSchema(input: {
   return {
     '@context': 'https://schema.org',
     '@type': 'HowTo',
+    inLanguage: language,
     name,
     description,
     url: canonicalUrl(path),

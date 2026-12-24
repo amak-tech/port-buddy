@@ -13,6 +13,7 @@
  *
  */
 
+import { t } from '../../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDownIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline'
 import { Link, Outlet, useLocation } from 'react-router-dom'
@@ -33,9 +34,23 @@ function DocsNavigation({ current }: { current: string }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const search = useRef<HTMLInputElement>(null)
-  const results = DOCS_NAV.filter(entry =>
-    (entry.label + ' ' + entry.summary).toLowerCase().includes(query.toLowerCase().trim())
-  )
+  const topics = useRef<HTMLDivElement>(null)
+  const words = query.toLowerCase().trim().split(/\s+/)
+  const results = DOCS_NAV.filter(entry => {
+    const terms = [entry.label, entry.title, entry.summary, entry.path].join(' ').toLowerCase()
+    return words.every(word => terms.includes(word))
+  })
+
+  // Keep the current topic in view without scrolling the article or hiding search.
+  useEffect(() => {
+    const list = topics.current
+    const active = list?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (list && active && !query) {
+      list.scrollTop = active.offsetTop - list.clientHeight / 2
+    } else if (list) {
+      list.scrollTop = 0
+    }
+  }, [current, open, query])
 
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
@@ -52,25 +67,24 @@ function DocsNavigation({ current }: { current: string }) {
 
   return (
     <aside>
-      <nav className="md:sticky md:top-24 md:max-h-[calc(100vh-7rem)] overflow-y-auto md:pr-3" aria-label="Documentation">
+      <nav className="md:sticky md:top-24 md:pr-3" aria-label={t("Documentation")}>
         <div className="flex gap-2">
           <label className="flex flex-1 min-w-0 items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-muted focus-within:border-brand">
             <MagnifyingGlassIcon className="w-5 h-5 shrink-0" />
-            <input type="search" ref={search} value={query} placeholder="Find a topic" aria-label="Find a topic"
+            <input type="search" ref={search} value={query} placeholder={t("Find a topic")} aria-label={t("Find a topic")}
               aria-keyshortcuts="Control+k Meta+k" className="min-w-0 w-full md:text-sm outline-none"
               onChange={e => { setOpen(true); setQuery(e.target.value) }}
               onKeyDown={e => {
                 if (e.key === 'Escape') { setQuery(''); setOpen(false) }
               }} />
-            <kbd className="hidden lg:block text-xs whitespace-nowrap" title="Ctrl K or Command K">⌘ K</kbd>
+            <kbd className="hidden lg:block text-xs whitespace-nowrap" title={t("Ctrl K or Command K")}>⌘ K</kbd>
           </label>
           <button type="button" aria-expanded={open} aria-controls="topics"
-            onClick={() => setOpen(!open)} className="md:hidden btn text-sm">
-            Topics <ChevronDownIcon className="w-4 h-4" />
+            onClick={() => setOpen(!open)} className="md:hidden btn text-sm">{t("Topics") + " "}<ChevronDownIcon className="w-4 h-4" />
           </button>
         </div>
-        <div id="topics" className={`mt-6 space-y-6 ${open ? '' : 'hidden md:block'}`}>
-          {!results.length && <p role="status" className="text-sm text-muted">No matching topics.</p>}
+        <div id="topics" ref={topics} className={`relative mt-6 space-y-6 max-h-[55vh] md:max-h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain pr-1 ${open ? '' : 'hidden md:block'}`}>
+          {!results.length && <p role="status" className="text-sm text-muted">{t("No matching topics.")}</p>}
           {DOCS_GROUPS.map(group => {
             const entries = results.filter(entry => entry.group === group.id)
             return entries.length ? (

@@ -56,6 +56,7 @@ public class TunnelService {
     private final TunnelRegistry tunnelRegistry;
     private final NetProxyClient netProxyClient;
     private final IpBlacklistService ipBlacklistService;
+    private final DomainService domainService;
 
     /**
      * Creates a new HTTP tunnel using the database entity id as the tunnel id.
@@ -65,8 +66,6 @@ public class TunnelService {
      * @param userId    The unique identifier of the user creating the tunnel.
      * @param apiKeyId  The optional API key identifier associated with the tunnel.
      * @param request   The HTTP expose request containing details of the local HTTP service (scheme, host, port).
-     * @param publicUrl The public URL where the service will be accessible.
-     * @param domain    The domain entity used for the public HTTP endpoint.
      * @param clientIp  The client IP address.
      * @param userAgent The client user agent.
      * @return the created tunnel id (same as entity id string)
@@ -76,11 +75,11 @@ public class TunnelService {
                                          final UUID userId,
                                          final String apiKeyId,
                                          final ExposeRequest request,
-                                         final String publicUrl,
-                                         final DomainEntity domain,
                                          final String clientIp,
                                          final String userAgent) {
         checkTunnelLimit(account);
+        final var domain = domainService.resolveDomain(account, request.domain(), request.host(), request.port());
+        final var publicUrl = properties.gateway().subdomainUrlTemplate().formatted(domain.getSubdomain());
         return createTunnel(account.getId(), userId, apiKeyId, request, publicUrl, domain, clientIp, userAgent);
     }
 
@@ -146,7 +145,7 @@ public class TunnelService {
     }
 
     /**
-     * Builds the message shown when TCP is refused. The CLI prints this verbatim, so it is a
+     * Builds the message shown when TCP is refused. Older CLIs print this verbatim, so it is a
      * conversion surface: it states the price and where to pay it rather than a tunnel-count
      * threshold the reader has to price up themselves. Mirrors the wording on the website —
      * see {@code web/src/config/plans.ts}, enforced by {@code PricingConsistencyTest}.
@@ -168,20 +167,31 @@ public class TunnelService {
     private void checkTcpAllowed(final AccountEntity account) {
         if (!isTcpEnabled(account)) {
             log.info("event=tcp_upgrade_required");
-            throw new SubscriptionException(tcpUpgradeMessage());
+            final var subscriptions = properties.subscriptions();
+            final var pricing = subscriptions.pricing();
+            final var minimum = Math.min(pricing.teamPrice(),
+                subscriptions.tcpMinExtraTunnels() * pricing.extraTunnelPrice());
+            throw new SubscriptionException("TCP_UPGRADE_REQUIRED", tcpUpgradeMessage(), minimum);
         }
     }
 
-    private void checkTunnelLimit(final AccountEntity account) {
-        checkSubscriptionStatus(account);
+    /**
+     * Returns the same snapshot used for admission, including pending tunnels.
+     */
+    public long activeCount(final AccountEntity account) {
+        return tunnelRepository.countByAccountIdAndStatusIn(account.getId(), ACTIVE_STATUSES);
+    }
 
-        final var currentTunnels = tunnelRepository.countByAccountIdAndStatusIn(account.getId(), ACTIVE_STATUSES);
+    private void checkTunnelLimit(final AccountEntity account) {
+        // Serialize admission and resource selection until the expose transaction commits.
+        accountRepository.findByIdForUpdate(account.getId());
+        checkSubscriptionStatus(account);
+        final var currentTunnels = activeCount(account);
 
         final int totalLimit = calculateTunnelLimit(account);
 
         if (currentTunnels >= totalLimit) {
-            throw new SubscriptionException(
-                "Tunnel limit reached for your plan (%d). Please upgrade or add more tunnels.".formatted(totalLimit));
+            throw new SubscriptionException(currentTunnels, totalLimit);
         }
     }
 
@@ -221,6 +231,26 @@ public class TunnelService {
         closeExcessTunnels(account, 0);
     }
 
+    /**
+     * Disconnects the live session before marking an operator-closed tunnel as closed.
+     * Propagate proxy errors to the caller instead of reporting a false success.
+     */
+    public void closeTunnel(final TunnelEntity tunnel) {
+        if (tunnel.getStatus() != TunnelStatus.CLOSED) {
+            disconnect(tunnel);
+            tunnel.setStatus(TunnelStatus.CLOSED);
+            tunnelRepository.save(tunnel);
+        }
+    }
+
+    private void disconnect(final TunnelEntity tunnel) {
+        if (tunnel.getType() == TunnelType.HTTP) {
+            tunnelRegistry.closeTunnel(tunnel.getId());
+        } else {
+            netProxyClient.closeTunnel(tunnel.getId());
+        }
+    }
+
     private void closeExcessTunnels(final AccountEntity account, final int limit) {
         final List<TunnelEntity> activeTunnels = tunnelRepository
             .findByAccountIdAndStatusInOrderByLastHeartbeatAtAscCreatedAtAsc(account.getId(), ACTIVE_STATUSES);
@@ -236,11 +266,7 @@ public class TunnelService {
                 log.info("Closing tunnel: tunnelId={} accountId={} type={}",
                     tunnelId, account.getId(), tunnel.getType());
                 try {
-                    if (tunnel.getType() == TunnelType.HTTP) {
-                        tunnelRegistry.closeTunnel(tunnelId);
-                    } else {
-                        netProxyClient.closeTunnel(tunnelId);
-                    }
+                    disconnect(tunnel);
                 } catch (final Exception e) {
                     log.warn("Failed to close active tunnel {}: {}", tunnelId, e.toString());
                 }

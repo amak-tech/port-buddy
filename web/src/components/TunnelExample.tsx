@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState, type ReactNode } from 'react'
 import {
   ArrowRightIcon, CircleStackIcon, CubeIcon, GlobeAltIcon,
@@ -9,8 +10,8 @@ import CodeBlock from './CodeBlock'
 import TunnelArt from './TunnelArt'
 
 const examples = [
-  { name: 'Web app', icon: WindowIcon, protocol: 'HTTP', port: '3000', address: 'https://demo.portbuddy.dev' },
-  { name: 'Webhook', icon: SignalIcon, protocol: 'HTTP', port: '8080', address: 'https://demo.portbuddy.dev/hooks' },
+  { name: "Web app", label: t("Web app"), icon: WindowIcon, protocol: 'HTTP', port: '3000', address: 'https://demo.portbuddy.dev' },
+  { name: "Webhook", label: t("Webhook"), icon: SignalIcon, protocol: 'HTTP', port: '8080', address: 'https://demo.portbuddy.dev/hooks' },
   { name: 'Bedrock', icon: CubeIcon, protocol: 'UDP', port: '19132', address: 'net-proxy-1.portbuddy.dev:42123' },
   { name: 'Postgres', icon: CircleStackIcon, protocol: 'TCP', port: '5432', address: 'net-proxy-1.portbuddy.dev:43452' }
 ]
@@ -28,11 +29,11 @@ export default function TunnelExample({ children }: { children: ReactNode }) {
       <div className="hero-content">
         <div className="hero-copy">{children}</div>
         <TunnelArt local={`localhost:${valid ? Number(port) : '…'}`}
-          address={http ? 'demo.portbuddy.dev' : `Public ${active.protocol} · ${active.address.split(':')[1]}`} />
+          address={http ? 'demo.portbuddy.dev' : t("Public {0} · {1}", active.protocol, active.address.split(':')[1])} />
       </div>
       <div className="playground">
         <div className="demo-header">
-          <div role="group" aria-label="Tunnel examples" className="demo-tabs">
+          <div role="group" aria-label={t("Tunnel examples")} className="demo-tabs">
             {examples.map(example => (
               <button key={example.name} type="button" aria-pressed={active === example}
                 onClick={() => {
@@ -41,30 +42,29 @@ export default function TunnelExample({ children }: { children: ReactNode }) {
                   track('select_example', { example: example.name })
                 }}>
                 <example.icon className="w-[18px] h-[18px]" strokeWidth={1.8} />
-                {example.name}
+                {example.label ?? example.name}
               </button>
             ))}
           </div>
-          <span className="demo-label"><span /> Interactive demo</span>
+          <span className="demo-label"><span />{" " + t("Interactive demo")}</span>
         </div>
         <div className="demo-body">
           <div className="min-w-0">
             <div className="demo-caption">
-              <span>Run in your terminal</span>
-              <label>Port
-                <input aria-label="Local port" inputMode="numeric" maxLength={5} value={port}
+              <span>{t("Run in your terminal")}</span>
+              <label>{t("Port")}<input aria-label={t("Local port")} inputMode="numeric" maxLength={5} value={port}
                   aria-invalid={!valid} onFocus={e => e.target.select()}
                   onChange={e => setPort(e.target.value.replace(/\D/g, ''))} />
               </label>
             </div>
             {valid ? <CodeBlock key={command} code={command} /> :
-              <p role="alert" className="py-4 text-red-700">Enter a port from 1 to 65535.</p>}
+              <p role="alert" className="py-4 text-red-700">{t("Enter a port from 1 to 65535.")}</p>}
           </div>
           <div className="demo-direction"><ArrowRightIcon className="w-5 h-5" strokeWidth={2} /></div>
           <div className="min-w-0" aria-live="polite">
             <div className="demo-caption">
-              <span>{http ? 'Public URL' : 'Public address'}</span>
-              <small>{active.protocol === 'TCP' ? `TCP · From ${TCP_MIN_PRICE_LABEL}` : `${active.protocol} · Free`}</small>
+              <span>{http ? t("Public URL") : t("Public address")}</span>
+              <small>{active.protocol === 'TCP' ? t("TCP · From {0}", TCP_MIN_PRICE_LABEL) : t("{0} · Free", active.protocol)}</small>
             </div>
             <div className="demo-address" key={active.name}>
               <AddressIcon className="w-5 h-5 shrink-0" strokeWidth={1.9} />

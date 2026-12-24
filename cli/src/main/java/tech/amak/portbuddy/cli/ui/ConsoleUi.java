@@ -32,13 +32,14 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import tech.amak.portbuddy.cli.CliError;
 import tech.amak.portbuddy.cli.config.ConfigurationService;
 import tech.amak.portbuddy.common.ClientConfig;
 import tech.amak.portbuddy.common.TunnelType;
 
 @Slf4j
 @RequiredArgsConstructor
-public class ConsoleUi implements HttpLogSink, NetTrafficSink {
+public class ConsoleUi implements TunnelUi {
 
     public record HttpLog(String method, String url, int status) {
     }
@@ -56,6 +57,8 @@ public class ConsoleUi implements HttpLogSink, NetTrafficSink {
     private final CountDownLatch exit = new CountDownLatch(1);
     private final ClientConfig config = ConfigurationService.INSTANCE.getConfig();
 
+    @Getter
+    private volatile CliError failure;
     private Thread renderThread;
 
     @Getter
@@ -288,6 +291,12 @@ public class ConsoleUi implements HttpLogSink, NetTrafficSink {
                 log.warn("onExit handler failed: {}", e.toString());
             }
         }
+    }
+
+    @Override
+    public void rejected(final CliError error) {
+        failure = error;
+        stop();
     }
 
     @Override

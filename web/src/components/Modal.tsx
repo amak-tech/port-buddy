@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { t } from '../i18n'
+import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { XMarkIcon } from '@heroicons/react/24/outline'
 
@@ -10,53 +11,34 @@ interface ModalProps {
 }
 
 export function Modal({ isOpen, onClose, title, children }: ModalProps) {
-  const overlayRef = useRef<HTMLDivElement>(null)
-
+  const dialog = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
   useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscape)
-      document.body.style.overflow = 'hidden'
-    }
-
+    const element = dialog.current
+    if (!isOpen || !element) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    element.showModal()
     return () => {
-      document.removeEventListener('keydown', handleEscape)
-      document.body.style.overflow = 'unset'
+      element.close()
+      document.body.style.overflow = previous
     }
-  }, [isOpen, onClose])
+  }, [isOpen])
 
   if (!isOpen) return null
-
-  const handleOverlayClick = (e: React.MouseEvent) => {
-    if (e.target === overlayRef.current) {
-      onClose()
-    }
-  }
-
   return createPortal(
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/35 backdrop-blur-sm animate-in fade-in duration-200"
-      onClick={handleOverlayClick}
-      ref={overlayRef}
-    >
-      <div className="bg-white border border-line rounded-xl shadow-panel max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
-        <div className="flex items-center justify-between p-4 border-b border-line">
-          <h3 className="text-lg font-semibold text-ink">{title}</h3>
-          <button 
-            onClick={onClose}
-            className="text-muted hover:text-ink transition-colors rounded-lg p-1 hover:bg-canvas"
-          >
-            <XMarkIcon className="w-5 h-5" />
-          </button>
-        </div>
-        <div className="p-6">
-          {children}
-        </div>
+    <dialog ref={dialog} aria-labelledby={titleId}
+      onCancel={onClose} onClick={event => { if (event.target === dialog.current) onClose() }}
+      className="workspace-dialog m-auto w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl p-0 text-ink shadow-panel backdrop:bg-ink/35 backdrop:backdrop-blur-sm">
+      <div className="sticky top-0 bg-white z-10 grid grid-cols-[1fr_auto] items-center gap-2 p-4 border-b border-line">
+        <h3 id={titleId} className="text-lg font-semibold">{title}</h3>
+        <button type="button" aria-label={t("Close")} onClick={onClose}
+          className="grid place-items-center text-muted hover:text-ink rounded-lg p-2 hover:bg-canvas">
+          <XMarkIcon className="w-5 h-5" />
+        </button>
       </div>
-    </div>,
+      <div className="p-4 sm:p-6">{children}</div>
+    </dialog>,
     document.body
   )
 }
@@ -78,8 +60,8 @@ export function ConfirmModal({
   onConfirm, 
   title, 
   message, 
-  confirmText = 'Confirm', 
-  cancelText = 'Cancel',
+  confirmText = t("Confirm"),
+  cancelText = t("Cancel"),
   isDangerous = false
 }: ConfirmModalProps) {
   return (
@@ -129,9 +111,7 @@ export function AlertModal({ isOpen, onClose, title, message }: AlertModalProps)
         <button
           onClick={onClose}
           className="px-4 py-2 text-sm font-medium text-ink bg-canvas hover:bg-slate-100 rounded-lg transition-colors"
-        >
-          OK
-        </button>
+        >{t("OK")}</button>
       </div>
     </Modal>
   )

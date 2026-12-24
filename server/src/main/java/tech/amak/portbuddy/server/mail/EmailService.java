@@ -14,6 +14,7 @@
 
 package tech.amak.portbuddy.server.mail;
 
+import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
@@ -57,28 +58,35 @@ public class EmailService {
                              final String template,
                              final @Nullable Map<String, Object> model) {
         try {
-            final var message = mailSender.createMimeMessage();
-            final var helper = new MimeMessageHelper(message, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED,
-                StandardCharsets.UTF_8.name());
-
-            final var fromName = properties.mail().fromName();
-            final var fromAddress = properties.mail().fromAddress();
-            helper.setFrom(new InternetAddress(fromAddress, fromName));
-            helper.setTo(to);
-            helper.setSubject(subject);
-
-            final var context = new Context();
-            if (model != null) {
-                model.forEach(context::setVariable);
-            }
-            final var html = templateEngine.process(template, context);
-            helper.setText(html, true);
-
-            mailSender.send(message);
-        } catch (final MessagingException e) {
-            log.warn("Email send failed (MessagingException): {}", e.getMessage());
+            sendNow(to, subject, template, model);
         } catch (final Exception e) {
             log.warn("Email send failed: {}", e.getMessage());
         }
+    }
+
+    /**
+     * Synchronous delivery for durable jobs that must observe SMTP failures.
+     */
+    public void sendNow(final String to, final String subject, final String template,
+                        final @Nullable Map<String, Object> model)
+        throws MessagingException, UnsupportedEncodingException {
+        final var message = mailSender.createMimeMessage();
+        final var helper = new MimeMessageHelper(message, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED,
+            StandardCharsets.UTF_8.name());
+
+        final var fromName = properties.mail().fromName();
+        final var fromAddress = properties.mail().fromAddress();
+        helper.setFrom(new InternetAddress(fromAddress, fromName));
+        helper.setTo(to);
+        helper.setSubject(subject);
+
+        final var context = new Context();
+        if (model != null) {
+            model.forEach(context::setVariable);
+        }
+        final var html = templateEngine.process(template, context);
+        helper.setText(html, true);
+
+        mailSender.send(message);
     }
 }

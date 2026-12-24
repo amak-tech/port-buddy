@@ -2,8 +2,9 @@
  * Copyright (c) 2026 AMAK Inc. All rights reserved.
  */
 
+import { requestError, t } from '../i18n'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import Link from '../components/SiteLink'
 import { useAuthDestination } from '../auth/useAuthDestination'
 import { useAuth } from '../auth/AuthContext'
 import { ArrowLeftIcon } from '@heroicons/react/24/outline'
@@ -28,7 +29,7 @@ export default function Register() {
       await requestRegisterOtp(email)
       setStep('verify')
     } catch (err: any) {
-      setError(err.message || 'Failed to send verification code')
+      setError(requestError(err, t("Failed to send verification code")))
     } finally {
       setSubmitting(false)
     }
@@ -41,7 +42,7 @@ export default function Register() {
     try {
       await register(email, password, otp, name)
     } catch (err: any) {
-      setError(err.message || 'Registration failed')
+      setError(requestError(err, t("Registration failed")))
     } finally {
       setSubmitting(false)
     }
@@ -69,11 +70,11 @@ export default function Register() {
                 <img width="38" height="38" src="/favicon.svg" alt="" />Port Buddy
               </div>
             </Link>
-            <h1 className="text-2xl font-bold text-ink mb-2">Create an account</h1>
+            <h1 className="text-2xl font-bold text-ink mb-2">{t("Create an account")}</h1>
             <p className="text-muted text-sm">
               {step === 'details'
-                ? offerMessage || 'Start sharing your local ports securely.'
-                : `Enter the 4-digit code we sent to ${email}.`}
+                ? offerMessage || t("Start sharing your local ports securely.")
+                : t("Enter the 4-digit code we sent to {0}.", email)}
             </p>
           </div>
 
@@ -85,17 +86,17 @@ export default function Register() {
                 </div>
               )}
               <div>
-                <label className="block text-xs font-medium text-muted mb-1">Full Name (optional)</label>
+                <label className="block text-xs font-medium text-muted mb-1">{t("Full Name (optional)")}</label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full bg-canvas border border-line rounded-lg px-4 py-2.5 text-ink focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
-                  placeholder="John Doe"
+                  placeholder={t("John Doe")}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-muted mb-1">Email</label>
+                <label className="block text-xs font-medium text-muted mb-1">{t("Email")}</label>
                 <input
                   type="email"
                   value={email}
@@ -106,7 +107,7 @@ export default function Register() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-muted mb-1">Password</label>
+                <label className="block text-xs font-medium text-muted mb-1">{t("Password")}</label>
                 <input
                   type="password"
                   value={password}
@@ -122,7 +123,7 @@ export default function Register() {
                 disabled={submitting}
                 className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-panel"
               >
-                {submitting ? 'Sending code…' : 'Send verification code'}
+                {submitting ? t("Sending code…") : t("Send verification code")}
               </button>
             </form>
           ) : (
@@ -133,7 +134,7 @@ export default function Register() {
                 </div>
               )}
               <div>
-                <label className="block text-xs font-medium text-muted mb-1">Verification code</label>
+                <label className="block text-xs font-medium text-muted mb-1">{t("Verification code")}</label>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -153,24 +154,20 @@ export default function Register() {
                 disabled={submitting || otp.length !== 4}
                 className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-panel"
               >
-                {submitting ? 'Creating account…' : 'Create account'}
+                {submitting ? t("Creating account…") : t("Create account")}
               </button>
               <div className="flex items-center justify-between text-sm">
                 <button
                   type="button"
                   onClick={() => { setError(null); setOtp(''); setStep('details') }}
                   className="text-muted hover:text-ink transition-colors"
-                >
-                  ← Change details
-                </button>
+                >{t("← Change details")}</button>
                 <button
                   type="button"
                   disabled={submitting}
                   onClick={() => handleSendCode({ preventDefault: () => {} } as React.FormEvent)}
                   className="text-brand hover:text-brand font-medium disabled:opacity-50"
-                >
-                  Resend code
-                </button>
+                >{t("Resend code")}</button>
               </div>
             </form>
           )}
@@ -182,7 +179,7 @@ export default function Register() {
                   <div className="w-full border-t border-line"></div>
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-white text-quiet">Or register with</span>
+                  <span className="px-2 bg-white text-quiet">{t("Or register with")}</span>
                 </div>
               </div>
 
@@ -225,26 +222,20 @@ export default function Register() {
           )}
 
           <div className="mt-6 text-center">
-            <p className="text-sm text-muted">
-              Already have an account?{' '}
-              <Link to={'/login' + returnQuery} className="text-brand hover:text-brand font-medium">
-                Log in
-              </Link>
+            <p className="text-sm text-muted">{t("Already have an account?")}{' '}
+              <Link to={'/login' + returnQuery} className="text-brand hover:text-brand font-medium">{t("Log in")}</Link>
             </p>
           </div>
 
           <div className="mt-8 pt-6 border-t border-line text-center">
-            <p className="text-xs text-quiet mb-4">
-              By continuing, you agree to our{' '}
-              <Link to="/terms" className="text-brand hover:text-brand hover:underline">Terms of Service</Link>
-              {' '}and{' '}
-              <Link to="/privacy" className="text-brand hover:text-brand hover:underline">Privacy Policy</Link>.
+            <p className="text-xs text-quiet mb-4">{t("By continuing, you agree to our")}{' '}
+              <Link to="/terms" className="text-brand hover:text-brand hover:underline">{t("Terms of Service")}</Link>
+              {' '}{t("and")}{' '}
+              <Link to="/privacy" className="text-brand hover:text-brand hover:underline">{t("Privacy Policy")}</Link>.
             </p>
             
             <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink transition-colors group">
-              <ArrowLeftIcon className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-              Back to home
-            </Link>
+              <ArrowLeftIcon className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />{t("Back to home")}</Link>
           </div>
         </div>
       </div>

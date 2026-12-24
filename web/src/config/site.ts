@@ -13,11 +13,13 @@
  *
  */
 
+import { language } from '../i18n'
+import { languagePath } from '../i18n/paths'
 import { DEFAULT_SITE_ORIGIN, absoluteUrl } from './routes'
 
 /**
  * Site-level identity used by canonical URLs and structured data. The origin comes from the same
- * VITE_CANONICAL build variable the HTML templates interpolate, so runtime and static HTML agree.
+ * VITE_CANONICAL build variable as the sitemap, so runtime and static HTML agree.
  */
 const CONFIGURED_ORIGIN = ((import.meta as any).env?.VITE_CANONICAL ?? '').toString().trim()
 
@@ -31,7 +33,7 @@ export const GITHUB_URL = 'https://github.com/amak-tech/port-buddy'
 export const DISCORD_URL = 'https://discord.gg/PaEzzjmvSH'
 export const TELEGRAM_URL = 'https://t.me/portbuddy'
 
-/** Absolute, canonical URL for a path — no trailing slash, homepage included. */
+/** Absolute, canonical URL for a path in the active language. */
 export function canonicalUrl(pathname: string): string {
-  return absoluteUrl(SITE_ORIGIN, pathname)
+  return absoluteUrl(SITE_ORIGIN, languagePath(pathname, language))
 }

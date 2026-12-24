@@ -16,6 +16,7 @@ package tech.amak.portbuddy.cli.tunnel;
 
 import static tech.amak.portbuddy.cli.utils.JsonUtils.MAPPER;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.DatagramPacket;
@@ -45,9 +46,9 @@ import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 import okio.ByteString;
+import tech.amak.portbuddy.cli.CliError;
 import tech.amak.portbuddy.cli.config.ConfigurationService;
-import tech.amak.portbuddy.cli.ui.ConsoleUi;
-import tech.amak.portbuddy.cli.ui.NetTrafficSink;
+import tech.amak.portbuddy.cli.ui.TunnelUi;
 import tech.amak.portbuddy.cli.utils.HttpUtils;
 import tech.amak.portbuddy.common.TunnelType;
 import tech.amak.portbuddy.common.tunnel.BinaryWsFrame;
@@ -73,11 +74,12 @@ public class NetTunnelClient {
     private final String expectedPublicHost;
     private final int expectedPublicPort;
     private final String authToken; // Bearer token if available
-    private final NetTrafficSink trafficSink;
+    private final TunnelUi trafficSink;
     private final boolean verbose;
 
     private final OkHttpClient http = HttpUtils.createClient();
-    private final OkHttpClient rest = HttpUtils.createClient();
+    private final OkHttpClient rest = HttpUtils.createClient().newBuilder()
+        .callTimeout(4, TimeUnit.SECONDS).followRedirects(false).build();
     private WebSocket webSocket;
 
     private final Map<String, LocalTcp> locals = new ConcurrentHashMap<>();
@@ -93,7 +95,6 @@ public class NetTunnelClient {
     private final AtomicBoolean closedReported = new AtomicBoolean(false);
     private final AtomicBoolean stop = new AtomicBoolean(false);
     private final AtomicBoolean warnedAboutReassignment = new AtomicBoolean(false);
-    private final AtomicBoolean successfullyConnected = new AtomicBoolean(false);
 
     /**
      * Establishes and maintains a WebSocket connection for TCP/UDP tunneling.
@@ -109,7 +110,7 @@ public class NetTunnelClient {
      */
     public void runBlocking() {
         var backoffMs = 1000L;
-        final var maxBackoffMs = 30000L;
+        final var maxBackoffMs = 8000L;
         while (!stop.get()) {
             try {
                 closed = new CountDownLatch(1);
@@ -126,8 +127,8 @@ public class NetTunnelClient {
                 if (authToken != null && !authToken.isBlank()) {
                     request.addHeader("Authorization", "Bearer " + authToken);
                 }
-                webSocket = http.newWebSocket(request.build(), new Listener());
-                successfullyConnected.set(false);
+                final var listener = new Listener();
+                webSocket = http.newWebSocket(request.build(), listener);
 
                 // Block until this connection is closed
                 closed.await();
@@ -135,8 +136,11 @@ public class NetTunnelClient {
                     break;
                 }
 
-                if (successfullyConnected.get()) {
+                if (listener.confirmed) {
                     backoffMs = 1000L;
+                }
+                if (trafficSink != null) {
+                    trafficSink.disconnected();
                 }
                 // Reconnect with backoff
                 log.info("Net tunnel disconnected; reconnecting in {} ms...", backoffMs);
@@ -232,14 +236,46 @@ public class NetTunnelClient {
     }
 
     private class Listener extends WebSocketListener {
+        private boolean confirmed;
+        private boolean exposed;
+
+        private boolean confirmConnection() throws InterruptedException {
+            // OkHttp dispatches frames after onOpen returns. Keep this retry budget below the session deadline.
+            for (var attempt = 0; attempt < 3; attempt++) {
+                if (attempt > 0) {
+                    Thread.sleep(250L * attempt);
+                }
+                if (stop.get()) {
+                    return false;
+                }
+                try {
+                    final var failure = postStatus("/api/tunnels/" + tunnelId + "/connected");
+                    if (failure == null) {
+                        return true;
+                    }
+                    if (!failure.retryable() || attempt == 2) {
+                        if (trafficSink != null) {
+                            trafficSink.rejected(failure);
+                        }
+                        return false;
+                    }
+                } catch (final IOException e) {
+                    log.debug("Failed to report NET connected: {}", e.toString());
+                }
+            }
+            return false;
+        }
+
         @Override
         public void onOpen(final WebSocket webSocket, final Response response) {
-            successfullyConnected.set(true);
-            // Report CONNECTED and start heartbeats
             try {
-                postStatus("/api/tunnels/" + tunnelId + "/connected");
-            } catch (final Exception e) {
-                log.debug("Failed to report NET connected: {}", e.toString());
+                confirmed = confirmConnection();
+            } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            if (!confirmed || stop.get()) {
+                webSocket.cancel();
+                return;
             }
             // allow reporting CLOSED again for future disconnects after a successful reconnect
             closedReported.set(false);
@@ -286,6 +322,9 @@ public class NetTunnelClient {
 
         @Override
         public void onMessage(final WebSocket webSocket, final String text) {
+            if (!confirmed || stop.get()) {
+                return;
+            }
             try {
                 final var env = MAPPER.readValue(text, MessageEnvelope.class);
                 if (env.getKind() != null && env.getKind().equals("CTRL")) {
@@ -297,14 +336,17 @@ public class NetTunnelClient {
                         } catch (final Exception ignore) {
                             // ignore
                         }
-                        if (trafficSink instanceof ConsoleUi ui) {
-                            ui.stop();
+                        if (trafficSink != null) {
+                            trafficSink.rejected();
                         }
                     }
                     return;
                 }
                 if (env.getKind() != null && env.getKind().equals("WS")) {
                     final var msg = MAPPER.readValue(text, WsTunnelMessage.class);
+                    if (msg.getWsType() == WsTunnelMessage.Type.EXPOSED) {
+                        exposed = true;
+                    }
                     handleControl(msg);
                 }
                 // Unknown kinds are ignored for NET tunnels
@@ -315,6 +357,9 @@ public class NetTunnelClient {
 
         @Override
         public void onMessage(final WebSocket webSocket, final ByteString bytes) {
+            if (!confirmed || stop.get()) {
+                return;
+            }
             try {
                 final var decoded = BinaryWsFrame.decode(bytes.toByteArray());
                 if (decoded == null) {
@@ -367,6 +412,15 @@ public class NetTunnelClient {
         }
 
         @Override
+        public void onClosing(final WebSocket socket, final int code, final String reason) {
+            socket.close(1000, null);
+            // The proxy closes with SERVER_ERROR when binding fails before EXPOSED.
+            if (code == 1011 && confirmed && !exposed && !stop.get() && trafficSink != null) {
+                trafficSink.rejected(CliError.portBindFailed());
+            }
+        }
+
+        @Override
         public void onClosed(final WebSocket webSocket, final int code, final String reason) {
             log.info("Tunnel closed: {} {}", code, reason);
             final var task = heartbeatTask;
@@ -387,6 +441,10 @@ public class NetTunnelClient {
 
         @Override
         public void onFailure(final WebSocket webSocket, final Throwable throwable, final Response response) {
+            if (response != null && response.code() >= 400 && response.code() < 500
+                && response.code() != 408 && response.code() != 429 && trafficSink != null) {
+                trafficSink.rejected(CliError.api(response.code(), null));
+            }
             log.warn("Tunnel failure: {}", throwable.toString());
             final var task = heartbeatTask;
             if (task != null) {
@@ -422,10 +480,13 @@ public class NetTunnelClient {
                 final var actualHost = message.getPublicHost();
                 final var actualPort = message.getPublicPort();
                 if (actualHost != null && actualPort != null) {
+                    if (trafficSink != null) {
+                        trafficSink.ready(actualHost + ":" + actualPort);
+                    }
                     final var hostDiffers = expectedPublicHost != null && !expectedPublicHost.equals(actualHost);
                     final var portDiffers = expectedPublicPort != actualPort;
                     if ((hostDiffers || portDiffers) && warnedAboutReassignment.compareAndSet(false, true)) {
-                        System.out.printf(
+                        System.err.printf(
                             "Warning: requested public %s:%d but exposed on %s:%d%n",
                             expectedPublicHost,
                             expectedPublicPort,
@@ -583,7 +644,7 @@ public class NetTunnelClient {
         }
     }
 
-    private void postStatus(final String path) throws Exception {
+    private CliError postStatus(final String path) throws IOException {
         final var base = (secure ? "https://" : "http://") + serverHost + ":" + serverPort;
         final var url = base + path;
         final var body = RequestBody.create("{}", MediaType.parse("application/json"));
@@ -592,9 +653,10 @@ public class NetTunnelClient {
             builder.header("Authorization", "Bearer " + authToken);
         }
         try (final var response = rest.newCall(builder.build()).execute()) {
-            if (!response.isSuccessful()) {
-                log.debug("Status POST failed {} {} for {}", response.code(), response.message(), path);
+            if (response.isSuccessful()) {
+                return null;
             }
+            return CliError.api(response.code(), response.body() == null ? null : response.body().string());
         }
     }
 }

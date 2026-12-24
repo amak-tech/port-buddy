@@ -1,5 +1,11 @@
 [
   {
+    "name": "ch.qos.logback.core.ConsoleAppender",
+    "methods": [
+      { "name": "setTarget", "parameterTypes": ["java.lang.String"] }
+    ]
+  },
+  {
     "name": "tech.amak.portbuddy.common.dto.auth.RegisterRequest",
     "allDeclaredConstructors": true,
     "allPublicMethods": true,

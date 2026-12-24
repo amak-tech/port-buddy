@@ -136,6 +136,9 @@ spring:
     properties:
       mail:
         smtp:
+          connectiontimeout: 10000
+          timeout: 15000
+          writetimeout: 15000
           auth: true
           starttls:
             enable: true

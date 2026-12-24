@@ -16,6 +16,7 @@ package tech.amak.portbuddy.gateway.config;
 
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Map;
 
 import org.springframework.boot.autoconfigure.web.WebProperties;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -24,6 +25,7 @@ import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.web.reactive.config.ResourceHandlerRegistry;
 import org.springframework.web.reactive.config.WebFluxConfigurer;
 import org.springframework.web.reactive.resource.EncodedResourceResolver;
@@ -38,7 +40,13 @@ public class StaticSiteConfig implements WebFluxConfigurer {
 
     @Override
     public void addResourceHandlers(final ResourceHandlerRegistry registry) {
-        final var locations = Arrays.stream(webProperties.getResources().getStaticLocations())
+        final var roots = webProperties.getResources().getStaticLocations();
+        final var markdown = Map.of("md", MediaType.parseMediaType("text/markdown;charset=UTF-8"));
+        registry.addResourceHandler("/*.md").addResourceLocations(roots).setMediaTypes(markdown);
+        registry.addResourceHandler("/skills/**")
+            .addResourceLocations(Arrays.stream(roots).map(root -> root + "skills/").toArray(String[]::new))
+            .setMediaTypes(markdown);
+        final var locations = Arrays.stream(roots)
             .map(root -> root + "assets/")
             .toArray(String[]::new);
         // Only Vite's fingerprinted assets are immutable. Resolve against disk after each deployment.

@@ -67,13 +67,16 @@ class TunnelServiceTest {
     @Mock
     private IpBlacklistService ipBlacklistService;
 
+    @Mock
+    private DomainService domainService;
+
     private TunnelService tunnelService;
     private AccountEntity account;
 
     @BeforeEach
     void setUp() {
         final var properties = new AppProperties(
-            new AppProperties.Gateway("https://portbuddy.dev", "portbuddy.dev", null, null, null, null),
+            new AppProperties.Gateway("https://portbuddy.dev", "portbuddy.dev", "https://%s.portbuddy.dev", null, null, null),
             null, null, null, null, null,
             new AppProperties.Subscriptions(
                 Duration.ofDays(3),
@@ -86,7 +89,7 @@ class TunnelServiceTest {
         );
         tunnelService = new TunnelService(
             tunnelRepository, accountRepository, properties, Optional.empty(), tunnelRegistry, netProxyClient,
-            ipBlacklistService);
+            ipBlacklistService, domainService);
         account = new AccountEntity();
         account.setId(UUID.randomUUID());
         account.setPlan(Plan.PRO);
@@ -94,17 +97,51 @@ class TunnelServiceTest {
     }
 
     @Test
+    void adminCloseDisconnectsHttpAndNetSessions() {
+        for (final var type : List.of(TunnelType.HTTP, TunnelType.TCP, TunnelType.UDP)) {
+            final var tunnel = new TunnelEntity();
+            tunnel.setId(UUID.randomUUID());
+            tunnel.setType(type);
+            tunnel.setStatus(TunnelStatus.CONNECTED);
+
+            tunnelService.closeTunnel(tunnel);
+            tunnelService.closeTunnel(tunnel);
+
+            if (type == TunnelType.HTTP) {
+                verify(tunnelRegistry).closeTunnel(tunnel.getId());
+            } else {
+                verify(netProxyClient).closeTunnel(tunnel.getId());
+            }
+            assertEquals(TunnelStatus.CLOSED, tunnel.getStatus());
+            verify(tunnelRepository).save(tunnel);
+        }
+    }
+
+    @Test
+    void adminCloseReportsProxyErrorInsteadOfChangingStatus() {
+        final var tunnel = new TunnelEntity();
+        tunnel.setId(UUID.randomUUID());
+        tunnel.setType(TunnelType.TCP);
+        tunnel.setStatus(TunnelStatus.CONNECTED);
+        doThrow(new IllegalStateException("Proxy unavailable")).when(netProxyClient).closeTunnel(tunnel.getId());
+
+        assertThrows(IllegalStateException.class, () -> tunnelService.closeTunnel(tunnel));
+        assertEquals(TunnelStatus.CONNECTED, tunnel.getStatus());
+    }
+
+    @Test
     void checkTunnelLimit_ActiveSubscription_Success() {
         when(tunnelRepository.countByAccountIdAndStatusIn(any(), any())).thenReturn(0L);
+        when(domainService.resolveDomain(account, null, "localhost", 8080)).thenReturn(new DomainEntity());
         assertDoesNotThrow(() -> tunnelService.createHttpTunnel(
-            account, UUID.randomUUID(), null, createRequest(), "http://abc.pb.dev", new DomainEntity(), "127.0.0.1", "curl/7.68.0"));
+            account, UUID.randomUUID(), null, createRequest(), "127.0.0.1", "curl/7.68.0"));
     }
 
     @Test
     void checkTunnelLimit_InactiveSubscription_ThrowsException() {
         account.setSubscriptionStatus("past_due");
         assertThrows(SubscriptionException.class, () -> tunnelService.createHttpTunnel(
-            account, UUID.randomUUID(), null, createRequest(), "http://abc.pb.dev", new DomainEntity(), "127.0.0.1", "curl/7.68.0"));
+            account, UUID.randomUUID(), null, createRequest(), "127.0.0.1", "curl/7.68.0"));
     }
 
     @Test
@@ -196,10 +233,13 @@ class TunnelServiceTest {
         account.setExtraTunnels(0);
 
         final var exception = assertThrows(SubscriptionException.class, () -> tunnelService.createHttpTunnel(
-            account, UUID.randomUUID(), null, createRequest(), "http://abc.pb.dev", new DomainEntity(), "127.0.0.1", "curl/7.68.0"));
+            account, UUID.randomUUID(), null, createRequest(), "127.0.0.1", "curl/7.68.0"));
 
-        assertEquals("Tunnel limit reached for your plan (1). Please upgrade or add more tunnels.",
-            exception.getMessage());
+        assertEquals("TUNNEL_LIMIT_REACHED", exception.getCode());
+        assertEquals(1L, exception.getActiveTunnels());
+        assertEquals(1, exception.getTunnelLimit());
+        verify(accountRepository).findByIdForUpdate(account.getId());
+        org.mockito.Mockito.verifyNoInteractions(domainService);
     }
 
     @Test
@@ -235,8 +275,9 @@ class TunnelServiceTest {
         account.setExtraTunnels(0);
 
         when(tunnelRepository.countByAccountIdAndStatusIn(any(), any())).thenReturn(0L);
+        when(domainService.resolveDomain(account, null, "localhost", 8080)).thenReturn(new DomainEntity());
         assertDoesNotThrow(() -> tunnelService.createHttpTunnel(
-            account, UUID.randomUUID(), null, createRequest(), "http://abc.pb.dev", new DomainEntity(), "127.0.0.1", "curl/7.68.0"));
+            account, UUID.randomUUID(), null, createRequest(), "127.0.0.1", "curl/7.68.0"));
     }
 
     @Test
@@ -246,7 +287,7 @@ class TunnelServiceTest {
         account.setExtraTunnels(1);
 
         assertThrows(SubscriptionException.class, () -> tunnelService.createHttpTunnel(
-            account, UUID.randomUUID(), null, createRequest(), "http://abc.pb.dev", new DomainEntity(), "127.0.0.1", "curl/7.68.0"));
+            account, UUID.randomUUID(), null, createRequest(), "127.0.0.1", "curl/7.68.0"));
     }
 
     @Test
@@ -255,17 +296,18 @@ class TunnelServiceTest {
         account.setPlan(Plan.TEAM);
 
         assertThrows(SubscriptionException.class, () -> tunnelService.createHttpTunnel(
-            account, UUID.randomUUID(), null, createRequest(), "http://abc.pb.dev", new DomainEntity(), "127.0.0.1", "curl/7.68.0"));
+            account, UUID.randomUUID(), null, createRequest(), "127.0.0.1", "curl/7.68.0"));
     }
 
     @Test
     void createTunnel_BlacklistedClientIp_ThrowsException() {
         when(tunnelRepository.countByAccountIdAndStatusIn(any(), any())).thenReturn(0L);
+        when(domainService.resolveDomain(account, null, "localhost", 8080)).thenReturn(new DomainEntity());
         doThrow(new IpBlacklistedException("Client IP is blacklisted"))
             .when(ipBlacklistService).assertNotBlacklisted("6.6.6.6");
 
         assertThrows(IpBlacklistedException.class, () -> tunnelService.createHttpTunnel(
-            account, UUID.randomUUID(), null, createRequest(), "http://abc.pb.dev", new DomainEntity(),
+            account, UUID.randomUUID(), null, createRequest(),
             "6.6.6.6", "curl/7.68.0"));
     }
 
@@ -299,6 +341,8 @@ class TunnelServiceTest {
         final var exception = assertThrows(SubscriptionException.class, () -> tunnelService.createNetTunnel(
             account, UUID.randomUUID(), null, createNetRequest(TunnelType.TCP), "127.0.0.1", "curl/7.68.0"));
 
+        assertEquals("TCP_UPGRADE_REQUIRED", exception.getCode());
+        assertEquals(5, exception.getMinimumMonthlyPrice());
         // The CLI prints this verbatim, so assert the whole line: it must carry a price and a URL,
         // never a bare tunnel-count threshold.
         assertEquals(

@@ -106,7 +106,11 @@ public interface TunnelRepository extends JpaRepository<TunnelEntity, UUID> {
         LEFT JOIN users u ON u.id = t.user_id
         WHERE t.status = 'CONNECTED'
           AND (:search IS NULL
-               OR t.public_url ILIKE CONCAT('%', :search, '%') 
+               OR CAST(t.account_id AS TEXT) ILIKE CONCAT('%', :search, '%')
+               OR CAST(t.user_id AS TEXT) ILIKE CONCAT('%', :search, '%')
+               OR CONCAT(t.local_host, ':', t.local_port) ILIKE CONCAT('%', :search, '%')
+               OR CONCAT(t.public_host, ':', t.public_port) ILIKE CONCAT('%', :search, '%')
+               OR t.public_url ILIKE CONCAT('%', :search, '%')
                OR t.public_host ILIKE CONCAT('%', :search, '%')
                OR u.email ILIKE CONCAT('%', :search, '%')
                OR u.first_name ILIKE CONCAT('%', :search, '%')

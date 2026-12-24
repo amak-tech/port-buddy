@@ -13,13 +13,14 @@
  *
  */
 
+import { t } from '../../../i18n'
 import { Link } from 'react-router-dom'
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { BookOpenIcon } from '@heroicons/react/24/outline'
 import CodeBlock from '../../../components/CodeBlock'
 import JsonLd from '../../../lib/seo/JsonLd'
 import { breadcrumbListSchema, howToSchema } from '../../../lib/seo/schemas'
-import { DocsBreadcrumbs } from '../DocsPage'
+import { DocsBreadcrumbs, PrevNext } from '../DocsPage'
 
 /**
  * Renders a how-to guide from data and derives its HowTo structured data from the very same steps,
@@ -71,7 +72,7 @@ function RichText({ markup }: { markup: string }) {
           serialize/reparse round trip of prerendering, which would break hydration. */}
       {markup.split(INLINE_MARKER).filter((part) => part !== '').map((part, index) => {
         if (part.startsWith('`') && part.endsWith('`') && part.length > 1) {
-          return <code key={index}>{part.slice(1, -1)}</code>
+          return <code key={index} className="[overflow-wrap:anywhere]">{part.slice(1, -1)}</code>
         }
         if (part.startsWith('**') && part.endsWith('**') && part.length > 3) {
           return <strong key={index}>{part.slice(2, -2)}</strong>
@@ -84,8 +85,8 @@ function RichText({ markup }: { markup: string }) {
 
 function guideTrail(guide: GuideDef) {
   return [
-    { name: 'Home', path: '/' },
-    { name: 'Documentation', path: '/docs' },
+    { name: t("Home"), path: '/' },
+    { name: t("Documentation"), path: '/docs' },
     { name: guide.title, path: guide.path }
   ]
 }
@@ -109,7 +110,7 @@ function guideSchemas(guide: GuideDef) {
   ]
 }
 
-export default function GuideArticle({ guide }: { guide: GuideDef }) {
+export default function GuideArticle({ guide, children }: { guide: GuideDef, children?: ReactNode }) {
   return (
     <>
       <JsonLd data={guideSchemas(guide)} />
@@ -118,16 +119,16 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
       <header className="mb-12">
         <div className="inline-flex items-center gap-2 text-brand font-medium mb-4">
           <BookOpenIcon className="w-5 h-5" />
-          <span>How-to Guides</span>
+          <span>{t("How-to Guides")}</span>
         </div>
-        <h1 className="text-4xl font-bold text-ink mb-4">{guide.title}</h1>
+        <h1 className="text-3xl sm:text-4xl font-bold text-ink mb-4 [overflow-wrap:anywhere]">{guide.title}</h1>
         <p className="text-muted text-lg leading-relaxed">
           <RichText markup={guide.intro} />
         </p>
       </header>
 
       <section className="mb-16">
-        <h2 className="text-2xl font-bold text-ink mb-6">Prerequisites</h2>
+        <h2 className="text-2xl font-bold text-ink mb-6">{t("Prerequisites")}</h2>
         <ul className="list-disc list-inside text-muted space-y-2 mb-6">
           {guide.prerequisites.map((item) => (
             <li key={item}><RichText markup={item} /></li>
@@ -136,8 +137,8 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
       </section>
 
       <div className="flex flex-wrap gap-5 mb-10 text-brand">
-        <Link to="/install">Install the CLI →</Link>
-        <Link to="/pricing">Compare tunnel plans →</Link>
+        <Link to="/install">{t("Install the CLI →")}</Link>
+        <Link to="/pricing">{t("Compare tunnel plans →")}</Link>
       </div>
       {guide.sections.map((section) => (
         <section key={section.name} className="mb-16">
@@ -168,14 +169,17 @@ export default function GuideArticle({ guide }: { guide: GuideDef }) {
           ))}
         </section>
       ))}
-      <nav aria-label="Game server resources" className="flex flex-wrap gap-5 text-brand">
-        <Link to="/compare/playit-gg">Port Buddy vs playit.gg</Link>
-        {guide.path === '/docs/guides/hytale-server' && (
-          <a href="https://support.hytale.com/hc/en-us/articles/45326769420827-Hytale-Server-Manual">Hytale server manual</a>
-        )}
-        <Link to="/docs/udp-tunnels">UDP and reserved ports</Link>
-        <Link to="/docs/run-as-a-service">Keep the tunnel running</Link>
-      </nav>
+      {children ?? (
+        <nav aria-label={t("Game server resources")} className="flex flex-wrap gap-5 text-brand">
+          <Link to="/compare/playit-gg">{t("Port Buddy vs playit.gg")}</Link>
+          {guide.path === '/docs/guides/hytale-server' && (
+            <a href="https://support.hytale.com/hc/en-us/articles/45326769420827-Hytale-Server-Manual">{t("Hytale server manual")}</a>
+          )}
+          <Link to="/docs/udp-tunnels">{t("UDP and reserved ports")}</Link>
+          <Link to="/docs/run-as-a-service">{t("Keep the tunnel running")}</Link>
+        </nav>
+      )}
+      <PrevNext path={guide.path} />
     </>
   )
 }

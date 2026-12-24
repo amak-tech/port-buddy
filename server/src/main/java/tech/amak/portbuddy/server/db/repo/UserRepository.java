@@ -43,6 +43,7 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
     @Query(value = """
         SELECT u.id AS id,
                a.id AS account_id,
+               a.name AS account_name,
                CONCAT(u.first_name, ' ', u.last_name) AS name,
                u.email AS email,
                COALESCE(SUM(CASE WHEN t.status = 'CONNECTED' THEN 1 ELSE 0 END), 0) AS active_tunnels,
@@ -53,6 +54,8 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
         INNER JOIN accounts a ON a.id = ua.account_id
         LEFT JOIN tunnels t ON t.account_id = a.id
         WHERE (:search IS NULL
+           OR CAST(a.id AS TEXT) ILIKE CONCAT('%', :search, '%')
+           OR a.name ILIKE CONCAT('%', :search, '%')
            OR u.email ILIKE CONCAT('%', :search, '%')
            OR u.first_name ILIKE CONCAT('%', :search, '%')
            OR u.last_name ILIKE CONCAT('%', :search, '%')

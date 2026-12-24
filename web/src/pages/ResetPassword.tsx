@@ -2,8 +2,10 @@
  * Copyright (c) 2025 AMAK Inc. All rights reserved.
  */
 
+import { requestError, t } from '../i18n'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import Link from '../components/SiteLink'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeftIcon } from '@heroicons/react/24/outline'
 import { apiJson } from '../lib/api'
 
@@ -33,7 +35,7 @@ export default function ResetPassword() {
     setError(null)
 
     if (password.length < 8) {
-        setError('Password must be at least 8 characters long')
+        setError(t("Password must be at least 8 characters long"))
         return
     }
 
@@ -45,7 +47,7 @@ export default function ResetPassword() {
       }, { skipAuth: true })
       navigate('/login', { state: { message: 'Password reset successfully. Please login.' } })
     } catch (err: any) {
-      setError(err.message || 'Failed to reset password')
+      setError(requestError(err, t("Failed to reset password")))
     } finally {
       setSubmitting(false)
     }
@@ -69,11 +71,9 @@ export default function ResetPassword() {
 
           <div className="w-full max-w-md p-6 relative z-10">
             <div className="bg-white border border-line rounded-3xl p-6 sm:p-9 shadow-panel backdrop-blur-sm text-center">
-               <h1 className="text-2xl font-bold text-red-700 mb-4">Invalid or Expired Token</h1>
-               <p className="text-muted mb-6">This password reset link is invalid or has expired.</p>
-               <Link to="/forgot-password" className="block w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all">
-                 Request new link
-               </Link>
+               <h1 className="text-2xl font-bold text-red-700 mb-4">{t("Invalid or Expired Token")}</h1>
+               <p className="text-muted mb-6">{t("This password reset link is invalid or has expired.")}</p>
+               <Link to="/forgot-password" className="block w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all">{t("Request new link")}</Link>
             </div>
           </div>
         </div>
@@ -92,10 +92,8 @@ export default function ResetPassword() {
                 <img width="38" height="38" src="/favicon.svg" alt="" />Port Buddy
               </div>
             </Link>
-            <h1 className="text-2xl font-bold text-ink mb-2">Set New Password</h1>
-            <p className="text-muted text-sm">
-              Create a secure password for your account.
-            </p>
+            <h1 className="text-2xl font-bold text-ink mb-2">{t("Set New Password")}</h1>
+            <p className="text-muted text-sm">{t("Create a secure password for your account.")}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4 animate-in slide-in-from-top-2 fade-in duration-200">
@@ -105,7 +103,7 @@ export default function ResetPassword() {
                 </div>
             )}
             <div>
-                <label className="block text-xs font-medium text-muted mb-1">New Password</label>
+                <label className="block text-xs font-medium text-muted mb-1">{t("New Password")}</label>
                 <input
                     type="password"
                     value={password}
@@ -113,26 +111,22 @@ export default function ResetPassword() {
                     required
                     minLength={8}
                     className="w-full bg-canvas border border-line rounded-lg px-4 py-2.5 text-ink focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
-                    placeholder="At least 8 characters"
+                    placeholder={t("At least 8 characters")}
                 />
                 {password.length > 0 && password.length < 8 && (
-                     <p className="text-xs text-yellow-700 mt-1">Password is too short (min 8 chars)</p>
+                     <p className="text-xs text-yellow-700 mt-1">{t("Password is too short (min 8 chars)")}</p>
                 )}
             </div>
             <button
                 type="submit"
                 disabled={submitting}
                 className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-panel"
-              >
-                Set New Password
-              </button>
+              >{t("Set New Password")}</button>
           </form>
 
           <div className="mt-8 pt-6 border-t border-line text-center">
              <Link to="/login" className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink transition-colors group">
-              <ArrowLeftIcon className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-              Back to Login
-            </Link>
+              <ArrowLeftIcon className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />{t("Back to Login")}</Link>
           </div>
         </div>
       </div>

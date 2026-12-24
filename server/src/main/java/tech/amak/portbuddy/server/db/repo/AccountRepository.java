@@ -48,6 +48,7 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
         SELECT a.id AS account_id,
                a.name AS name,
                a.plan AS plan,
+               a.subscription_status AS subscription_status,
                a.extra_tunnels AS extra_tunnels,
                COALESCE(SUM(CASE WHEN t.status = 'CONNECTED' THEN 1 ELSE 0 END), 0) AS active_tunnels,
                a.blocked AS blocked,
@@ -74,9 +75,15 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
             d.day::date as "date",
             (SELECT count(*) FROM users u WHERE u.created_at::date = d.day) as new_users_count,
             (SELECT count(*) FROM tunnels t WHERE t.created_at::date = d.day) as tunnels_count,
-            (SELECT count(*) FROM stripe_events s WHERE s.created_at::date = d.day
-                                                            and s.type <> 'checkout.session.expired') as payment_events
+            COALESCE(p.paid, 0) AS payment_events,
+            COALESCE(p.failed, 0) AS failed_payments
         FROM days d
+        LEFT JOIN (
+            SELECT created_at::date AS day, count(*) FILTER (WHERE succeeded) AS paid,
+                   count(*) FILTER (WHERE NOT succeeded) AS failed
+            FROM admin_payments WHERE created_at >= CURRENT_DATE - INTERVAL '29 days'
+            GROUP BY created_at::date
+        ) p ON p.day = d.day
         ORDER BY d.day DESC
         """, nativeQuery = true)
     List<AdminStatsRow> findDailyStats();
