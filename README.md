@@ -69,14 +69,14 @@ portbuddy udp 19132
 You can also run the PortBuddy CLI inside a Docker container.
 
 #### Pull the Image
-If you haven't built it locally, you can use the official image (replace with actual image name if applicable):
+Pull the official Port Buddy CLI image:
 ```bash
-docker pull amaktech/portbuddy:latest
+docker pull portbuddy/portbuddy:latest
 ```
 *Note: If you are developing locally, you can build the image using `Dockerfile-cli`.*
 
 #### Authentication with Docker
-To use PortBuddy in Docker, you should mount your token file from your host machine to the container. The CLI expects the token at `/root/.port-buddy/token`.
+For Linux and Docker Desktop examples, including persistent credentials and first-time sign-in, see the [official installation guide](https://portbuddy.dev/install).
 
 ## 🛠️ CLI Usage
 
