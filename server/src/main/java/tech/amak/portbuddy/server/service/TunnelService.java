@@ -56,6 +56,7 @@ public class TunnelService {
     private final TunnelRegistry tunnelRegistry;
     private final NetProxyClient netProxyClient;
     private final IpBlacklistService ipBlacklistService;
+    private final DomainService domainService;
 
     /**
      * Creates a new HTTP tunnel using the database entity id as the tunnel id.
@@ -65,8 +66,6 @@ public class TunnelService {
      * @param userId    The unique identifier of the user creating the tunnel.
      * @param apiKeyId  The optional API key identifier associated with the tunnel.
      * @param request   The HTTP expose request containing details of the local HTTP service (scheme, host, port).
-     * @param publicUrl The public URL where the service will be accessible.
-     * @param domain    The domain entity used for the public HTTP endpoint.
      * @param clientIp  The client IP address.
      * @param userAgent The client user agent.
      * @return the created tunnel id (same as entity id string)
@@ -76,11 +75,11 @@ public class TunnelService {
                                          final UUID userId,
                                          final String apiKeyId,
                                          final ExposeRequest request,
-                                         final String publicUrl,
-                                         final DomainEntity domain,
                                          final String clientIp,
                                          final String userAgent) {
         checkTunnelLimit(account);
+        final var domain = domainService.resolveDomain(account, request.domain(), request.host(), request.port());
+        final var publicUrl = properties.gateway().subdomainUrlTemplate().formatted(domain.getSubdomain());
         return createTunnel(account.getId(), userId, apiKeyId, request, publicUrl, domain, clientIp, userAgent);
     }
 
@@ -146,7 +145,7 @@ public class TunnelService {
     }
 
     /**
-     * Builds the message shown when TCP is refused. The CLI prints this verbatim, so it is a
+     * Builds the message shown when TCP is refused. Older CLIs print this verbatim, so it is a
      * conversion surface: it states the price and where to pay it rather than a tunnel-count
      * threshold the reader has to price up themselves. Mirrors the wording on the website —
      * see {@code web/src/config/plans.ts}, enforced by {@code PricingConsistencyTest}.
@@ -184,14 +183,15 @@ public class TunnelService {
     }
 
     private void checkTunnelLimit(final AccountEntity account) {
+        // Serialize admission and resource selection until the expose transaction commits.
+        accountRepository.findByIdForUpdate(account.getId());
         checkSubscriptionStatus(account);
         final var currentTunnels = activeCount(account);
 
         final int totalLimit = calculateTunnelLimit(account);
 
         if (currentTunnels >= totalLimit) {
-            throw new SubscriptionException("TUNNEL_LIMIT_REACHED",
-                "Tunnel limit reached for your plan (%d). Please upgrade or add more tunnels.".formatted(totalLimit));
+            throw new SubscriptionException(currentTunnels, totalLimit);
         }
     }
 

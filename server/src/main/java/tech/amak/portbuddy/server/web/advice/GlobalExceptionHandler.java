@@ -33,14 +33,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ResponseStatusException.class)
     public ProblemDetail handleResponseStatusException(final ResponseStatusException ex) {
-        log.error(ex.getMessage(), ex);
-        return ProblemDetail.forStatusAndDetail(ex.getStatusCode(), ex.getReason());
+        log.warn("Request rejected: {}", ex.getStatusCode());
+        return ex.getBody();
     }
 
+    /** Distinguishes account restrictions from network restrictions. */
     @ExceptionHandler({IpBlacklistedException.class, ThreatBlockedException.class, AccountBlockedException.class})
     public ProblemDetail handleIpBlacklisted(final Exception ex) {
         log.warn(ex.getMessage());
-        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        final var problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        problem.setProperty("code", ex instanceof AccountBlockedException ? "ACCOUNT_BLOCKED" : "ACCESS_BLOCKED");
+        return problem;
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
@@ -55,6 +58,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.error(ex.getMessage());
         final var problem = ProblemDetail.forStatusAndDetail(HttpStatus.PAYMENT_REQUIRED, ex.getMessage());
         problem.setProperty("code", ex.getCode());
+        if (ex.getTunnelLimit() != null) {
+            problem.setProperty("activeTunnels", ex.getActiveTunnels());
+            problem.setProperty("tunnelLimit", ex.getTunnelLimit());
+        }
         if (ex.getMinimumMonthlyPrice() != null) {
             problem.setProperty("minimumMonthlyPrice", ex.getMinimumMonthlyPrice());
             problem.setProperty("currency", "USD");

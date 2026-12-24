@@ -52,11 +52,18 @@ class AgentCliTest {
     Path home;
 
     private Process start(final String token, final String... args) throws IOException {
+        return startCli(true, token, args);
+    }
+
+    private Process startCli(final boolean json, final String token, final String... args) throws IOException {
         final var command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
             "-Duser.home=" + home, "-cp", home + File.pathSeparator + System.getProperty("java.class.path"),
-            PortBuddy.class.getName(), "--json"));
+            PortBuddy.class.getName()));
+        if (json) {
+            command.add("--json");
+        }
         command.addAll(List.of(args));
-        final var builder = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT);
+        final var builder = new ProcessBuilder(command);
         builder.environment().put("PORT_BUDDY_ENV", "fixture");
         builder.environment().put("PORTBUDDY_API_TOKEN", token);
         return builder.start();
@@ -65,6 +72,7 @@ class AgentCliTest {
     private JsonNode result(final Process process, final int expected) throws Exception {
         try {
             assertTrue(process.waitFor(10, TimeUnit.SECONDS));
+            assertFalse(process.errorReader().lines().anyMatch(line -> line.contains("secret")));
             final var lines = process.inputReader().lines().toList();
             assertEquals(1, lines.size());
             assertFalse(lines.getFirst().contains("secret"));
@@ -86,6 +94,18 @@ class AgentCliTest {
         assertEquals("AUTH_REQUIRED", result(start("", "3000"), 1).path("code").asText());
         assertEquals("INVALID_ARGUMENT", result(start("", "tcp", "0"), 2).path("code").asText());
         assertEquals("NOT_FOUND", result(start("", "stop", UUID.randomUUID().toString()), 1).path("code").asText());
+    }
+
+    @Test
+    void distinguishesLocalConfigurationTokenAndNetworkFailures() throws Exception {
+        assertEquals("CONFIG_ERROR", result(start("secret", "account"), 1).path("code").asText());
+        Files.writeString(home.resolve("application-fixture.yml"), "serverUrl: http://localhost:1/");
+        final var network = result(start("secret", "auth", "status"), 1);
+        assertEquals("NETWORK_ERROR", network.path("code").asText());
+        assertEquals("http://localhost:1/app", network.path("actionUrl").asText());
+        Files.createDirectories(home.resolve(".port-buddy/token"));
+        assertEquals("TOKEN_READ_FAILED", result(start("", "3000"), 1).path("code").asText());
+        assertEquals("INVALID_ARGUMENT", result(start("", "stop", "secret"), 2).path("code").asText());
     }
 
     @Test
@@ -123,6 +143,106 @@ class AgentCliTest {
             assertEquals("USD", error.path("currency").asText());
             assertTrue(error.path("actionUrl").asText().endsWith("/app/billing"));
         }
+    }
+
+    private JsonNode failure(final int status, final String body, final String... args) throws Exception {
+        try (var server = new MockWebServer()) {
+            configure(server);
+            server.enqueue(new MockResponse().setResponseCode(status).setBody(body));
+            final var error = result(start("secret", args), 1);
+            assertEquals("error", error.path("event").asText());
+            assertEquals(status, error.path("httpStatus").asInt());
+            assertTrue(error.path("retryable").isBoolean());
+            assertFalse(error.path("hint").asText().isBlank());
+            assertTrue(error.path("actionUrl").asText().startsWith("http://localhost:" + server.getPort() + "/"));
+            return error;
+        }
+    }
+
+    @Test
+    void returnsDomainChoicesWithoutUntrustedTextOrLinks() throws Exception {
+        final var error = failure(409, """
+            {"code":"DOMAIN_REQUIRED","detail":"secret","actionUrl":"https://secret.invalid/",
+             "availableDomains":["docs","demo-2","bad;secret","https://secret.invalid/",123]}
+            """, "3000");
+        assertEquals("DOMAIN_REQUIRED", error.path("code").asText());
+        assertEquals(MAPPER.readTree("[\"docs\",\"demo-2\"]"), error.path("availableDomains"));
+        assertTrue(error.path("hint").asText().contains("--domain"));
+        assertTrue(error.path("actionUrl").asText().endsWith("/app/domains"));
+        assertFalse(error.path("retryable").asBoolean());
+    }
+
+    @Test
+    void surfacesReservationConflictAndCapacityInBothServerVersions() throws Exception {
+        final var busy = failure(500, """
+            {"detail":"Port reservation is currently in use: secret"}
+            """, "tcp", "22", "-pr", "dev");
+        assertEquals("PORT_RESERVATION_IN_USE", busy.path("code").asText());
+        assertTrue(busy.path("actionUrl").asText().endsWith("/app/ports"));
+        assertFalse(busy.path("retryable").asBoolean());
+        final var ports = failure(503, "{\"code\":\"NO_AVAILABLE_PORTS\"}", "udp", "19132");
+        assertEquals("NO_AVAILABLE_PORTS", ports.path("code").asText());
+        assertTrue(ports.path("retryable").asBoolean());
+        final var quota = failure(402, """
+            {"code":"TUNNEL_LIMIT_REACHED","activeTunnels":1,"tunnelLimit":1}
+            """, "3000");
+        assertEquals(1, quota.path("activeTunnels").asInt());
+        assertEquals(1, quota.path("tunnelLimit").asInt());
+        assertTrue(quota.path("actionUrl").asText().endsWith("/app"));
+        assertFalse(quota.path("retryable").asBoolean());
+    }
+
+    @Test
+    void handlesInvalidResponsesAndRateLimitsWithoutLeakingContents() throws Exception {
+        assertEquals("SERVICE_UNAVAILABLE", failure(502, "<html>secret</html>", "3000").path("code").asText());
+        assertEquals("RATE_LIMITED", failure(429, "", "3000").path("code").asText());
+        assertEquals("AUTH_INVALID", failure(401, "secret", "account").path("code").asText());
+        assertEquals("SUBSCRIPTION_REQUIRED", failure(402, "null", "3000").path("code").asText());
+        try (var server = new MockWebServer()) {
+            configure(server);
+            server.enqueue(new MockResponse().setBody("secret"));
+            assertEquals("INVALID_RESPONSE", result(start("secret", "3000"), 1).path("code").asText());
+        }
+    }
+
+    private String terminalFailure(final int status, final String body, final String... args) throws Exception {
+        try (var server = new MockWebServer()) {
+            configure(server);
+            server.enqueue(new MockResponse().setResponseCode(status).setBody(body));
+            final var cli = startCli(false, "secret", args);
+            try {
+                assertTrue(cli.waitFor(10, TimeUnit.SECONDS));
+                assertEquals(1, cli.exitValue());
+                assertTrue(cli.inputReader().lines().toList().isEmpty());
+                final var output = String.join(" ", cli.errorReader().lines().toList());
+                assertTrue(output.contains("Hint: "));
+                assertTrue(output.contains("http://localhost:" + server.getPort()));
+                assertFalse(output.contains("secret"));
+                return output;
+            } finally {
+                cli.destroyForcibly();
+            }
+        }
+    }
+
+    @Test
+    void explainsDomainPortAndQuotaErrorsOnStderr() throws Exception {
+        final var domains = terminalFailure(409, "{\"code\":\"NO_AVAILABLE_DOMAINS\"}", "3000");
+        assertTrue(domains.contains("Add a domain"));
+        assertTrue(domains.contains("/app/domains"));
+        final var port = terminalFailure(409, """
+            {"code":"PORT_RESERVATION_IN_USE","detail":"secret"}
+            """, "tcp", "22", "--port-reservation", "demo");
+        assertTrue(port.contains("--port-reservation"));
+        assertTrue(port.contains("/app/ports"));
+        final var quota = terminalFailure(402, """
+            {"code":"TUNNEL_LIMIT_REACHED","activeTunnels":6,"tunnelLimit":6}
+            """, "3000");
+        assertTrue(quota.contains("6 of 6"));
+        assertTrue(quota.contains("Stop an unused tunnel"));
+        assertTrue(terminalFailure(402, """
+            {"code":"TCP_UPGRADE_REQUIRED","minimumMonthlyPrice":5,"currency":"USD"}
+            """, "tcp", "22").contains("$5/month"));
     }
 
     @Test
@@ -202,6 +322,29 @@ class AgentCliTest {
     }
 
     @Test
+    void reportsProxyFailureBeforePortExposureWithoutWaitingForTimeout() throws Exception {
+        try (var server = new MockWebServer()) {
+            configure(server);
+            server.enqueue(new MockResponse().setBody("""
+                {"tunnelId":"%s","publicHost":"demo.example","publicPort":45234}
+                """.formatted(UUID.randomUUID())));
+            server.enqueue(new MockResponse().withWebSocketUpgrade(new WebSocketListener() {
+                @Override
+                public void onOpen(final WebSocket socket, final Response response) {
+                    socket.close(1011, "secret proxy detail");
+                }
+            }));
+            server.enqueue(new MockResponse().setResponseCode(204));
+            server.enqueue(new MockResponse().setResponseCode(204));
+            final var error = result(start("secret", "udp", "19132"), 1);
+            assertEquals("PORT_BIND_FAILED", error.path("code").asText());
+            assertTrue(error.path("retryable").asBoolean());
+            assertTrue(error.path("actionUrl").asText().endsWith("/app/ports"));
+            assertFalse(error.has("publicUrl"));
+        }
+    }
+
+    @Test
     void udpRejectsEarlyExposureWhenRegistrationIsDenied() throws Exception {
         try (var server = new MockWebServer()) {
             configureNet(server);
@@ -209,7 +352,10 @@ class AgentCliTest {
             server.enqueue(new MockResponse().setResponseCode(403));
             server.enqueue(new MockResponse());
             final var error = result(start("secret", "udp", "19132"), 1);
-            assertEquals("SERVER_CLOSED", error.path("code").asText());
+            assertEquals("FORBIDDEN", error.path("code").asText());
+            assertEquals(403, error.path("httpStatus").asInt());
+            assertFalse(error.path("retryable").asBoolean());
+            assertTrue(error.path("actionUrl").asText().endsWith("/contacts"));
             assertFalse(error.has("publicUrl"));
         }
     }

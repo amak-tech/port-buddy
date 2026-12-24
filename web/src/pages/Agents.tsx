@@ -18,6 +18,10 @@ const targets = [
 
 const errors = [
   ['AUTH_REQUIRED / AUTH_INVALID', t("Create a token or replace the revoked one. Check for an outdated environment variable.")],
+  ['DOMAIN_REQUIRED', t("Choose a subdomain from availableDomains with the user, then pass it with --domain.")],
+  ['NO_AVAILABLE_DOMAINS / DOMAIN_IN_USE / DOMAIN_NOT_FOUND', t("Check Domains for a free subdomain. An active or pending tunnel can hold it.")],
+  ['PORT_RESERVATION_NOT_FOUND / PORT_RESERVATION_IN_USE / INVALID_PORT_RESERVATION', t("Check Ports and the requested --port-reservation name, port or host:port. Keep the requested public address unless the user agrees to change it.")],
+  ['NO_AVAILABLE_PORTS / PORT_BIND_FAILED', t("No free public port could be allocated. Check unused reservations or try later.")],
   ['TUNNEL_LIMIT_REACHED', t("Check active tunnels. Stop only your own session if you no longer need it.")],
   ['TCP_UPGRADE_REQUIRED', t("Ask the account administrator about TCP access. Never upgrade automatically.")],
   ['CONNECT_TIMEOUT / HTTP 502', t("Check WebSocket access, then verify the local port and the upstream HTTP or HTTPS scheme.")]
@@ -122,8 +126,11 @@ export default function Agents() {
         </section>
         <section className="space-y-4">
           <h2 className="text-2xl font-bold text-ink">{t("Troubleshooting")}</h2>
-          <dl>{errors.map(([code, fix]) => <div key={code} className="mb-4"><dt className="font-mono text-sm font-medium text-ink">{code}</dt><dd>{fix}</dd></div>)}</dl>
+          <p>{t("Read code and hint on each error. Open actionUrl for help. Retry only after checking for a pending tunnel and only if retryable is true.")}</p>
+          <dl>{errors.map(([code, fix]) => <div key={code} className="mb-4"><dt className="font-mono text-sm font-medium text-ink break-words">{code}</dt><dd>{fix}</dd></div>)}</dl>
           <nav className="flex flex-wrap gap-4 border-t border-line pt-5 text-brand">
+            <Link to="/app/domains">{t("Domains")}</Link>
+            <Link to="/app/ports">{t("Ports")}</Link>
             <Link to="/docs/cli-reference">{t("CLI Reference")}</Link>
             <a href="/agents.md">agents.md</a><a href="/skills/portbuddy-tunnel/SKILL.md">SKILL.md</a>
             <a href="/llms.txt">llms.txt</a><a href="/llms-full.txt">llms-full.txt</a>

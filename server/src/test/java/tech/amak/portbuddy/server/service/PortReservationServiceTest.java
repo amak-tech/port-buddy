@@ -43,6 +43,7 @@ import tech.amak.portbuddy.server.db.entity.TunnelStatus;
 import tech.amak.portbuddy.server.db.entity.UserEntity;
 import tech.amak.portbuddy.server.db.repo.PortReservationRepository;
 import tech.amak.portbuddy.server.db.repo.TunnelRepository;
+import tech.amak.portbuddy.server.exception.ExposeException;
 
 @ExtendWith(MockitoExtension.class)
 class PortReservationServiceTest {
@@ -135,8 +136,26 @@ class PortReservationServiceTest {
         when(repository.findAllByAccountAndPublicPort(account, port))
             .thenReturn(List.of());
 
-        assertThrows(IllegalArgumentException.class, () ->
-            service.resolveForNetExpose(account, user, "localhost", 8080, explicit));
+        assertReservationFailure(explicit, 400, "PORT_RESERVATION_NOT_FOUND");
+    }
+
+    private void assertReservationFailure(final String requested, final int status, final String code) {
+        final var error = assertThrows(ExposeException.class, () ->
+            service.resolveForNetExpose(account, user, "localhost", 8080, requested));
+        assertEquals(status, error.getStatusCode().value());
+        assertEquals(code, error.getBody().getProperties().get("code"));
+    }
+
+    @Test
+    void distinguishesMalformedMissingBusyAndExhaustedPorts() {
+        final var busy = new PortReservationEntity();
+        when(repository.findByAccountAndNameIgnoreCase(account, "busy")).thenReturn(Optional.of(busy));
+        when(tunnelRepository.existsByPortReservationAndStatusNot(busy, TunnelStatus.CLOSED)).thenReturn(true);
+        assertReservationFailure("busy", 409, "PORT_RESERVATION_IN_USE");
+        assertReservationFailure("missing", 400, "PORT_RESERVATION_NOT_FOUND");
+        assertReservationFailure("proxy:xyz", 400, "INVALID_PORT_RESERVATION");
+        assertReservationFailure("proxy:70000", 400, "INVALID_PORT_RESERVATION");
+        assertReservationFailure(null, 503, "NO_AVAILABLE_PORTS");
     }
 
     @Test

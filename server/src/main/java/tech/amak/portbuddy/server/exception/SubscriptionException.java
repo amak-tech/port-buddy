@@ -24,6 +24,8 @@ public class SubscriptionException extends RuntimeException {
 
     private final String code;
     private final Integer minimumMonthlyPrice;
+    private final Long activeTunnels;
+    private final Integer tunnelLimit;
 
     public SubscriptionException(final String message) {
         this("SUBSCRIPTION_REQUIRED", message);
@@ -38,5 +40,17 @@ public class SubscriptionException extends RuntimeException {
         super(message);
         this.code = code;
         this.minimumMonthlyPrice = minimumMonthlyPrice;
+        this.activeTunnels = null;
+        this.tunnelLimit = null;
+    }
+
+    /** Includes pending tunnels in the quota reported to the caller. */
+    public SubscriptionException(final long activeTunnels, final int tunnelLimit) {
+        super("Tunnel limit reached (%d of %d in use). Stop an unused tunnel or add capacity."
+            .formatted(activeTunnels, tunnelLimit));
+        this.code = "TUNNEL_LIMIT_REACHED";
+        this.activeTunnels = activeTunnels;
+        this.tunnelLimit = tunnelLimit;
+        this.minimumMonthlyPrice = null;
     }
 }

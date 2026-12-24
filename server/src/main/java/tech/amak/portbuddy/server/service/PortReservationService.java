@@ -21,6 +21,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,7 @@ import tech.amak.portbuddy.server.db.entity.TunnelStatus;
 import tech.amak.portbuddy.server.db.entity.UserEntity;
 import tech.amak.portbuddy.server.db.repo.PortReservationRepository;
 import tech.amak.portbuddy.server.db.repo.TunnelRepository;
+import tech.amak.portbuddy.server.exception.ExposeException;
 
 @Service
 @RequiredArgsConstructor
@@ -152,40 +154,25 @@ public class PortReservationService {
         if (explicitHostPort != null && !explicitHostPort.isBlank()) {
             final var hostPort = explicitHostPort.trim();
             final int colon = hostPort.lastIndexOf(':');
-            final PortReservationEntity reservation;
-            if (colon > 0 && colon < hostPort.length() - 1) {
-                // public_host:port format
-                final var host = hostPort.substring(0, colon);
-                final var port = Integer.parseInt(hostPort.substring(colon + 1));
-                reservation = repository.findByAccountAndPublicHostAndPublicPort(account, host, port)
-                    .orElseThrow(() ->
-                        new IllegalArgumentException("Port reservation not found for this account: " + hostPort));
-            } else if (colon == -1) {
-                // Try as name first (lookup by account and port reservation name case insensitive)
-                reservation = repository.findByAccountAndNameIgnoreCase(account, hostPort)
-                    .or(() -> {
-                        try {
-                            final var port = Integer.parseInt(hostPort);
-                            final var reservations = repository.findAllByAccountAndPublicPort(account, port);
-                            if (reservations.isEmpty()) {
-                                throw new IllegalArgumentException(
-                                    "Port reservation not found for this account and port: " + port);
-                            }
-                            return Optional.of(reservations.getFirst());
-                        } catch (final NumberFormatException e) {
-                            throw new IllegalArgumentException(
-                                "Port reservation name or port not found for this account: " + hostPort);
-                        }
-                    })
-                    .orElseThrow(() ->
-                        new IllegalArgumentException("Port reservation not found for this account: " + hostPort));
-
+            final Optional<PortReservationEntity> match;
+            if (colon < 0) {
+                match = repository.findByAccountAndNameIgnoreCase(account, hostPort)
+                    .or(() -> hostPort.matches("[0-9]+")
+                        ? repository.findAllByAccountAndPublicPort(account, parsePort(hostPort)).stream().findFirst()
+                        : Optional.empty());
             } else {
-                throw new IllegalArgumentException("Invalid --port-reservation value, expected host:port or port");
+                final var host = hostPort.substring(0, colon);
+                if (host.isBlank()) {
+                    throw invalidReservation();
+                }
+                final var port = parsePort(hostPort.substring(colon + 1));
+                match = repository.findByAccountAndPublicHostAndPublicPort(account, host, port);
             }
-
+            final var reservation = match.orElseThrow(() -> new ExposeException(HttpStatus.BAD_REQUEST,
+                "PORT_RESERVATION_NOT_FOUND", "No port reservation matches this account. Check --port-reservation."));
             if (isReservationInUse(reservation)) {
-                throw new IllegalStateException("Port reservation is currently in use: " + hostPort);
+                throw new ExposeException(HttpStatus.CONFLICT, "PORT_RESERVATION_IN_USE",
+                    "An active or pending tunnel already uses this port reservation.");
             }
             return reservation;
         }
@@ -209,7 +196,23 @@ public class PortReservationService {
 
         // 4) Create new reservation
         return existing.orElseGet(() -> createReservation(account, user)
-            .orElseThrow(() -> new IllegalStateException("Failed to create a new port reservation")));
+            .orElseThrow(() -> new ExposeException(HttpStatus.SERVICE_UNAVAILABLE, "NO_AVAILABLE_PORTS",
+                "No free public port could be allocated. Retry later or use a free reservation.")));
+    }
+
+    private int parsePort(final String value) {
+        if (value.matches("[0-9]{1,5}")) {
+            final int port = Integer.parseInt(value);
+            if (port > 0 && port <= 65535) {
+                return port;
+            }
+        }
+        throw invalidReservation();
+    }
+
+    private ExposeException invalidReservation() {
+        return new ExposeException(HttpStatus.BAD_REQUEST, "INVALID_PORT_RESERVATION",
+            "Use a reservation name, port or host:port with a port between 1 and 65535.");
     }
 
     private boolean isReservationInUse(final PortReservationEntity reservation) {

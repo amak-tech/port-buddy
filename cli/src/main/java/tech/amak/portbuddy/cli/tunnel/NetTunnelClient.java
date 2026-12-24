@@ -46,6 +46,7 @@ import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 import okio.ByteString;
+import tech.amak.portbuddy.cli.CliError;
 import tech.amak.portbuddy.cli.config.ConfigurationService;
 import tech.amak.portbuddy.cli.ui.TunnelUi;
 import tech.amak.portbuddy.cli.utils.HttpUtils;
@@ -236,6 +237,7 @@ public class NetTunnelClient {
 
     private class Listener extends WebSocketListener {
         private boolean confirmed;
+        private boolean exposed;
 
         private boolean confirmConnection() throws InterruptedException {
             // OkHttp dispatches frames after onOpen returns. Keep this retry budget below the session deadline.
@@ -247,13 +249,13 @@ public class NetTunnelClient {
                     return false;
                 }
                 try {
-                    final var status = postStatus("/api/tunnels/" + tunnelId + "/connected");
-                    if (status >= 200 && status < 300) {
+                    final var failure = postStatus("/api/tunnels/" + tunnelId + "/connected");
+                    if (failure == null) {
                         return true;
                     }
-                    if (status < 500 && status != 408 && status != 429) {
+                    if (!failure.retryable() || attempt == 2) {
                         if (trafficSink != null) {
-                            trafficSink.rejected();
+                            trafficSink.rejected(failure);
                         }
                         return false;
                     }
@@ -342,6 +344,9 @@ public class NetTunnelClient {
                 }
                 if (env.getKind() != null && env.getKind().equals("WS")) {
                     final var msg = MAPPER.readValue(text, WsTunnelMessage.class);
+                    if (msg.getWsType() == WsTunnelMessage.Type.EXPOSED) {
+                        exposed = true;
+                    }
                     handleControl(msg);
                 }
                 // Unknown kinds are ignored for NET tunnels
@@ -409,6 +414,10 @@ public class NetTunnelClient {
         @Override
         public void onClosing(final WebSocket socket, final int code, final String reason) {
             socket.close(1000, null);
+            // The proxy closes with SERVER_ERROR when binding fails before EXPOSED.
+            if (code == 1011 && confirmed && !exposed && !stop.get() && trafficSink != null) {
+                trafficSink.rejected(CliError.portBindFailed());
+            }
         }
 
         @Override
@@ -432,6 +441,10 @@ public class NetTunnelClient {
 
         @Override
         public void onFailure(final WebSocket webSocket, final Throwable throwable, final Response response) {
+            if (response != null && response.code() >= 400 && response.code() < 500
+                && response.code() != 408 && response.code() != 429 && trafficSink != null) {
+                trafficSink.rejected(CliError.api(response.code(), null));
+            }
             log.warn("Tunnel failure: {}", throwable.toString());
             final var task = heartbeatTask;
             if (task != null) {
@@ -631,7 +644,7 @@ public class NetTunnelClient {
         }
     }
 
-    private int postStatus(final String path) throws IOException {
+    private CliError postStatus(final String path) throws IOException {
         final var base = (secure ? "https://" : "http://") + serverHost + ":" + serverPort;
         final var url = base + path;
         final var body = RequestBody.create("{}", MediaType.parse("application/json"));
@@ -640,10 +653,10 @@ public class NetTunnelClient {
             builder.header("Authorization", "Bearer " + authToken);
         }
         try (final var response = rest.newCall(builder.build()).execute()) {
-            if (!response.isSuccessful()) {
-                log.debug("Status POST failed {} {} for {}", response.code(), response.message(), path);
+            if (response.isSuccessful()) {
+                return null;
             }
-            return response.code();
+            return CliError.api(response.code(), response.body() == null ? null : response.body().string());
         }
     }
 }

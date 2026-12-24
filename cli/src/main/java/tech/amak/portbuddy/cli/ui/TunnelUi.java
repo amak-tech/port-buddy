@@ -14,6 +14,8 @@
 
 package tech.amak.portbuddy.cli.ui;
 
+import tech.amak.portbuddy.cli.CliError;
+
 /** Receives tunnel lifecycle events independently of the terminal. */
 public interface TunnelUi extends HttpLogSink, NetTrafficSink {
 
@@ -25,7 +27,9 @@ public interface TunnelUi extends HttpLogSink, NetTrafficSink {
     default void disconnected() {
     }
 
+    void rejected(CliError error);
+
     default void rejected() {
-        stop();
+        rejected(CliError.closed());
     }
 }

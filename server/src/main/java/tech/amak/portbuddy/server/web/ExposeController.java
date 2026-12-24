@@ -36,12 +36,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import tech.amak.portbuddy.common.dto.ExposeRequest;
 import tech.amak.portbuddy.common.dto.ExposeResponse;
-import tech.amak.portbuddy.server.config.AppProperties;
 import tech.amak.portbuddy.server.db.entity.AccountEntity;
 import tech.amak.portbuddy.server.db.entity.UserEntity;
 import tech.amak.portbuddy.server.db.repo.AccountRepository;
 import tech.amak.portbuddy.server.db.repo.UserRepository;
-import tech.amak.portbuddy.server.service.DomainService;
 import tech.amak.portbuddy.server.service.PortReservationService;
 import tech.amak.portbuddy.server.service.TunnelService;
 
@@ -51,11 +49,9 @@ import tech.amak.portbuddy.server.service.TunnelService;
 @Slf4j
 public class ExposeController {
 
-    private final AppProperties properties;
     private final TunnelService tunnelService;
     private final UserRepository userRepository;
     private final AccountRepository accountRepository;
-    private final DomainService domainService;
     private final PortReservationService portReservationService;
     private final PasswordEncoder passwordEncoder;
 
@@ -99,11 +95,6 @@ public class ExposeController {
         final var account = validatedUser.account();
         final var user = validatedUser.user();
 
-        final var domain = domainService.resolveDomain(
-            account, request.domain(), request.host(), request.port());
-        final var subdomain = domain.getSubdomain();
-        final var gateway = properties.gateway();
-        final var publicUrl = gateway.subdomainUrlTemplate().formatted(subdomain);
         final var source = "%s://%s:%s".formatted(request.scheme(), request.host(), request.port());
 
         final var apiKeyId = extractApiKeyId(jwt);
@@ -113,8 +104,6 @@ public class ExposeController {
             user.getId(),
             apiKeyId,
             request,
-            publicUrl,
-            domain,
             clientIp,
             userAgent);
         final var tunnelId = tunnel.getId();
@@ -124,7 +113,8 @@ public class ExposeController {
             final var hash = passwordEncoder.encode(request.passcode());
             tunnelService.setTempPasscodeHash(tunnelId, hash);
         }
-        return new ExposeResponse(source, publicUrl, null, null, tunnelId, subdomain);
+        return new ExposeResponse(source, tunnel.getPublicUrl(), null, null, tunnelId,
+            tunnel.getDomain().getSubdomain());
     }
 
     /**

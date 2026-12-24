@@ -45,16 +45,21 @@ public class ConfigurationService {
     private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
     private final AtomicReference<ClientConfig> config = new AtomicReference<>();
 
+    private boolean tokenReadFailed;
+
     public static final ConfigurationService INSTANCE = new ConfigurationService();
 
     private ConfigurationService() {
         try {
             configureLogging();
             loadConfig();
-            loadToken();
         } catch (final Exception e) {
-            log.error("Failed to load config: {}", e.toString());
             config.set(new ClientConfig());
+        }
+        try {
+            loadToken();
+        } catch (final IOException e) {
+            tokenReadFailed = true;
         }
     }
 
@@ -84,7 +89,9 @@ public class ConfigurationService {
         try (final var configStream = ConfigurationService.class.getResourceAsStream(resourceName)) {
             if (configStream != null) {
                 final var clientConfig = yamlMapper.readValue(configStream, ClientConfig.class);
-                log.debug("Loaded config: {}", clientConfig);
+                if (clientConfig.getServerUrl() != null) {
+                    clientConfig.setServerUrl(clientConfig.getServerUrl().replaceFirst("/+$", ""));
+                }
                 config.set(clientConfig);
             } else {
                 log.warn("Resource not found: {}", resourceName);
@@ -108,6 +115,10 @@ public class ConfigurationService {
                 config.get().setApiToken(token);
             }
         }
+    }
+
+    public boolean isTokenReadFailed() {
+        return tokenReadFailed;
     }
 
     public ClientConfig getConfig() {

@@ -43,6 +43,7 @@ import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 import okio.ByteString;
+import tech.amak.portbuddy.cli.CliError;
 import tech.amak.portbuddy.cli.config.ConfigurationService;
 import tech.amak.portbuddy.cli.ui.TunnelUi;
 import tech.amak.portbuddy.cli.utils.HttpUtils;
@@ -387,6 +388,10 @@ public class HttpTunnelClient {
 
         @Override
         public void onFailure(final WebSocket webSocket, final Throwable error, final Response response) {
+            if (response != null && response.code() >= 400 && response.code() < 500
+                && response.code() != 408 && response.code() != 429 && httpLogSink != null) {
+                httpLogSink.rejected(CliError.api(response.code(), null));
+            }
             log.warn("Tunnel failure: {}", error.toString());
             final var task = heartbeatTask;
             if (task != null) {

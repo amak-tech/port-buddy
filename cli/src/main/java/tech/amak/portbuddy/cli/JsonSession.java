@@ -69,8 +69,8 @@ final class JsonSession implements TunnelUi {
     }
 
     @Override
-    public void rejected() {
-        events.add(event("error").put("code", "SERVER_CLOSED").put("message", "Server closed the tunnel."));
+    public void rejected(final CliError error) {
+        events.add(event("error").setAll(error.event()));
     }
 
     int run(final Runnable connect, final Runnable close) throws IOException, InterruptedException {
@@ -122,8 +122,7 @@ final class JsonSession implements TunnelUi {
                 deadline = "ready".equals(type) ? 0 : System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
             }
             if (deadline != 0 && System.nanoTime() - deadline >= 0) {
-                System.out.println(event("error").put("code", "CONNECT_TIMEOUT")
-                    .put("message", "No tunnel confirmation within 30 seconds."));
+                System.out.println(event("error").setAll(CliError.timeout().event()));
                 return 1;
             }
         }

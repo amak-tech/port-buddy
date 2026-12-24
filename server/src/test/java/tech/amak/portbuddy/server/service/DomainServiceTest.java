@@ -25,7 +25,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -57,7 +56,6 @@ import tech.amak.portbuddy.server.db.entity.DomainEntity;
 import tech.amak.portbuddy.server.db.entity.TunnelEntity;
 import tech.amak.portbuddy.server.db.entity.TunnelStatus;
 import tech.amak.portbuddy.server.db.entity.UserEntity;
-import tech.amak.portbuddy.server.db.repo.AccountRepository;
 import tech.amak.portbuddy.server.db.repo.DomainRepository;
 import tech.amak.portbuddy.server.db.repo.TunnelRepository;
 import tech.amak.portbuddy.server.db.repo.UserRepository;
@@ -77,8 +75,6 @@ class DomainServiceTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private SslServiceClient sslServiceClient;
-    @Mock
-    private AccountRepository accountRepository;
 
     private DomainService domainService;
     private AccountEntity account;
@@ -111,11 +107,9 @@ class DomainServiceTest {
             appProps,
             passwordEncoder,
             sslServiceClient,
-            userRepository,
-            accountRepository);
+            userRepository);
         account = new AccountEntity();
         account.setId(UUID.randomUUID());
-        lenient().when(accountRepository.findByIdForUpdate(account.getId())).thenReturn(Optional.of(account));
     }
 
     private static DomainEntity domainWithSubdomain(final String subdomain) {
@@ -135,7 +129,6 @@ class DomainServiceTest {
         final var resolved = domainService.resolveDomain(account, null, "localhost", 80);
 
         assertEquals(domain, resolved);
-        verify(accountRepository).findByIdForUpdate(account.getId());
     }
 
     @Test
@@ -167,14 +160,17 @@ class DomainServiceTest {
         final var ex = assertThrows(ResponseStatusException.class,
             () -> domainService.resolveDomain(account, null, "localhost", 80));
         assertEquals(409, ex.getStatusCode().value());
+        assertEquals("DOMAIN_REQUIRED", ex.getBody().getProperties().get("code"));
+        assertEquals(List.of("dieta18-admin", "glubokoe-admin"), ex.getBody().getProperties().get("availableDomains"));
     }
 
     @Test
     void resolveDomain_NoRequest_NoDomainsAvailable_ThrowsConflict() {
         when(domainRepository.findAllByAccount(account)).thenReturn(List.of());
 
-        assertThrows(ResponseStatusException.class,
+        final var ex = assertThrows(ResponseStatusException.class,
             () -> domainService.resolveDomain(account, null, "localhost", 80));
+        assertEquals("NO_AVAILABLE_DOMAINS", ex.getBody().getProperties().get("code"));
     }
 
     @Test
@@ -185,8 +181,16 @@ class DomainServiceTest {
         // even though it is not yet CONNECTED.
         when(tunnelRepository.existsByDomainAndStatusNot(domain, TunnelStatus.CLOSED)).thenReturn(true);
 
-        assertThrows(ResponseStatusException.class,
+        final var ex = assertThrows(ResponseStatusException.class,
             () -> domainService.resolveDomain(account, "dieta18-admin", "localhost", 80));
+        assertEquals("DOMAIN_IN_USE", ex.getBody().getProperties().get("code"));
+    }
+
+    @Test
+    void missingDomainHasDistinctCode() {
+        final var ex = assertThrows(ResponseStatusException.class,
+            () -> domainService.resolveDomain(account, "missing", "localhost", 80));
+        assertEquals("DOMAIN_NOT_FOUND", ex.getBody().getProperties().get("code"));
     }
 
     @Test

@@ -129,7 +129,8 @@ final class LocalSession implements AutoCloseable {
             }
             Thread.sleep(100);
         }
-        throw new IOException("Session did not stop in time");
+        throw new CliError("STOP_TIMEOUT", "The local tunnel did not stop within 15 seconds.",
+            "Check portbuddy list --json and the terminal running this tunnel before retrying.", "/app");
     }
 
     @Override

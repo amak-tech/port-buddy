@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import javax.naming.Context;
 import javax.naming.NamingException;
 import javax.naming.directory.Attribute;
@@ -32,7 +31,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,10 +39,10 @@ import tech.amak.portbuddy.server.config.AppProperties;
 import tech.amak.portbuddy.server.db.entity.AccountEntity;
 import tech.amak.portbuddy.server.db.entity.DomainEntity;
 import tech.amak.portbuddy.server.db.entity.TunnelStatus;
-import tech.amak.portbuddy.server.db.repo.AccountRepository;
 import tech.amak.portbuddy.server.db.repo.DomainRepository;
 import tech.amak.portbuddy.server.db.repo.TunnelRepository;
 import tech.amak.portbuddy.server.db.repo.UserRepository;
+import tech.amak.portbuddy.server.exception.ExposeException;
 
 @Service
 @RequiredArgsConstructor
@@ -63,7 +61,6 @@ public class DomainService {
     private final PasswordEncoder passwordEncoder;
     private final SslServiceClient sslServiceClient;
     private final UserRepository userRepository;
-    private final AccountRepository accountRepository;
 
     private final SecureRandom random = new SecureRandom();
 
@@ -379,11 +376,6 @@ public class DomainService {
                                       final String requestedDomain,
                                       final String localHost,
                                       final Integer localPort) {
-        // Lock the account row for the rest of this transaction so two concurrent expose
-        // requests for the same account can't both read the same domain as available and
-        // double-assign it before either tunnel commits.
-        accountRepository.findByIdForUpdate(account.getId());
-
         if (requestedDomain != null && !requestedDomain.isBlank()) {
             // User requested specific domain
             final var normalizedDomain = requestedDomain.toLowerCase();
@@ -396,9 +388,12 @@ public class DomainService {
             final var finalSubdomain = targetSubdomain;
 
             final var domain = domainRepository.findByAccountAndSubdomain(account, finalSubdomain)
-                .filter(d -> !isTunnelActive(d))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Domain not found or unavailable: " + requestedDomain));
+                .orElseThrow(() -> new ExposeException(HttpStatus.CONFLICT, "DOMAIN_NOT_FOUND",
+                    "The requested subdomain does not belong to this account. Check --domain."));
+            if (isTunnelActive(domain)) {
+                throw new ExposeException(HttpStatus.CONFLICT, "DOMAIN_IN_USE",
+                    "An active or pending tunnel already uses this domain. Choose a different --domain.");
+            }
             log.info("Resolved domain {} for account {} (explicit request)", finalSubdomain, account.getId());
             return domain;
         }
@@ -411,8 +406,8 @@ public class DomainService {
             .toList();
 
         if (availableDomains.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                "No available domains found. Please add a new domain at https://portbuddy.dev/app/domains");
+            throw new ExposeException(HttpStatus.CONFLICT, "NO_AVAILABLE_DOMAINS",
+                "No unused domains are available. Add a domain or free one by stopping an unused tunnel.");
         }
 
         // Affinity check: Find the last used subdomain for this resource
@@ -431,12 +426,11 @@ public class DomainService {
         }
 
         if (availableDomains.size() > 1) {
-            final var candidates = availableDomains.stream()
-                .map(DomainEntity::getSubdomain)
-                .collect(Collectors.joining(", "));
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                "Multiple domains available for this account; specify --domain explicitly. Candidates: "
-                    + candidates);
+            final var candidates = availableDomains.stream().map(DomainEntity::getSubdomain).sorted().toList();
+            final var error = new ExposeException(HttpStatus.CONFLICT, "DOMAIN_REQUIRED",
+                "Multiple domains available. Choose one with --domain. Candidates: " + String.join(", ", candidates));
+            error.getBody().setProperty("availableDomains", candidates);
+            throw error;
         }
 
         final var onlyDomain = availableDomains.getFirst();

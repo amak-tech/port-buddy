@@ -170,10 +170,11 @@ portbuddy https://localhost:8443  # ${t('local server that already speaks TLS')}
 
       <section className="mb-16">
         <h2 className="text-2xl font-bold text-ink mb-6">{t("Exit codes")}</h2>
+        <p className="text-muted mb-4">{t("The terminal shows a reason, a hint and a link. With --json, use code to identify the error and hint for the next step. HTTP failures include httpStatus.")}</p>
         <ul className="list-disc list-inside text-muted space-y-2">
           <li><code className="text-brand">0</code>{" " + t("— the command completed, or the tunnel was closed normally.")}</li>
           <li><code className="text-brand">1</code>{" " + t("— the tunnel could not be established: authentication, quota or network failure.")}</li>
-          <li><code className="text-brand">2</code>{" " + t("— the arguments were wrong; the usage message is printed.")}</li>
+          <li><code className="text-brand">2</code>{" " + t("— the arguments were invalid. Check the hint and run portbuddy --help.")}</li>
         </ul>
       </section>
 
