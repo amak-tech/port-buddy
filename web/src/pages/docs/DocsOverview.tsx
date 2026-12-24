@@ -89,6 +89,7 @@ export default function DocsOverview() {
 
       <section className="mb-12">
         <h2 className="text-2xl font-bold text-ink mb-4">{t("Practical guides")}</h2>
+        <Link className="inline-block text-brand mb-4 hover:underline" to="/agents">{t("Localhost tunnels for AI agents")}</Link>
         <ResourceLinks ids={[...useCases, 'hosting']} />
       </section>
 

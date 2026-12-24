@@ -49,10 +49,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    /** Returns the stable CLI error code alongside the human-readable reason. */
     @ExceptionHandler(SubscriptionException.class)
     public ProblemDetail handleIllegalArgumentException(final SubscriptionException ex) {
         log.error(ex.getMessage());
-        return ProblemDetail.forStatusAndDetail(HttpStatus.PAYMENT_REQUIRED, ex.getMessage());
+        final var problem = ProblemDetail.forStatusAndDetail(HttpStatus.PAYMENT_REQUIRED, ex.getMessage());
+        problem.setProperty("code", ex.getCode());
+        if (ex.getMinimumMonthlyPrice() != null) {
+            problem.setProperty("minimumMonthlyPrice", ex.getMinimumMonthlyPrice());
+            problem.setProperty("currency", "USD");
+        }
+        return problem;
     }
 
     @ExceptionHandler(Exception.class)

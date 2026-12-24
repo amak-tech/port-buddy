@@ -10,6 +10,10 @@ const pages: Record<string, Metadata> = {
     title: t("Expose Localhost to the Internet — Free ngrok Alternative | Port Buddy"),
     description: t("Expose localhost over HTTPS with your own domain. Test webhooks and share apps with free HTTP or UDP tunneling, unmetered traffic and no credit card.")
   },
+  '/agents': {
+    title: t("Localhost Tunnels for AI Coding Agents | Port Buddy"),
+    description: t("Give Codex, Claude Code or Cursor a public HTTPS URL for localhost. Install the Port Buddy skill, configure an API token and manage tunnels with JSON output.")
+  },
   '/install': {
     title: t("Install Port Buddy - Windows, macOS, Linux, Docker | Port Buddy CLI"),
     description: t("Install Port Buddy CLI on your machine. Supports Homebrew (macOS), Scoop (Windows), Shell script (Linux), and Docker. Get started with secure localhost tunneling.")

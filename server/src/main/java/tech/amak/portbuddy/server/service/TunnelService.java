@@ -168,19 +168,29 @@ public class TunnelService {
     private void checkTcpAllowed(final AccountEntity account) {
         if (!isTcpEnabled(account)) {
             log.info("event=tcp_upgrade_required");
-            throw new SubscriptionException(tcpUpgradeMessage());
+            final var subscriptions = properties.subscriptions();
+            final var pricing = subscriptions.pricing();
+            final var minimum = Math.min(pricing.teamPrice(),
+                subscriptions.tcpMinExtraTunnels() * pricing.extraTunnelPrice());
+            throw new SubscriptionException("TCP_UPGRADE_REQUIRED", tcpUpgradeMessage(), minimum);
         }
+    }
+
+    /**
+     * Returns the same snapshot used for admission, including pending tunnels.
+     */
+    public long activeCount(final AccountEntity account) {
+        return tunnelRepository.countByAccountIdAndStatusIn(account.getId(), ACTIVE_STATUSES);
     }
 
     private void checkTunnelLimit(final AccountEntity account) {
         checkSubscriptionStatus(account);
-
-        final var currentTunnels = tunnelRepository.countByAccountIdAndStatusIn(account.getId(), ACTIVE_STATUSES);
+        final var currentTunnels = activeCount(account);
 
         final int totalLimit = calculateTunnelLimit(account);
 
         if (currentTunnels >= totalLimit) {
-            throw new SubscriptionException(
+            throw new SubscriptionException("TUNNEL_LIMIT_REACHED",
                 "Tunnel limit reached for your plan (%d). Please upgrade or add more tunnels.".formatted(totalLimit));
         }
     }

@@ -344,6 +344,7 @@ export default function Landing() {
         </ol>
 
         <div className="text-center mt-10">
+          <Link className="block text-brand text-sm font-medium mb-3" to="/agents">{t("Localhost tunnels for AI agents")}</Link>
           <Link to="/docs" className="text-brand hover:text-brand text-sm font-medium">{t("Read the Port Buddy documentation →")}</Link>
         </div>
       </section>

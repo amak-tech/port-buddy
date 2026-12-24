@@ -38,7 +38,7 @@ import tech.amak.portbuddy.common.TunnelType;
 
 @Slf4j
 @RequiredArgsConstructor
-public class ConsoleUi implements HttpLogSink, NetTrafficSink {
+public class ConsoleUi implements TunnelUi {
 
     public record HttpLog(String method, String url, int status) {
     }

@@ -1,0 +1,344 @@
+/*
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package tech.amak.portbuddy.cli;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static tech.amak.portbuddy.cli.utils.JsonUtils.MAPPER;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
+
+import com.fasterxml.jackson.databind.JsonNode;
+
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.SocketPolicy;
+
+@Timeout(40)
+class AgentCliTest {
+
+    @TempDir
+    Path home;
+
+    private Process start(final String token, final String... args) throws IOException {
+        final var command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+            "-Duser.home=" + home, "-cp", home + File.pathSeparator + System.getProperty("java.class.path"),
+            PortBuddy.class.getName(), "--json"));
+        command.addAll(List.of(args));
+        final var builder = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT);
+        builder.environment().put("PORT_BUDDY_ENV", "fixture");
+        builder.environment().put("PORTBUDDY_API_TOKEN", token);
+        return builder.start();
+    }
+
+    private JsonNode result(final Process process, final int expected) throws Exception {
+        try {
+            assertTrue(process.waitFor(10, TimeUnit.SECONDS));
+            final var lines = process.inputReader().lines().toList();
+            assertEquals(1, lines.size());
+            assertFalse(lines.getFirst().contains("secret"));
+            assertEquals(expected, process.exitValue());
+            return MAPPER.readTree(lines.getFirst());
+        } finally {
+            process.destroyForcibly();
+        }
+    }
+
+    private void configure(final MockWebServer server) throws IOException {
+        Files.writeString(home.resolve("application-fixture.yml"), "serverUrl: http://localhost:" + server.getPort());
+        server.enqueue(new MockResponse().setBody("{\"accessToken\":\"secret-jwt\"}"));
+    }
+
+    @Test
+    void neverPromptsOrStopsAnUnknownSession() throws Exception {
+        Files.writeString(home.resolve("application-fixture.yml"), "serverUrl: http://localhost:1");
+        assertEquals("AUTH_REQUIRED", result(start("", "3000"), 1).path("code").asText());
+        assertEquals("INVALID_ARGUMENT", result(start("", "tcp", "0"), 2).path("code").asText());
+        assertEquals("NOT_FOUND", result(start("", "stop", UUID.randomUUID().toString()), 1).path("code").asText());
+    }
+
+    @Test
+    void environmentOverridesSavedTokenWithoutReplacingIt() throws Exception {
+        final var init = start("", "init", "--stdin");
+        try (var writer = init.outputWriter()) {
+            writer.write("saved-secret");
+        }
+        assertEquals("saved", result(init, 0).path("event").asText());
+        try (var server = new MockWebServer()) {
+            configure(server);
+            server.enqueue(new MockResponse().setBody("""
+                {"plan":"Free","tcpEnabled":false,"activeTunnels":0,"tunnelLimit":1,"private":"secret"}
+                """));
+            final var account = result(start("env-secret", "account"), 0);
+            assertEquals("Free", account.path("plan").asText());
+            assertEquals(1, account.path("tunnelLimit").asInt());
+            final var request = server.takeRequest();
+            assertEquals("env-secret", MAPPER.readTree(request.getBody().readUtf8()).path("apiToken").asText());
+            assertEquals("/api/expose/account", server.takeRequest().getPath());
+            assertEquals("saved-secret", Files.readString(home.resolve(".port-buddy/token")));
+        }
+    }
+
+    @Test
+    void recognizesPlanRestrictionsWithoutEchoingTheResponse() throws Exception {
+        try (var server = new MockWebServer()) {
+            configure(server);
+            server.enqueue(new MockResponse().setResponseCode(402).setBody("""
+                {"code":"TCP_UPGRADE_REQUIRED","detail":"secret","currency":"USD","minimumMonthlyPrice":5}
+                """));
+            final var error = result(start("secret", "tcp", "5432"), 1);
+            assertEquals("TCP_UPGRADE_REQUIRED", error.path("code").asText());
+            assertEquals(5, error.path("minimumMonthlyPrice").asInt());
+            assertEquals("USD", error.path("currency").asText());
+            assertTrue(error.path("actionUrl").asText().endsWith("/app/billing"));
+        }
+    }
+
+    @Test
+    void rejectsAmbiguousAndSensitiveTargetsBeforeAuthentication() throws Exception {
+        try (var server = new MockWebServer()) {
+            configure(server);
+            for (final var target : List.of("udp", "TCP", "http", "https://", "https://localhost/demo?key=secret",
+                "localhost?key=secret", "http://secret@localhost", "localhost:3000/path", "localhost#secret",
+                "localhost:", "65536", "https://localhost:443?secret")) {
+                assertEquals("INVALID_ARGUMENT", result(start("secret", target), 2).path("code").asText(), target);
+            }
+            assertEquals("INVALID_ARGUMENT", result(start("secret", "tcp", "localhost"), 2).path("code").asText());
+            assertEquals(0, server.getRequestCount());
+            assertFalse(Files.exists(home.resolve(".port-buddy/sessions")));
+        }
+    }
+
+    private JsonNode nextEvent(final Process tunnel) throws Exception {
+        final var reader = tunnel.inputReader();
+        final var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (!reader.ready() && tunnel.isAlive() && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+        }
+        assertTrue(reader.ready(), "Missing CLI event");
+        return MAPPER.readTree(reader.readLine());
+    }
+
+    private String configureNet(final MockWebServer server) throws IOException {
+        configure(server);
+        final var id = UUID.randomUUID().toString();
+        server.enqueue(new MockResponse().setBody("""
+            {"tunnelId":"%s","publicHost":"demo.example","publicPort":45234}
+            """.formatted(id)));
+        server.enqueue(new MockResponse().withWebSocketUpgrade(new WebSocketListener() {
+            @Override
+            public void onOpen(final WebSocket socket, final Response response) {
+                socket.send("""
+                    {"kind":"WS","wsType":"EXPOSED","publicHost":"demo.example","publicPort":45234}
+                    """);
+            }
+
+            @Override
+            public void onClosing(final WebSocket socket, final int code, final String reason) {
+                socket.close(code, reason);
+            }
+        }));
+        return id;
+    }
+
+    @Test
+    void tcpWaitsForSuccessfulRegistrationAfterTransientFailure() throws Exception {
+        try (var server = new MockWebServer()) {
+            final var id = configureNet(server);
+            server.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST));
+            server.enqueue(new MockResponse().setResponseCode(503));
+            server.enqueue(new MockResponse().setResponseCode(204));
+            server.enqueue(new MockResponse());
+            server.enqueue(new MockResponse());
+            final var tunnel = start("secret", "tcp", "25565");
+            try {
+                final var ready = nextEvent(tunnel);
+                assertEquals("ready", ready.path("event").asText());
+                assertEquals("tcp://demo.example:45234", ready.path("publicUrl").asText());
+                assertTrue(server.getRequestCount() >= 6);
+                server.takeRequest();
+                server.takeRequest();
+                server.takeRequest();
+                for (var i = 0; i < 3; i++) {
+                    assertEquals("/api/tunnels/" + id + "/connected", server.takeRequest().getPath());
+                }
+                assertEquals("closed", result(start("", "stop", id), 0).path("event").asText());
+                assertTrue(tunnel.waitFor(5, TimeUnit.SECONDS));
+            } finally {
+                tunnel.destroyForcibly();
+            }
+        }
+    }
+
+    @Test
+    void udpRejectsEarlyExposureWhenRegistrationIsDenied() throws Exception {
+        try (var server = new MockWebServer()) {
+            configureNet(server);
+            server.enqueue(new MockResponse().setResponseCode(503));
+            server.enqueue(new MockResponse().setResponseCode(403));
+            server.enqueue(new MockResponse());
+            final var error = result(start("secret", "udp", "19132"), 1);
+            assertEquals("SERVER_CLOSED", error.path("code").asText());
+            assertFalse(error.has("publicUrl"));
+        }
+    }
+
+    private String configureHttp(final MockWebServer server) throws IOException {
+        configure(server);
+        final var id = UUID.randomUUID().toString();
+        server.enqueue(new MockResponse().setBody("""
+            {"tunnelId":"%s","publicUrl":"https://demo.example"}
+            """.formatted(id)));
+        return id;
+    }
+
+    private MockResponse httpSocket(final LinkedBlockingQueue<WebSocket> pings) {
+        return new MockResponse().withWebSocketUpgrade(new WebSocketListener() {
+            @Override
+            public void onClosing(final WebSocket socket, final int code, final String reason) {
+                socket.close(code, reason);
+            }
+
+            @Override
+            public void onMessage(final WebSocket socket, final String message) {
+                if (message.contains("PING")) {
+                    pings.add(socket);
+                }
+            }
+        });
+    }
+
+    private JsonNode confirm(final Process tunnel, final WebSocket socket) throws Exception {
+        assertNotNull(socket, "Expected a tunnel PING");
+        assertTrue(socket.send("{\"kind\":\"CTRL\",\"type\":\"PONG\"}"));
+        final var ready = nextEvent(tunnel);
+        assertEquals("ready", ready.path("event").asText());
+        return ready;
+    }
+
+    @Test
+    void resetsBackoffAfterEachConfirmedHttpConnection() throws Exception {
+        try (var server = new MockWebServer()) {
+            final var id = configureHttp(server);
+            final var pings = new LinkedBlockingQueue<WebSocket>();
+            for (var i = 0; i < 7; i++) {
+                server.enqueue(httpSocket(pings));
+            }
+            final var tunnel = start("secret", "https://localhost:8443/");
+            try {
+                for (var i = 0; i < 6; i++) {
+                    final var socket = pings.poll(5, TimeUnit.SECONDS);
+                    assertEquals("https://localhost:8443", confirm(tunnel, socket).path("localUrl").asText());
+                    assertTrue(socket.close(1001, "restart"));
+                    assertEquals("reconnecting", nextEvent(tunnel).path("event").asText());
+                }
+                final var last = pings.poll(5, TimeUnit.SECONDS);
+                Thread.sleep(350);
+                assertEquals(id, confirm(tunnel, last).path("tunnelId").asText());
+                assertEquals("closed", result(start("", "stop", id), 0).path("event").asText());
+                assertTrue(tunnel.waitFor(5, TimeUnit.SECONDS));
+            } finally {
+                tunnel.destroyForcibly();
+            }
+        }
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void removesSessionFilesOnSigterm() throws Exception {
+        try (var server = new MockWebServer()) {
+            configureHttp(server);
+            final var pings = new LinkedBlockingQueue<WebSocket>();
+            server.enqueue(httpSocket(pings));
+            final var tunnel = start("secret", "3000");
+            try {
+                confirm(tunnel, pings.poll(5, TimeUnit.SECONDS));
+                tunnel.destroy();
+                assertTrue(tunnel.waitFor(5, TimeUnit.SECONDS));
+                try (var files = Files.list(home.resolve(".port-buddy/sessions"))) {
+                    assertEquals(0, files.count());
+                }
+            } finally {
+                tunnel.destroyForcibly();
+            }
+        }
+    }
+
+    @Test
+    void listPrunesCrashedSessionsAndPreservesUnrelatedFiles() throws Exception {
+        try (var server = new MockWebServer()) {
+            final var id = configureHttp(server);
+            final var pings = new LinkedBlockingQueue<WebSocket>();
+            server.enqueue(httpSocket(pings));
+            final var tunnel = start("secret", "3000");
+            try {
+                confirm(tunnel, pings.poll(5, TimeUnit.SECONDS));
+            } finally {
+                tunnel.destroyForcibly();
+                assertTrue(tunnel.waitFor(5, TimeUnit.SECONDS));
+            }
+            final var dir = home.resolve(".port-buddy/sessions");
+            assertTrue(Files.exists(dir.resolve(id + ".json")));
+            Files.createFile(dir.resolve(id + ".stop"));
+            Files.createFile(dir.resolve("other.json"));
+            assertTrue(result(start("", "list"), 0).path("tunnels").isEmpty());
+            try (var files = Files.list(dir)) {
+                assertEquals(List.of(dir.resolve("other.json")), files.toList());
+            }
+        }
+    }
+
+    @Test
+    void waitsForPongAndStopsOnlyTheRequestedJsonSession() throws Exception {
+        try (var server = new MockWebServer()) {
+            final var id = configureHttp(server);
+            final var pings = new LinkedBlockingQueue<WebSocket>();
+            server.enqueue(httpSocket(pings));
+            final var tunnel = start("secret", "3000");
+            try {
+                final var socket = pings.poll(5, TimeUnit.SECONDS);
+                assertFalse(tunnel.inputReader().ready());
+                final var ready = confirm(tunnel, socket);
+                assertEquals("https://demo.example", ready.path("publicUrl").asText());
+                assertEquals(ready, result(start("", "list"), 0).path("tunnels").get(0));
+                assertEquals("closed", result(start("", "stop", id), 0).path("event").asText());
+                assertEquals("closed", nextEvent(tunnel).path("event").asText());
+                assertTrue(tunnel.waitFor(5, TimeUnit.SECONDS));
+                assertEquals(0, tunnel.exitValue());
+            } finally {
+                tunnel.destroyForcibly();
+            }
+        }
+    }
+}

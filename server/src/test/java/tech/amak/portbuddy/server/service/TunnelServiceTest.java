@@ -231,6 +231,7 @@ class TunnelServiceTest {
         final var exception = assertThrows(SubscriptionException.class, () -> tunnelService.createHttpTunnel(
             account, UUID.randomUUID(), null, createRequest(), "http://abc.pb.dev", new DomainEntity(), "127.0.0.1", "curl/7.68.0"));
 
+        assertEquals("TUNNEL_LIMIT_REACHED", exception.getCode());
         assertEquals("Tunnel limit reached for your plan (1). Please upgrade or add more tunnels.",
             exception.getMessage());
     }
@@ -332,6 +333,8 @@ class TunnelServiceTest {
         final var exception = assertThrows(SubscriptionException.class, () -> tunnelService.createNetTunnel(
             account, UUID.randomUUID(), null, createNetRequest(TunnelType.TCP), "127.0.0.1", "curl/7.68.0"));
 
+        assertEquals("TCP_UPGRADE_REQUIRED", exception.getCode());
+        assertEquals(5, exception.getMinimumMonthlyPrice());
         // The CLI prints this verbatim, so assert the whole line: it must carry a price and a URL,
         // never a bare tunnel-count threshold.
         assertEquals(

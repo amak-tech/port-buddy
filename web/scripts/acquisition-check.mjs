@@ -15,6 +15,10 @@ assert.equal(new URL(origin).hostname, '127.0.0.1')
 const browser = await puppeteer.launch({ headless: true })
 try {
   const page = await browser.newPage()
+  // Prerendered controls are visible before React has attached their event handlers.
+  await page.evaluateOnNewDocument(() => {
+    document.addEventListener('render-event', () => { window.appReady = true }, { once: true })
+  })
   let localeScript
   const setBrowserLanguages = async (languages, primary = languages[0]) => {
     if (localeScript) await page.removeScriptToEvaluateOnNewDocument(localeScript.identifier)
@@ -53,6 +57,10 @@ try {
     assert.equal(response.status(), 200)
     return response
   }
+  const visitInteractive = async path => {
+    await visit(path)
+    await page.waitForFunction(() => window.appReady)
+  }
   const hasEvent = name => page.evaluate(event => window.dataLayer.some(args =>
     args[0] === 'event' && args[1] === event), name)
   const fits = async () => assert.equal(await page.evaluate(() =>
@@ -62,6 +70,29 @@ try {
     const response = await visit(path)
     assert.equal(response.headers()['x-robots-tag'], 'noindex')
     assert.doesNotMatch(await response.text(), /data-prerendered-route/)
+  }
+
+  for (const file of ['/agents.md', '/skills/portbuddy-tunnel/SKILL.md']) {
+    const response = await fetch(origin + file)
+    assert.equal(response.status, 200)
+    assert.match(response.headers.get('content-type'), /^text\/markdown/)
+    assert.match(await response.text(), /portbuddy auth status --json/)
+  }
+  for (const path of ['/agents', '/ru/agents']) {
+    for (const width of [360, 1024, 1366]) {
+      await page.setViewport({ width, height: 850 })
+      await visitInteractive(path)
+      await fits()
+      await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async value => { window.copied = value } }
+      }))
+      const copy = 'article header button'
+      const label = await page.$eval(copy, button => button.textContent)
+      await page.click(copy)
+      await page.waitForFunction((selector, before) => document.querySelector(selector).textContent !== before,
+        {}, copy, label)
+      assert.equal(await page.evaluate(() => window.copied), await (await fetch(origin + '/agents.md')).text())
+    }
   }
 
   for (const width of [360, 1366]) {
@@ -215,7 +246,7 @@ try {
 
   // Try the mobile topic finder, in-app code splitting and direct guide hydration.
   for (const [prefix, query] of [['', 'github webhook'], ['/ru', 'github вебхук']]) {
-    await visit(prefix + '/docs')
+    await visitInteractive(prefix + '/docs')
     await page.type('input[type="search"]', query)
     const target = prefix + '/docs/guides/github-webhook'
     await page.click('#topics a[href="' + target + '"]')
@@ -226,7 +257,7 @@ try {
     await page.waitForFunction(() => document.querySelector('main h1')?.textContent.includes('GitLab'))
     assert.equal(await page.$eval('link[rel="canonical"]', link => new URL(link.href).pathname),
       prefix + '/docs/guides/gitlab-webhook')
-    await visit(prefix + '/docs/guides/n8n-webhook')
+    await visitInteractive(prefix + '/docs/guides/n8n-webhook')
     await page.type('input[type="search"]', 'n8n')
     await page.waitForSelector('#topics a[aria-current="page"]', { visible: true })
     assert.equal(await page.$$eval('#topics a', items => items.length), 1)

@@ -1,6 +1,7 @@
 import { t as tr, language } from '../../i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { apiJson } from '../../lib/api'
+import Link from '../../components/SiteLink'
 import { useAuth } from '../../auth/AuthContext'
 import { usePageTitle } from '../../components/PageHeader'
 import { ConfirmModal } from '../../components/Modal'
@@ -93,7 +94,10 @@ export default function Tokens() {
       </div>
 
       <div className="bg-white border border-line rounded-xl p-6 mb-8 shadow-panel">
-        <h3 className="text-lg font-medium text-ink mb-4">{tr("Generate New Token")}</h3>
+        <div className="flex flex-wrap justify-between gap-2 mb-4">
+          <h3 className="text-lg font-medium text-ink">{tr("Generate New Token")}</h3>
+          <Link className="text-brand hover:underline" to="/agents#token">{tr("Set up for AI agents")}</Link>
+        </div>
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-end">
           <div className="flex-1 w-full">
             <label className="block text-sm font-medium text-body mb-2">{tr("Token Label")}</label>
@@ -133,7 +137,7 @@ export default function Tokens() {
             </div>
             
             <div className="mt-4 p-3 bg-white rounded border border-line text-muted text-xs font-mono break-all">
-               portbuddy init {justCreatedToken}
+               {tr("Keep this token out of chat. Use PORTBUDDY_API_TOKEN or pipe it to portbuddy init --stdin.")}
             </div>
           </div>
         )}

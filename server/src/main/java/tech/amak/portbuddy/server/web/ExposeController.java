@@ -23,6 +23,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -57,6 +58,26 @@ public class ExposeController {
     private final DomainService domainService;
     private final PortReservationService portReservationService;
     private final PasswordEncoder passwordEncoder;
+
+    /**
+     * CLI account summary without personal information, credentials or billing identifiers.
+     */
+    @GetMapping("/account")
+    @Transactional(readOnly = true)
+    public Capacity account(final @AuthenticationPrincipal Jwt jwt) {
+        final var account = validateUser(jwt).account();
+        final var tcp = tunnelService.isTcpEnabled(account);
+        final var offer = switch (account.getPlan()) {
+            case TEAM -> "Team";
+            case PRO -> tcp ? "Developer" : "Free";
+        };
+        return new Capacity(offer, account.getSubscriptionStatus(), tunnelService.calculateTunnelLimit(account),
+            tunnelService.activeCount(account), tcp);
+    }
+
+    public record Capacity(String plan, String subscriptionStatus, int tunnelLimit, long activeTunnels,
+                           boolean tcpEnabled) {
+    }
 
     /**
      * Creates a public HTTP endpoint to expose a local HTTP service by generating a unique

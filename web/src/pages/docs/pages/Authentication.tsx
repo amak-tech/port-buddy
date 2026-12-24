@@ -32,6 +32,7 @@ export default function Authentication() {
           <li>{t("Run the following command in your terminal:")}</li>
         </ol>
         <CodeBlock code="portbuddy init {YOUR_API_TOKEN}" />
+        <p className="text-muted mt-4">{t("For agents and CI, inject PORTBUDDY_API_TOKEN through your secret manager. It takes precedence over the saved token. To save a token without putting it in shell history, pipe it to portbuddy init --stdin.") + " "}<Link to="/agents" className="text-brand">{t("AI agents")}</Link></p>
         <p className="text-muted mt-4">
           {t("You only need to do this once per machine. Every later command —") + " "}
           <Link to="/docs/http-tunnels" className="text-brand hover:underline">HTTP</Link>{', '}
@@ -50,7 +51,7 @@ export default function Authentication() {
 %USERPROFILE%\\.port-buddy\\token   # Windows`} />
         <p className="text-muted mt-4">
           {t("Running") + " "}<code className="text-brand">portbuddy init</code>
-          {" " + t("again overwrites the file, which is how you switch accounts. Deleting the file logs this machine out.")}
+          {" " + t("again replaces the saved token. To sign out, delete the file and unset PORTBUDDY_API_TOKEN.")}
         </p>
       </section>
 
@@ -81,13 +82,6 @@ export default function Authentication() {
           {" " + t("— mount it from the host rather than baking it into an image layer.")}
         </p>
         <CodeBlock code={'docker run -v ~/.port-buddy/token:/root/.port-buddy/token:ro \\\n  amaktech/portbuddy:latest 3000'} />
-        <p className="text-muted mt-4">
-          {t("The same trick works in CI: write the token from a secret to") + " "}
-          <code className="text-brand">~/.port-buddy/token</code>
-          {" " + t("before the first tunnel command, or call") + " "}
-          <code className="text-brand">portbuddy init</code>
-          {" " + t("with the secret as its argument.")}
-        </p>
       </section>
 
       <section className="mb-16">

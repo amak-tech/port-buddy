@@ -10,6 +10,7 @@ import { ArrowRightIcon, Bars3Icon, ChevronDownIcon, XMarkIcon } from '@heroicon
 import ResourcePage from './pages/resources/ResourcePage'
 import { resourceIds, resources } from './config/resources'
 import Landing from './pages/Landing'
+import Agents from './pages/Agents'
 import Installation from './pages/Installation'
 import DocsLayout from './pages/docs/DocsLayout'
 import DocsOverview from './pages/docs/DocsOverview'
@@ -127,7 +128,7 @@ export default function App() {
             <img width="38" height="38" src="/favicon.svg" alt="" />Port Buddy
           </Link>
           <nav className="flex items-center gap-2 sm:gap-4 xl:gap-5 text-[15px] font-medium">
-            <div className="hidden lg:flex items-center gap-5 xl:gap-7 absolute left-[41%] xl:left-[44%] -translate-x-1/2">
+            <div className="hidden lg:flex items-center gap-3 xl:gap-7 absolute left-[42%] xl:left-[44%] -translate-x-1/2">
               <Link to="/install" className="text-body hover:text-brand transition-colors" aria-label={t("Installation instructions")}>{t("Installation")}</Link>
               <Link to="/docs" className="text-body hover:text-brand transition-colors" aria-label={t("Documentation")}>{t("Docs")}</Link>
               
@@ -173,6 +174,7 @@ export default function App() {
                 )}
               </div>
 
+              <Link to="/agents" className="text-body hover:text-brand transition-colors">{t("AI agents")}</Link>
               <Link to="/pricing" className="text-body hover:text-brand transition-colors" aria-label={t("View pricing")}>{t("Pricing")}</Link>
             </div>
             
@@ -222,6 +224,7 @@ export default function App() {
               {menuOpen && (
                 <div className="absolute top-full right-0 mt-3 w-64 rounded-xl border border-line bg-white shadow-panel p-2 z-50">
                   <div className="lg:hidden">
+                    <Link to="/agents" className="block px-4 py-2.5 text-body" onClick={() => setMenuOpen(false)}>{t("AI agents")}</Link>
                     <Link to="/install" className="block px-4 py-2.5 rounded-lg text-body hover:text-ink hover:bg-canvas transition-colors" onClick={() => setMenuOpen(false)}>{t("Installation")}</Link>
                     <Link to="/docs" className="block px-4 py-2.5 rounded-lg text-body hover:text-ink hover:bg-canvas transition-colors" onClick={() => setMenuOpen(false)}>{t("Documentation")}</Link>
                     <div className="h-px bg-canvas my-1 mx-2"></div>
@@ -269,6 +272,7 @@ export default function App() {
           ))}
           <Route path="/" element={<Landing/>} />
           <Route path="/index" element={<Navigate to="/" replace />} />
+          <Route path="/agents" element={<Agents/>} />
           <Route path="/install" element={<Installation/>} />
           <Route path="/docs" element={<DocsLayout/>}>
             <Route index element={<DocsOverview/>} />
@@ -348,6 +352,7 @@ export default function App() {
           <div className="footer-links">
             <h2>{t("Product")}</h2>
             <Link to="/install">{t("Installation")}</Link>
+            <Link to="/agents">{t("AI agents")}</Link>
             <Link to="/pricing">{t("Pricing")}</Link>
             <Link to="/#use-cases">{t("Use cases")}</Link>
             <Link to="/self-hosting">{t("Self-hosting")}</Link>

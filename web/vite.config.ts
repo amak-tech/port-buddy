@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { agentAssets, documentation } from './scripts/agent-assets'
 import react from '@vitejs/plugin-react'
 import Prerender from '@prerenderer/rollup-plugin'
 import Renderer from '@prerenderer/renderer-puppeteer'
@@ -73,16 +74,22 @@ function buildRobots(origin: string): string {
  * Generates robots.txt and sitemap.xml from the route manifest so they cannot go stale, and injects
  * the search-console verification tags when their environment variables are set.
  */
-function seoAssets(env: Record<string, string>): Plugin {
-  const origin = (env.VITE_CANONICAL || '').trim().replace(/\/+$/, '') || DEFAULT_SITE_ORIGIN
+function seoAssets(env: Record<string, string>, origin: string, articles: Map<string, string>): Plugin {
 
   return {
     name: 'portbuddy-seo-assets',
     // Both files are build artefacts, so the dev server generates them on the fly rather than
     // leaving them 404 (they used to be checked-in files under public/).
     configureServer(server) {
+      const files = agentAssets(origin, articles)
       server.middlewares.use((request, response, next) => {
         const url = (request.url || '').split('?')[0]
+        if (files.has(url)) {
+          const type = url.endsWith('.json') ? 'application/json' : url.endsWith('.md') ? 'text/markdown' : 'text/plain'
+          response.setHeader('Content-Type', type + '; charset=utf-8')
+          response.end(files.get(url))
+          return
+        }
         if (url === '/robots.txt') {
           response.setHeader('Content-Type', 'text/plain; charset=utf-8')
           response.end(buildRobots(origin))
@@ -124,17 +131,17 @@ function seoAssets(env: Record<string, string>): Plugin {
     },
     writeBundle(_, bundle) {
       const outDir = path.join(__dirname, OUT_DIR)
+      if (articles.size !== documentation.length) throw Error('Incomplete agent documentation')
       // Spring's EncodedResourceResolver negotiates gzip only for these static resources.
       for (const file of Object.keys(bundle)) {
         if (!/\.(js|css)$/.test(file)) continue
         const asset = path.join(outDir, file)
         fs.writeFileSync(asset + '.gz', gzipSync(fs.readFileSync(asset)))
       }
-    },
-    closeBundle() {
-      const outDir = path.join(__dirname, OUT_DIR)
-      if (!fs.existsSync(outDir)) {
-        return
+      for (const [file, contents] of agentAssets(origin, articles)) {
+        const destination = path.join(outDir, file)
+        fs.mkdirSync(path.dirname(destination), { recursive: true })
+        fs.writeFileSync(destination, contents)
       }
       fs.writeFileSync(path.join(outDir, 'sitemap.xml'), buildSitemap(origin), 'utf8')
       fs.writeFileSync(path.join(outDir, 'robots.txt'), buildRobots(origin), 'utf8')
@@ -147,16 +154,37 @@ function seoAssets(env: Record<string, string>): Plugin {
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
+  const articles = new Map<string, string>()
   const env = loadEnv(mode, process.cwd());
+  const origin = (env.VITE_CANONICAL || '').trim().replace(/\/+$/, '') || DEFAULT_SITE_ORIGIN
   return {
+    define: { __AGENT_INSTRUCTIONS__: JSON.stringify(agentAssets(origin, articles).get('/agents.md')) },
     plugins: [
       react(),
-      seoAssets(env),
+      seoAssets(env, origin, articles),
       Prerender({
         routes: prerenderRoutes(),
         renderer: new Renderer({
-          maxConcurrentRoutes: 6,
+          maxConcurrentRoutes: 4,
+          timeout: 60000,
           renderAfterDocumentEvent: 'render-event',
+          // Capture the English articles while Chromium already has them open.
+          async pageHandler(page, route) {
+            if (!documentation.some(doc => doc.path === route)) return
+            await page.waitForSelector('main h1')
+            const text = await page.evaluate(() => {
+              const content = document.querySelector('main')!.cloneNode(true) as HTMLElement
+              content.querySelectorAll('nav,aside,button,script,svg,[hidden]').forEach(node => node.remove())
+              content.style.position = 'absolute'
+              content.style.left = '-10000px'
+              document.body.append(content)
+              const result = content.innerText
+              content.remove()
+              return result.trim()
+            })
+            if (!text) throw Error('Empty documentation at ' + route)
+            articles.set(route, text)
+          },
           // Never capture a visitor-specific language suggestion in the static HTML.
           async pageSetup(page) {
             await page.evaluateOnNewDocument(() => localStorage.setItem('pb_language', 'en'))

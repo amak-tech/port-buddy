@@ -53,6 +53,11 @@ const OPTIONS: readonly Option[] = [
     description: t("Disable the live request log in the terminal.")
   },
   {
+    flags: '--json',
+    applies: t("All"),
+    description: t("Use --json for non-interactive JSON Lines. Check credentials and capacity before starting a tunnel. List and stop manage local JSON sessions only.")
+  },
+  {
     flags: '-v, --verbose',
     applies: t("All"),
     description: t("Verbose logging, useful when a tunnel will not connect.")
@@ -155,10 +160,12 @@ portbuddy https://localhost:8443  # ${t('local server that already speaks TLS')}
       <section className="mb-16">
         <h2 className="text-2xl font-bold text-ink mb-6">{t("Commands")}</h2>
         <p className="text-muted mb-4">
-          {t("There is one subcommand. It stores an API token on this machine so later tunnel commands authenticate themselves — see") + " "}
+          {t("Use init to save a token locally. For secret storage see") + " "}
           <Link to="/docs/authentication" className="text-brand hover:underline">{t("authentication")}</Link>.
         </p>
-        <CodeBlock code="portbuddy init <apiToken>" />
+        <CodeBlock code={'portbuddy init <apiToken>\nportbuddy init --stdin'} />
+        <p className="text-muted my-4">{t("Use --json for non-interactive JSON Lines. Check credentials and capacity before starting a tunnel. List and stop manage local JSON sessions only.") + " "}<Link to="/agents" className="text-brand">{t("AI agents")}</Link></p>
+        <CodeBlock code={'portbuddy auth status --json\nportbuddy account --json\nportbuddy 3000 --json\nportbuddy list --json\nportbuddy stop <tunnelId> --json'} />
       </section>
 
       <section className="mb-16">

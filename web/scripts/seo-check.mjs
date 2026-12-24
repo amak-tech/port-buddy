@@ -26,6 +26,7 @@
  * Exits non-zero on any failure, which is what makes it useful in CI.
  */
 
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
@@ -146,6 +147,27 @@ function collectTypes(node, found = new Set()) {
 }
 
 // --- artefacts under audit ---
+
+function checkAgentFiles(origin) {
+  const problems = []
+  const catalog = JSON.parse(readDist('.well-known/agent-skills/index.json'))
+  const entry = catalog.skills.find(item => item.name === 'portbuddy-tunnel')
+  const skill = readDist('skills/portbuddy-tunnel/SKILL.md')
+  const instructions = readDist('agents.md')
+  const index = readDist('llms.txt')
+  const full = readDist('llms-full.txt')
+  if (entry?.url !== origin + '/skills/portbuddy-tunnel/SKILL.md' ||
+      entry?.digest !== 'sha256:' + createHash('sha256').update(skill).digest('hex') ||
+      entry?.type !== 'skill-md' || !skill.includes('description: ' + entry.description + '\n')) {
+    problems.push('Agent skill catalog does not match the published skill')
+  }
+  if (!instructions.startsWith('# ') || !skill.endsWith(instructions) || !full.startsWith(instructions) ||
+      !index.includes(origin + '/agents.md') || !full.includes(origin + '/docs/cli-reference') ||
+      !instructions.includes('portbuddy 3000 --json')) {
+    problems.push('Missing or inconsistent agent documentation')
+  }
+  return problems
+}
 
 function readDist(file) {
   const target = path.join(DIST, file)
@@ -809,6 +831,7 @@ async function main() {
   // Sitewide checks: the anchor shim, the links left in the repository, and the gateway's route
   // list. None of them belong to a single page, so they are reported outside the table.
   const sitewide = [
+    ...checkAgentFiles(new URL(urls[0]).origin),
     ...checkAnchorRedirects(resolves),
     ...checkNoDocsAnchors(),
     ...checkGatewayRoutes(sitemapPaths),

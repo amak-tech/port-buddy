@@ -214,7 +214,7 @@ spring:
               uri: forward:/
               order: 2
               predicates:
-                - Path=/{page:docs|install|terms|privacy|contacts|pricing|ngrok-alternative|self-hosting}
+                - Path=/{page:docs|install|agents|terms|privacy|contacts|pricing|ngrok-alternative|self-hosting}
               filters:
                 - SetPath=/{page}/index.html
 
@@ -267,7 +267,7 @@ spring:
               uri: forward:/
               order: 2
               predicates:
-                - Path=/ru/{page:docs|install|terms|privacy|contacts|pricing|ngrok-alternative|self-hosting}
+                - Path=/ru/{page:docs|install|agents|terms|privacy|contacts|pricing|ngrok-alternative|self-hosting}
               filters:
                 - SetPath=/ru/{page}/index.html
 

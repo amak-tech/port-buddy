@@ -45,6 +45,7 @@ const BASE_ROUTES: readonly SiteRoute[] = [
   // '/index' is a legacy alias that redirects to '/'; it is not prerendered (it would only rewrite
   // dist/index.html) and normalizePath() folds it onto '/' so it never gets its own canonical.
   { path: '/', prerender: true, sitemap: true, changefreq: 'daily', priority: 1.0 },
+  { path: '/agents', prerender: true, sitemap: true, changefreq: 'monthly', priority: 0.8 },
   { path: '/install', prerender: true, sitemap: true, changefreq: 'monthly', priority: 0.8 },
   { path: '/docs', prerender: true, sitemap: true, changefreq: 'monthly', priority: 0.8 },
   ...Object.values(resources).map(({ path }): SiteRoute => ({

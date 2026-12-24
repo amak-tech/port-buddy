@@ -21,6 +21,25 @@ Whether you need to test webhooks, expose a local database, debug an SSH connect
 
 ---
 
+## Localhost tunnels for AI coding agents
+
+[Agent setup](https://portbuddy.dev/agents) · [Markdown instructions](https://portbuddy.dev/agents.md) · [Agent Skill](skills/portbuddy-tunnel/SKILL.md)
+
+Install the skill with `npx skills add portbuddy.dev` or from a checkout with `npx skills add ./skills/portbuddy-tunnel`.
+Install the [CLI](https://portbuddy.dev/install) on the machine running the app.
+Generate a device token in [Access Tokens](https://portbuddy.dev/app/tokens). Inject `PORTBUDDY_API_TOKEN` through a
+secret manager or pipe the token to `portbuddy init --stdin`. Never paste secrets into chat.
+
+```bash
+portbuddy auth status --json
+portbuddy account --json
+portbuddy 3000 --json
+```
+
+Keep the process running. Use the public URL from the first `ready` event and verify a safe application route.
+In another terminal, use `portbuddy list --json` and `portbuddy stop <tunnelId> --json` to manage local JSON sessions.
+Free includes one concurrent HTTP or UDP tunnel. TCP requires a [paid plan](https://portbuddy.dev/pricing).
+
 ## ⚡ Quick Start: How to Expose Local Ports
 
 Install the Port Buddy CLI and start tunneling in seconds.

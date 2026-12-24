@@ -98,6 +98,7 @@ export default function Installation() {
       <div className="mt-8 text-sm text-muted space-y-3">
         <p>{`${FREE_TIER_LINE} ${TCP_SHORT}. ${BANDWIDTH_POLICY}`}</p>
         <div className="flex flex-wrap gap-5 text-brand">
+          <Link to="/agents">{t("AI agents")}</Link>
           <Link to="/pricing">{t("Compare plans →")}</Link>
           <Link to="/docs/run-as-a-service">{t("Run as a service →")}</Link>
           <Link to="/docs/http-tunnels">{t("HTTP tunnel options →")}</Link>

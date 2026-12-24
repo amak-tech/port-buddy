@@ -96,6 +96,11 @@ public class ConfigurationService {
     }
 
     private void loadToken() throws IOException {
+        final var override = System.getenv("PORTBUDDY_API_TOKEN");
+        if (override != null && !override.isBlank()) {
+            config.get().setApiToken(override.strip());
+            return;
+        }
         final var tokenFile = Path.of(home, APP_DIR, TOKEN_FILE);
         if (Files.exists(tokenFile)) {
             final var token = Files.readString(tokenFile).trim();
@@ -131,6 +136,16 @@ public class ConfigurationService {
         }
 
         final var file = dir.resolve(TOKEN_FILE);
+        final var temporary = Files.createTempFile(dir, "token-", ".tmp");
+        try {
+            writePrivateToken(temporary, token);
+            Files.move(temporary, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
+    private void writePrivateToken(final Path file, final String token) throws IOException {
         Files.writeString(file, token.strip());
         // Try to restrict permissions on POSIX systems
         try {
