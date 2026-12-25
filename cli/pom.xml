@@ -12,6 +12,7 @@
     <name>port-buddy-cli</name>
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
+        <cli.version>${project.version}</cli.version>
     </properties>
     <dependencies>
         <dependency>
@@ -128,7 +129,7 @@
                                     <mainClass>tech.amak.portbuddy.cli.PortBuddy</mainClass>
                                     <manifestEntries>
                                         <Implementation-Title>${project.name}</Implementation-Title>
-                                        <Implementation-Version>${project.version}</Implementation-Version>
+                                        <Implementation-Version>${cli.version}</Implementation-Version>
                                     </manifestEntries>
                                 </transformer>
                             </transformers>
